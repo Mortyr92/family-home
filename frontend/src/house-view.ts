@@ -65,7 +65,7 @@ export class FamilyHouseView extends LitElement {
     const entity = hit.pick && this.entityOf(hit.pick, hit.floor);
     if (entity) { this.chosen = entity; if (tapToggles(entity)) this.call("homeassistant", "toggle", { entity_id: entity }); } else this.chosen = undefined;
   }
-  private call(domain: string, service: string, data: Record<string, unknown>) { void this.hass?.callService(domain, service, data)?.catch?.((error: Error) => console.warn("Family House:", error)); }
+  private call(domain: string, service: string, data: Record<string, unknown>) { void this.hass?.callService(domain, service, data)?.catch?.((error: Error) => console.warn("Family Home:", error)); }
   private more(entity: string) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: entity } })); }
 
   /** Put the names of the rooms and the device buttons on their place in the picture. */

@@ -79,7 +79,7 @@ HOUSE = shape({
         vol.Required("wall"): vol.In(["brick", "plaster", "boards"]), vol.Required("color"): COLOR, vol.Required("frame"): COLOR, vol.Required("door"): COLOR,
     }),
 })
-# A page of Family House, or a link to another page of Home Assistant.
+# A page of Family Home, or a link to another page of Home Assistant.
 MENU = vol.All([shape({
     vol.Required("id"): ID, vol.Optional("name"): text(40), vol.Optional("icon"): ICON, vol.Optional("hidden"): bool,
     vol.Optional("path"): vol.All(str, vol.Match(r"^/(?!/)[^\s\\]*$"), vol.Length(max=300)),

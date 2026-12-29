@@ -3,3 +3,4 @@ The house: a live 3D picture that you build yourself.
 - New: the page House. Lamps light the rooms from where they hang, shutters and curtains are as far closed as they really are, and doors with a sensor open and close. Tap a lamp to switch it, tap a window for its shutter. Look from above, from the outside or walk around inside.
 - New: Settings > Open management, for administrators of Home Assistant. Build house is a 3D configurator: draw rooms, trace a photo of your floor plan, put in doors, windows, lamps, furniture, floors and a roof, and link them to your devices.
 - New: Edit menu, to change names, icons and the order of the menu, hide pages and add links to other pages of Home Assistant.
+- Changed: Family House is now called Family Home. An update keeps working as it is; nothing has to be installed again.

@@ -22,7 +22,7 @@ def async_register(hass) -> None:
 def _store(hass, connection, msg):
     store = hass.data.get(DOMAIN, {}).get("store")
     if store is None:
-        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Family House is not set up")
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Family Home is not set up")
     return store
 
 

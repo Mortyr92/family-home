@@ -128,7 +128,7 @@ var S = {
 		t ? (this.chosen = t, p(t) && this.call("homeassistant", "toggle", { entity_id: t })) : this.chosen = void 0;
 	}
 	call(e, t, n) {
-		this.hass?.callService(e, t, n)?.catch?.((e) => console.warn("Family House:", e));
+		this.hass?.callService(e, t, n)?.catch?.((e) => console.warn("Family Home:", e));
 	}
 	more(e) {
 		this.dispatchEvent(new CustomEvent("hass-more-info", {

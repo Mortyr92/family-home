@@ -21,7 +21,7 @@ type Hass = {
 
 const FAMILY = "family-organizer";
 type Named = { id: string; icon: string; en: string; nl: string };
-// The pages of Family House. A new page gets a line here and a case in `renderPage`.
+// The pages of Family Home. A new page gets a line here and a case in `renderPage`.
 const pages: Named[] = [
   { id: "house", icon: "mdi:home-outline", en: "House", nl: "Huis" },
   { id: "settings", icon: "mdi:cog", en: "Settings", nl: "Instellingen" },
@@ -96,7 +96,7 @@ export class FamilyHousePanel extends LitElement {
       const data = await this._hass!.callWS<{ house?: unknown; menu: MenuEntry[]; revision: number }>({ type: "family_house/get" });
       const house = readHouse(data.house); if (JSON.stringify(house) !== JSON.stringify(this.house)) this.house = house;
       this.menu = data.menu || []; this.revision = data.revision; this.problem = "";
-    } catch { this.problem = this.s("The house could not be loaded. Family House may still be starting.", "Het huis kon niet worden geladen. Family House start misschien nog op."); }
+    } catch { this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op."); }
     this.loaded = true;
     if (!this.unsubscribe && this.isConnected && this._hass?.connection) { this.unsubscribe = () => {}; try { const stop = await this._hass.connection.subscribeMessage(() => void this.load(), { type: "family_house/subscribe" }); if (this.isConnected) this.unsubscribe = stop; else stop(); } catch { this.unsubscribe = undefined; } }
   }
@@ -116,7 +116,7 @@ export class FamilyHousePanel extends LitElement {
   }
   private saveHouse = async (house: House, revision?: number): Promise<SaveResult> => {
     try { const result = await this._hass!.callWS<{ revision: number }>({ type: "family_house/save_house", house, ...(revision === undefined ? {} : { revision }) }); this.edited = JSON.parse(JSON.stringify(house)); this.revision = result.revision; return result; }
-    catch (error) { const code = (error as { code?: string })?.code; if (code === "changed") { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_house/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; return { error: "changed" }; } console.warn("Family House:", error); return { error: "failed" }; }
+    catch (error) { const code = (error as { code?: string })?.code; if (code === "changed") { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_house/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; return { error: "changed" }; } console.warn("Family Home:", error); return { error: "failed" }; }
   };
   private closeAdmin() { this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "settings"; }
   private syncLook = () => { this.look = readLook(this.defaults); };
@@ -147,7 +147,7 @@ export class FamilyHousePanel extends LitElement {
   private adminButtons() { return this.admin ? adminPages.map(page => this.pageButton(page.id, this.s(page.en, page.nl), page.icon)) : nothing; }
 
   private sideMenu() {
-    return html`<aside class="sidebar"><div class="brand"><span class="brand-symbol"><ha-icon icon="mdi:home-city" aria-hidden="true"></ha-icon></span><span>Family<br><strong>House</strong></span></div>
+    return html`<aside class="sidebar"><div class="brand"><span class="brand-symbol"><ha-icon icon="mdi:home-city" aria-hidden="true"></ha-icon></span><span>Family<br><strong>Home</strong></span></div>
       <nav class="side-pages" aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}</nav>
       ${this.admin ? html`<nav class="side-pages admin" aria-label=${this.s("Management", "Beheer")}><small>${this.s("Management", "Beheer")}</small>${this.adminButtons()}</nav>` : nothing}<span class="space"></span>
       ${this.familyButton()}${this.homeAssistantButton()}</aside>`;
@@ -190,7 +190,7 @@ export class FamilyHousePanel extends LitElement {
   private menuPage() {
     const draft = this.draft || [], nl = this.language.startsWith("nl"), set = (index: number, change: Partial<MenuEntry>) => this.draft = draft.map((entry, i) => i === index ? { ...entry, ...change } : entry), move = (index: number, by: number) => { const list = [...draft], [entry] = list.splice(index, 1); list.splice(index + by, 0, entry); this.draft = list; };
     const text = (e: Event) => (e.target as HTMLInputElement).value.trim(), wrong = draft.some(entry => entry.icon && !/^[a-z0-9]+:[a-z0-9-]+$/.test(entry.icon) || entry.path !== undefined && !/^\/(?!\/)[^\s\\]*$/.test(entry.path));
-    return html`<h1>${this.icon("mdi:format-list-bulleted", "blue")}${this.s("Edit menu", "Menu aanpassen")}</h1><section class="surface"><p class="muted">${this.s("This menu is the same on every device. The first page in it is the one Family House opens with.", "Dit menu is op elk apparaat hetzelfde. De bovenste pagina is waar Family House mee opent.")}</p>
+    return html`<h1>${this.icon("mdi:format-list-bulleted", "blue")}${this.s("Edit menu", "Menu aanpassen")}</h1><section class="surface"><p class="muted">${this.s("This menu is the same on every device. The first page in it is the one Family Home opens with.", "Dit menu is op elk apparaat hetzelfde. De bovenste pagina is waar Family Home mee opent.")}</p>
       <ul class="menu-list">${draft.map((entry, i) => { const page = pages.find(p => p.id === entry.id), name = page ? nl ? page.nl : page.en : this.s("Link", "Snelkoppeling"); return html`<li class=${entry.hidden ? "off" : ""}><ha-icon icon=${entry.icon || page?.icon || "mdi:link-variant"}></ha-icon>
           <label><span>${this.s("Name", "Naam")}</span><input maxlength="40" .value=${entry.name || ""} placeholder=${name} @input=${(e: Event) => set(i, { name: text(e) })}></label><label><span>${this.s("Icon", "Icoon")}</span><input maxlength="80" .value=${entry.icon || ""} placeholder=${page?.icon || "mdi:link-variant"} @input=${(e: Event) => set(i, { icon: text(e) })}></label>
           ${page ? nothing : html`<label><span>${this.s("Page of Home Assistant", "Pagina van Home Assistant")}</span><input maxlength="300" .value=${entry.path || ""} placeholder="/energy" @input=${(e: Event) => set(i, { path: text(e) })}></label>`}
@@ -224,7 +224,7 @@ export class FamilyHousePanel extends LitElement {
         <section class="surface"><h2>${this.icon("mdi:account-group", "blue")}Family Organizer</h2>
           ${this.hasFamily
             ? html`<p class="status"><ha-icon icon="mdi:check-circle" aria-hidden="true"></ha-icon>${this.s("Connected", "Gekoppeld")}</p><p class="muted">${this.s("Light or dark, the color theme and the place of the menu are the same in both. Change them here or in Family Organizer.", "Licht of donker, het kleurthema en de plek van het menu zijn in beide hetzelfde. Je past ze hier aan of in Family Organizer.")}</p><button type="button" class="primary" @click=${() => openPath(`/${FAMILY}`)}>${this.s("Open Family Organizer", "Family Organizer openen")}</button>`
-            : html`<p class="muted">${this.s("Not installed. Family House works without it. Once it is there, both share the same look and get a button to each other.", "Niet geïnstalleerd. Family House werkt ook zonder. Is het er wel, dan krijgen beide hetzelfde uiterlijk en een knop naar elkaar.")}</p>`}
+            : html`<p class="muted">${this.s("Not installed. Family Home works without it. Once it is there, both share the same look and get a button to each other.", "Niet geïnstalleerd. Family Home werkt ook zonder. Is het er wel, dan krijgen beide hetzelfde uiterlijk en een knop naar elkaar.")}</p>`}
         </section></div>
       </div>`;
   }

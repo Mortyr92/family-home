@@ -347,7 +347,7 @@ var j = class extends r {
 					});
 					return this.edited = o(e.house), this.revision = e.revision, { error: "changed" };
 				}
-				return console.warn("Family House:", e), { error: "failed" };
+				return console.warn("Family Home:", e), { error: "failed" };
 			}
 		}, this.syncLook = () => {
 			this.look = x(this.defaults);
@@ -371,7 +371,7 @@ var j = class extends r {
 			let e = await this._hass.callWS({ type: "family_house/get" }), t = o(e.house);
 			JSON.stringify(t) !== JSON.stringify(this.house) && (this.house = t), this.menu = e.menu || [], this.revision = e.revision, this.problem = "";
 		} catch {
-			this.problem = this.s("The house could not be loaded. Family House may still be starting.", "Het huis kon niet worden geladen. Family House start misschien nog op.");
+			this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op.");
 		}
 		if (this.loaded = !0, !this.unsubscribe && this.isConnected && this._hass?.connection) {
 			this.unsubscribe = () => {};
@@ -385,7 +385,7 @@ var j = class extends r {
 	}
 	need(e) {
 		let t = e === "view" ? "family-house-view" : "family-house-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-house-house-view-Btwy9L1H.js") : import("./family-house-house-builder-DVL7Oft3.js")).then(() => this.requestUpdate(), () => {
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-house-house-view-CqnzWGaW.js") : import("./family-house-house-builder-DVL7Oft3.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}
@@ -462,7 +462,7 @@ var j = class extends r {
 		return this.admin ? O.map((e) => this.pageButton(e.id, this.s(e.en, e.nl), e.icon)) : i;
 	}
 	sideMenu() {
-		return t`<aside class="sidebar"><div class="brand"><span class="brand-symbol"><ha-icon icon="mdi:home-city" aria-hidden="true"></ha-icon></span><span>Family<br><strong>House</strong></span></div>
+		return t`<aside class="sidebar"><div class="brand"><span class="brand-symbol"><ha-icon icon="mdi:home-city" aria-hidden="true"></ha-icon></span><span>Family<br><strong>Home</strong></span></div>
       <nav class="side-pages" aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}</nav>
       ${this.admin ? t`<nav class="side-pages admin" aria-label=${this.s("Management", "Beheer")}><small>${this.s("Management", "Beheer")}</small>${this.adminButtons()}</nav>` : i}<span class="space"></span>
       ${this.familyButton()}${this.homeAssistantButton()}</aside>`;
@@ -517,7 +517,7 @@ var j = class extends r {
 			let r = [...e], [i] = r.splice(t, 1);
 			r.splice(t + n, 0, i), this.draft = r;
 		}, o = (e) => e.target.value.trim(), s = e.some((e) => e.icon && !/^[a-z0-9]+:[a-z0-9-]+$/.test(e.icon) || e.path !== void 0 && !/^\/(?!\/)[^\s\\]*$/.test(e.path));
-		return t`<h1>${this.icon("mdi:format-list-bulleted", "blue")}${this.s("Edit menu", "Menu aanpassen")}</h1><section class="surface"><p class="muted">${this.s("This menu is the same on every device. The first page in it is the one Family House opens with.", "Dit menu is op elk apparaat hetzelfde. De bovenste pagina is waar Family House mee opent.")}</p>
+		return t`<h1>${this.icon("mdi:format-list-bulleted", "blue")}${this.s("Edit menu", "Menu aanpassen")}</h1><section class="surface"><p class="muted">${this.s("This menu is the same on every device. The first page in it is the one Family Home opens with.", "Dit menu is op elk apparaat hetzelfde. De bovenste pagina is waar Family Home mee opent.")}</p>
       <ul class="menu-list">${e.map((s, c) => {
 			let l = D.find((e) => e.id === s.id), u = l ? n ? l.nl : l.en : this.s("Link", "Snelkoppeling");
 			return t`<li class=${s.hidden ? "off" : ""}><ha-icon icon=${s.icon || l?.icon || "mdi:link-variant"}></ha-icon>
@@ -569,7 +569,7 @@ var j = class extends r {
         <div class="column">${this.isAdmin ? t`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
           ${this.admin ? t`<div class="row"><button type="button" class="primary" @click=${() => void this.go("build")}><ha-icon icon="mdi:home-edit-outline"></ha-icon>${this.s("Build house", "Huis bouwen")}</button><button type="button" class="primary" @click=${() => void this.go("menu")}><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${this.s("Edit menu", "Menu aanpassen")}</button><button type="button" @click=${() => this.closeAdmin()}>${this.s("Close management", "Beheer sluiten")}</button></div>` : t`<button type="button" class="primary" @click=${() => this.admin = !0}>${this.s("Open management", "Beheer openen")}</button>`}</section>` : i}
         <section class="surface"><h2>${this.icon("mdi:account-group", "blue")}Family Organizer</h2>
-          ${this.hasFamily ? t`<p class="status"><ha-icon icon="mdi:check-circle" aria-hidden="true"></ha-icon>${this.s("Connected", "Gekoppeld")}</p><p class="muted">${this.s("Light or dark, the color theme and the place of the menu are the same in both. Change them here or in Family Organizer.", "Licht of donker, het kleurthema en de plek van het menu zijn in beide hetzelfde. Je past ze hier aan of in Family Organizer.")}</p><button type="button" class="primary" @click=${() => A(`/${E}`)}>${this.s("Open Family Organizer", "Family Organizer openen")}</button>` : t`<p class="muted">${this.s("Not installed. Family House works without it. Once it is there, both share the same look and get a button to each other.", "Niet geïnstalleerd. Family House werkt ook zonder. Is het er wel, dan krijgen beide hetzelfde uiterlijk en een knop naar elkaar.")}</p>`}
+          ${this.hasFamily ? t`<p class="status"><ha-icon icon="mdi:check-circle" aria-hidden="true"></ha-icon>${this.s("Connected", "Gekoppeld")}</p><p class="muted">${this.s("Light or dark, the color theme and the place of the menu are the same in both. Change them here or in Family Organizer.", "Licht of donker, het kleurthema en de plek van het menu zijn in beide hetzelfde. Je past ze hier aan of in Family Organizer.")}</p><button type="button" class="primary" @click=${() => A(`/${E}`)}>${this.s("Open Family Organizer", "Family Organizer openen")}</button>` : t`<p class="muted">${this.s("Not installed. Family Home works without it. Once it is there, both share the same look and get a button to each other.", "Niet geïnstalleerd. Family Home werkt ook zonder. Is het er wel, dan krijgen beide hetzelfde uiterlijk en een knop naar elkaar.")}</p>`}
         </section></div>
       </div>`;
 	}

@@ -1,6 +1,6 @@
 {
   "domain": "family_house",
-  "name": "Family House",
+  "name": "Family Home",
   "codeowners": ["@Mortyr92"],
   "config_flow": true,
   "dependencies": ["http", "panel_custom", "websocket_api"],

@@ -1,4 +1,4 @@
-"""Family House: the house side of Home Assistant, next to Family Organizer."""
+"""Family Home: the house side of Home Assistant, next to Family Organizer."""
 from __future__ import annotations
 
 import json
