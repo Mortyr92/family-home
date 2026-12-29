@@ -12989,24 +12989,24 @@ var hd = (e) => io.triangulateShape(e.map(([e, t]) => new K(e, t)), []), gd = cl
 			room: r
 		}), s;
 	}
-	leaf(e, t, n, r, i, a) {
-		let o = new Vi(new ga(e, t, n)), [s, c] = [i, a].map(([e, t]) => {
-			let n = new Ci();
+	leaf(e, t, n, r, i, a, o = r) {
+		let s = new Vi(new ga(e, t, n)), [c, l] = [i, a].map(([e, t], n) => {
+			let i = new Ci();
 			return this.moving.push({
-				material: n,
-				color: cd(r),
+				material: i,
+				color: cd(n ? o : r),
 				at: e,
 				room: t
-			}), n;
+			}), i;
 		});
-		return o.material = [
-			s,
-			s,
-			s,
-			s,
-			s,
-			c
-		], o;
+		return s.material = [
+			c,
+			c,
+			c,
+			c,
+			c,
+			l
+		], s;
 	}
 	pick(e, t, n, r, i, a, o, s, c) {
 		let l = new Vi(new ga(n, r, i), new Ci({ visible: !1 }));
@@ -13153,9 +13153,23 @@ var hd = (e) => io.triangulateShape(e.map(([e, t]) => new K(e, t)), []), gd = cl
 		if (a.kind === "door") {
 			let e = a.flip ? -1 : 1, t = new zn();
 			D(t, -e * (l / 2 - .055), S(o.exterior ? .08 : 0), p);
-			let n = o.exterior ? this.house.outside.door : "#f4f2ec", s = [x(g * .14), g > 0 ? i : r], c = [x(-g * .14), g > 0 ? r : i];
-			D(this.leaf(l - .11, f - .06, .045, n, s, c), e * (l - .11) / 2, 0, (f - .06) / 2, t);
-			for (let [r, i] of [[f * .28, f * .36], [f * .72, f * .38]]) D(this.leaf(l * .62, i, .054, o.exterior ? n : "#e9e6df", s, c), e * (l - .11) / 2, 0, r, t);
+			let n = o.exterior ? this.house.outside.door : "#f4f2ec", s = a.color || n, c = a.back || n, u = [x(g * .14), g > 0 ? i : r], d = [x(-g * .14), g > 0 ? r : i], m = l - .11, h = f - .06, _ = (n, r, i, a, o, l = s, f = c) => D(this.leaf(n, r, i, l, u, d, f), e * a, 0, o, t);
+			if (a.panes) {
+				let n = .09, r = .035;
+				for (let e of [n / 2, m - n / 2]) _(n, h, .045, e, h / 2);
+				for (let e of [n / 2, h - n / 2]) _(m - n * 2, n, .045, m / 2, e);
+				_(r, h - n * 2, .04, m / 2, h / 2);
+				for (let e = 1; e < 4; e++) _(m - n * 2, r, .04, m / 2, n + e * (h - n * 2) / 4);
+				D(new Vi(new ga(m - n * 2, h - n * 2, .008), new Ci({
+					color: "#a9c4d2",
+					transparent: !0,
+					opacity: .18,
+					depthWrite: !1
+				})), e * m / 2, 0, h / 2, t);
+			} else {
+				_(m, h, .045, m / 2, h / 2);
+				for (let [e, t] of [[f * .28, f * .36], [f * .72, f * .38]]) _(l * .62, t, .054, m / 2, e, a.color || (o.exterior ? n : "#e9e6df"), a.back || (o.exterior ? n : "#e9e6df"));
+			}
 			for (let n of [-1, 1]) D(this.mesh(new ga(.13, .022, .022), "#8e9194", x(-.1), r), e * (l - .24), n * .05, f * .49, t);
 			T.push(() => {
 				t.rotation.y = g * e * w.open * 1.4;

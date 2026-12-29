@@ -92,6 +92,7 @@ test("the example is a house that can be saved, and an incomplete one still open
 
 test("a house comes back the same from its file, and a wrong file says what is wrong", () => {
   const house = exampleHouse(true);
+  Object.assign(house.floors[0].openings.find(o => o.kind === "door"), { color: "#ffffff", back: "#1c1d1f", panes: true });
   assert.deepEqual(parseHouseFile(houseFile(house)), house);
   const broken = change => { const copy = JSON.parse(houseFile(house)); change(copy); return () => parseHouseFile(JSON.stringify(copy)); };
   assert.throws(broken(h => h.floors[0].rooms[0].wall = "red"), /floors\[0\]\.rooms\[0\]\.wall/);

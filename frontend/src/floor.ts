@@ -105,8 +105,8 @@ export class FloorModel {
     return mesh;
   }
   /** A door leaf: each side has the light of the room it faces. */
-  private leaf(w: number, h: number, d: number, color: string, front: [P3, number], back: [P3, number]) {
-    const mesh = new Mesh(new BoxGeometry(w, h, d)), [one, two] = [front, back].map(([at, room]) => { const material = new MeshBasicMaterial(); this.moving.push({ material, color: linear(color), at, room }); return material; });
+  private leaf(w: number, h: number, d: number, color: string, front: [P3, number], back: [P3, number], other = color) {
+    const mesh = new Mesh(new BoxGeometry(w, h, d)), [one, two] = [front, back].map(([at, room], i) => { const material = new MeshBasicMaterial(); this.moving.push({ material, color: linear(i ? other : color), at, room }); return material; });
     mesh.material = [one, one, one, one, one, two]; return mesh;
   }
   private pick(type: Pick["type"], id: string, w: number, h: number, d: number, x: number, y: number, z: number, angle: number) {
@@ -150,8 +150,20 @@ export class FloorModel {
     }
     if (o.kind === "door") {
       const flip = o.flip ? -1 : 1, hinge = new Group(); add(hinge, -flip * (w / 2 - 0.055), at(run.exterior ? 0.08 : 0), low);
-      const color = run.exterior ? this.house.outside.door : "#f4f2ec", front: [P3, number] = [place(side * 0.14), side > 0 ? beyond : room], back: [P3, number] = [place(-side * 0.14), side > 0 ? room : beyond], leaf = this.leaf(w - 0.11, h - 0.06, 0.045, color, front, back); add(leaf, flip * (w - 0.11) / 2, 0, (h - 0.06) / 2, hinge);
-      for (const [pz, ph] of [[h * 0.28, h * 0.36], [h * 0.72, h * 0.38]]) add(this.leaf(w * 0.62, ph, 0.054, run.exterior ? color : "#e9e6df", front, back), flip * (w - 0.11) / 2, 0, pz, hinge);
+      const base = run.exterior ? this.house.outside.door : "#f4f2ec", color = o.color || base, other = o.back || base, front: [P3, number] = [place(side * 0.14), side > 0 ? beyond : room], back: [P3, number] = [place(-side * 0.14), side > 0 ? room : beyond];
+      const wide = w - 0.11, tall = h - 0.06, part = (pw: number, ph: number, depth: number, px: number, pz: number, one = color, two = other) => add(this.leaf(pw, ph, depth, one, front, back, two), flip * px, 0, pz, hinge);
+      if (o.panes) {
+        // A frame with two columns of four windows.
+        const edge = 0.09, bar = 0.035;
+        for (const px of [edge / 2, wide - edge / 2]) part(edge, tall, 0.045, px, tall / 2);
+        for (const pz of [edge / 2, tall - edge / 2]) part(wide - edge * 2, edge, 0.045, wide / 2, pz);
+        part(bar, tall - edge * 2, 0.04, wide / 2, tall / 2);
+        for (let i = 1; i < 4; i++) part(wide - edge * 2, bar, 0.04, wide / 2, edge + i * (tall - edge * 2) / 4);
+        add(new Mesh(new BoxGeometry(wide - edge * 2, tall - edge * 2, 0.008), new MeshBasicMaterial({ color: "#a9c4d2", transparent: true, opacity: 0.18, depthWrite: false })), flip * wide / 2, 0, tall / 2, hinge);
+      } else {
+        part(wide, tall, 0.045, wide / 2, tall / 2);
+        for (const [pz, ph] of [[h * 0.28, h * 0.36], [h * 0.72, h * 0.38]]) part(w * 0.62, ph, 0.054, wide / 2, pz, o.color || (run.exterior ? base : "#e9e6df"), o.back || (run.exterior ? base : "#e9e6df"));
+      }
       for (const s of [-1, 1]) add(this.mesh(new BoxGeometry(0.13, 0.022, 0.022), "#8e9194", place(-0.1), room), flip * (w - 0.24), s * 0.05, h * 0.49, hinge);
       moves.push(() => { hinge.rotation.y = side * flip * state.open * 1.4; });
     }

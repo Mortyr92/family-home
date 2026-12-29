@@ -43,6 +43,7 @@ OPENING = shape({
     vol.Required("id"): ID, vol.Required("kind"): vol.In(["window", "door", "glassdoor", "gap", "garage"]),
     vol.Required("x"): PLACE, vol.Required("y"): PLACE, vol.Required("width"): SIZE, vol.Required("height"): SIZE, vol.Required("sill"): SIZE,
     vol.Optional("entity"): ENTITY, vol.Optional("open"): bool, vol.Optional("flip"): bool,
+    vol.Optional("color"): COLOR, vol.Optional("back"): COLOR, vol.Optional("panes"): bool,
     vol.Optional("cover"): shape({
         vol.Required("kind"): vol.In(["shutter", "blind", "curtain", "awning"]), vol.Optional("entity"): ENTITY, vol.Optional("invert"): bool,
     }),

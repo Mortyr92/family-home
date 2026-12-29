@@ -10,6 +10,8 @@ export type Opening = {
   id: string; kind: OpeningKind; x: number; y: number; width: number; height: number; sill: number;
   /** A contact (binary_sensor), or the cover of a garage door. */
   entity?: string; open?: boolean; flip?: boolean;
+  /** Colors of a door: `color` faces the bottom or left of the floor plan, `back` the top or right. `panes` gives it windows. */
+  color?: string; back?: string; panes?: boolean;
   cover?: { kind: CoverKind; entity?: string; invert?: boolean };
 };
 export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip";

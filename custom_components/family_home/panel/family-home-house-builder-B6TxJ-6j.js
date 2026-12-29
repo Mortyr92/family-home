@@ -1,6 +1,6 @@
 import { a as e, c as t, i as n, l as r, n as i, o as a, r as o, t as s, u as c } from "./family-home-decorate-CNNUJrGC.js";
 import { C as l, D as u, E as d, O as f, S as p, T as m, _ as h, a as g, b as _, c as v, f as y, g as b, h as x, i as S, l as C, m as w, o as T, p as E, r as D, s as O, u as k, v as A, x as j, y as M } from "./family-home-house-rFlFIaVS.js";
-import { l as N, n as ee, s as te, t as ne, z as P } from "./family-home-controls-BkQcDNF9.js";
+import { l as N, n as ee, s as te, t as ne, z as P } from "./family-home-controls-CoivP3C-.js";
 // src/house-file.ts
 var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 	throw Error(`${e || "file"}: ${t}`);
@@ -31,6 +31,9 @@ var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 	entity: U(q),
 	open: U(V),
 	flip: U(V),
+	color: U(K),
+	back: U(K),
+	panes: U(V),
 	cover: U(W({
 		kind: B("shutter", "blind", "curtain", "awning"),
 		entity: U(q),
@@ -719,7 +722,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				max: 6
 			})}
         ${e.kind === "gap" ? a : this.entity("contact", e.kind === "garage" ? this.s("Garage door", "Garagedeur") : this.s("Open/closed sensor", "Open/dicht-sensor"), e.entity, e.kind === "garage" ? ["cover"] : ["binary_sensor", "cover"], (t) => e.entity = t)}
-        ${e.kind === "door" ? t`${this.check(this.s("Hinges on the other side", "Scharnieren aan de andere kant"), !!e.flip, (t) => e.flip = t)}${e.entity ? a : this.check(this.s("Usually open", "Staat meestal open"), !!e.open, (t) => e.open = t)}` : a}
+        ${e.kind === "door" ? t`${this.color(this.s("Color at the bottom or left", "Kleur onder of links"), e.color || "#f4f2ec", (t) => e.color = t)}${this.color(this.s("Color at the top or right", "Kleur boven of rechts"), e.back || "#f4f2ec", (t) => e.back = t)}${this.check(this.s("With windows", "Met ruitjes"), !!e.panes, (t) => e.panes = t)}${this.check(this.s("Hinges on the other side", "Scharnieren aan de andere kant"), !!e.flip, (t) => e.flip = t)}${e.entity ? a : this.check(this.s("Usually open", "Staat meestal open"), !!e.open, (t) => e.open = t)}` : a}
         ${c ? t`${this.choose(this.s("Shutter or curtain", "Rolluik of gordijn"), e.cover?.kind || "", [["", this.s("None", "Geen")], ...i(T)], (t) => {
 				t ? e.cover = {
 					...e.cover,
@@ -855,7 +858,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 	async download3d() {
 		this.busy = !0;
 		try {
-			let { houseGlb: e } = await import("./family-home-export-3d-BeFLMMGz.js");
+			let { houseGlb: e } = await import("./family-home-export-3d-DTsP3Jsa.js");
 			this.download(new Blob([await e(this.house)], { type: "model/gltf-binary" }), "family-home.glb");
 		} catch (e) {
 			console.error(e), this.notice = this.s("The 3D file could not be made.", "Het 3D-bestand kon niet worden gemaakt.");
