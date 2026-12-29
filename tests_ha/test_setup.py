@@ -6,7 +6,7 @@ import pytest
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 
-DOMAIN = "family_house"
+DOMAIN = "family_home"
 FOLDER = Path(__file__).parents[1] / "custom_components" / DOMAIN
 
 
@@ -28,19 +28,19 @@ async def add(hass):
 
 async def test_page_is_in_the_sidebar_and_can_be_fetched(hass, hass_client):
     entry = await add(hass)
-    panel = hass.data["frontend_panels"]["family-house"]
+    panel = hass.data["frontend_panels"]["family-home"]
     assert panel.sidebar_title == "Family Home" and not panel.require_admin
     page = panel.config["_panel_custom"]
     version = json.loads((FOLDER / "manifest.json").read_text())["version"]
-    assert page["name"] == "family-house-panel" and page["module_url"].endswith(f"?v={version}")
+    assert page["name"] == "family-home-panel" and page["module_url"].endswith(f"?v={version}")
     response = await (await hass_client()).get(page["module_url"])
-    assert response.status == 200 and "family-house-panel" in await response.text()
+    assert response.status == 200 and "family-home-panel" in await response.text()
 
     # A reload, and removing it, leave no second page and no error behind.
     assert await hass.config_entries.async_reload(entry.entry_id)
-    assert "family-house" in hass.data["frontend_panels"]
+    assert "family-home" in hass.data["frontend_panels"]
     await hass.config_entries.async_remove(entry.entry_id)
-    assert "family-house" not in hass.data["frontend_panels"]
+    assert "family-home" not in hass.data["frontend_panels"]
 
 
 async def test_only_once(hass):

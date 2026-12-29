@@ -32,7 +32,7 @@ SOFTWARE.
 ## three.js
 
 The 3D pictures are drawn with [three.js](https://threejs.org), which is part of the files in
-`custom_components/family_house/panel`.
+`custom_components/family_home/panel`.
 
 ```text
 The MIT License

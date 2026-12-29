@@ -15,8 +15,8 @@ export type SaveResult = { revision?: number; error?: "changed" | "failed" };
 let kept: { house: House; revision: number; undo: string[]; redo: string[] } | undefined;
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
-@customElement("family-house-builder")
-export class FamilyHouseBuilder extends LitElement {
+@customElement("family-home-builder")
+export class FamilyHomeBuilder extends LitElement {
   @property({ attribute: false }) saved?: House;
   @property({ type: Number }) revision = 0;
   @property({ attribute: false }) states: States = {};
@@ -401,4 +401,4 @@ export class FamilyHouseBuilder extends LitElement {
     }
   `];
 }
-declare global { interface HTMLElementTagNameMap { "family-house-builder": FamilyHouseBuilder } }
+declare global { interface HTMLElementTagNameMap { "family-home-builder": FamilyHomeBuilder } }

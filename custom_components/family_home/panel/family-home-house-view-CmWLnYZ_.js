@@ -1,5 +1,5 @@
-import { A as e, F as t, I as n, M as r, N as i, P as a, R as o, j as s, o as c, t as l } from "./family-house-decorate-N3Rgwk0p.js";
-import { a as u, c as d, d as f, f as p, i as m, l as h, n as g, o as _, p as v, r as y, t as b, u as x } from "./family-house-controls-CdOXafg2.js";
+import { A as e, F as t, I as n, M as r, N as i, P as a, R as o, j as s, o as c, t as l } from "./family-home-decorate-N3Rgwk0p.js";
+import { a as u, c as d, d as f, f as p, i as m, l as h, n as g, o as _, p as v, r as y, t as b, u as x } from "./family-home-controls-DXnXNibJ.js";
 // node_modules/lit-html/directive.js
 var S = {
 	ATTRIBUTE: 1,
@@ -51,7 +51,7 @@ var S = {
 	}
 }), O = class extends i {
 	constructor(...e) {
-		super(...e), this.language = "en", this.view = "cut", this.floorId = "", this.failed = !1, this.labels = localStorage.getItem("family-house-labels") !== "off", this.spots = [];
+		super(...e), this.language = "en", this.view = "cut", this.floorId = "", this.failed = !1, this.labels = localStorage.getItem("family-home-labels") !== "off", this.spots = [];
 	}
 	s(e, t) {
 		return this.language.startsWith("nl") ? t : e;
@@ -202,7 +202,7 @@ var S = {
 			this.floorId = e.id, this.scene?.setFloor(e.id), this.view === "inside" && this.scene?.setView("inside");
 		}}>${e.name}</button>`)}</div>` : a}
         <div class="seg">${this.view === "cut" ? n`<button class=${`round ${this.labels ? "active" : ""}`} aria-pressed=${this.labels} title=${this.s("Names", "Namen")} aria-label=${this.s("Names", "Namen")} @click=${() => {
-			this.labels = !this.labels, localStorage.setItem("family-house-labels", this.labels ? "on" : "off"), this.place();
+			this.labels = !this.labels, localStorage.setItem("family-home-labels", this.labels ? "on" : "off"), this.place();
 		}}><ha-icon icon="mdi:label-outline"></ha-icon></button>` : a}<button class="round" title=${this.s("Whole house in view", "Hele huis in beeld")} aria-label=${this.s("Whole house in view", "Hele huis in beeld")} @click=${() => this.choose(this.view)}><ha-icon icon="mdi:fit-to-screen-outline"></ha-icon></button></div></div>
       ${this.view === "inside" && !this.chosen ? n`<div class="hint">${this.s("Drag to look around, tap the floor to walk there", "Sleep om rond te kijken, tik op de vloer om erheen te lopen")}</div>` : a}
       ${this.chosen ? this.device(this.chosen) : a}`;
@@ -242,5 +242,5 @@ var S = {
   `];
 	}
 };
-l([s({ attribute: !1 })], O.prototype, "hass", void 0), l([s({ attribute: !1 })], O.prototype, "house", void 0), l([s()], O.prototype, "language", void 0), l([e()], O.prototype, "view", void 0), l([e()], O.prototype, "floorId", void 0), l([e()], O.prototype, "chosen", void 0), l([e()], O.prototype, "failed", void 0), l([e()], O.prototype, "labels", void 0), l([e()], O.prototype, "spots", void 0), l([v("canvas")], O.prototype, "canvas", void 0), O = l([r("family-house-view")], O);
-export { O as FamilyHouseView };
+l([s({ attribute: !1 })], O.prototype, "hass", void 0), l([s({ attribute: !1 })], O.prototype, "house", void 0), l([s()], O.prototype, "language", void 0), l([e()], O.prototype, "view", void 0), l([e()], O.prototype, "floorId", void 0), l([e()], O.prototype, "chosen", void 0), l([e()], O.prototype, "failed", void 0), l([e()], O.prototype, "labels", void 0), l([e()], O.prototype, "spots", void 0), l([v("canvas")], O.prototype, "canvas", void 0), O = l([r("family-home-view")], O);
+export { O as FamilyHomeView };
