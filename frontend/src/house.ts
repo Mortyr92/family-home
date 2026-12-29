@@ -7,7 +7,7 @@ export { itemHeights, itemKinds } from "./items";
 export type Vec = [number, number];
 export type RoomFloor = "wood" | "tile" | "carpet" | "concrete" | "grass" | "paving" | "slate" | "planks";
 export type Room = { id: string; name: string; points: Vec[]; outdoor?: boolean; floor: RoomFloor; wall: string; sensor?: string };
-export type OpeningKind = "window" | "door" | "frontdoor" | "doubledoor" | "slidingdoor" | "glassdoor" | "french" | "gap" | "garage";
+export type OpeningKind = "window" | "door" | "frontdoor" | "doubledoor" | "slidingdoor" | "glassdoor" | "french" | "gardendoor" | "gap" | "garage";
 export type CoverKind = "shutter" | "screen" | "awning" | "curtain" | "sheer" | "blind" | "pleated" | "venetian" | "vertical";
 export type Cover = { kind: CoverKind; entity?: string; invert?: boolean };
 export type Opening = {
@@ -16,10 +16,12 @@ export type Opening = {
   entity?: string; open?: boolean;
   /** Mirrored: hinges, or slides, to the other side. */ flip?: boolean;
   /** Opens to the other side of the wall. */ swing?: boolean;
+  /** Small panes with bars between them; a garden door then has a closed panel at the bottom. */ bars?: boolean;
   /** A window can have one on the outside and one on the inside. */ cover?: Cover; cover2?: Cover;
 };
-export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip" | "chandelier" | "track" | "tube" | "updown" | "bollard" | "string";
-export type Lamp = { id: string; kind: LampKind; x: number; y: number; z: number; beam: number; angle: number; length: number; lumen: number; entity?: string };
+export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip" | "chandelier" | "track" | "tube" | "updown" | "bollard" | "string" | "column";
+export type Lamp = { id: string; kind: LampKind; x: number; y: number; z: number; beam: number; angle: number; length: number; lumen: number; entity?: string;
+  /** The bulbs of a column lamp from top to bottom, each with its own device. Without one it goes along with the lamp itself. */ parts?: string[] };
 export type Item = { id: string; kind: string; x: number; y: number; w: number; d: number; h: number; angle: number; color: string; z?: number; /** Mirrored. */ flip?: boolean; entity?: string; name?: string; icon?: string };
 /** A roof lies on top of its floor. `angle` turns the ridge, which runs along `w`. */
 export type Roof = { id: string; kind: "gable" | "hip" | "shed" | "flat"; x: number; y: number; w: number; d: number; angle: number; pitch: number; color: string; chimney?: boolean };
@@ -50,6 +52,7 @@ export const openingKinds: Record<OpeningKind, Named & { width: number; height: 
   doubledoor: { en: "Double door", nl: "Dubbele deur", icon: "mdi:door-open", width: 1.6, height: 2.1, sill: 0 },
   slidingdoor: { en: "Sliding door", nl: "Schuifdeur", icon: "mdi:door-sliding", width: 0.95, height: 2.1, sill: 0 },
   french: { en: "French doors", nl: "Openslaande tuindeuren", icon: "mdi:door-sliding-open", width: 1.8, height: 2.2, sill: 0 },
+  gardendoor: { en: "Glass garden door (single)", nl: "Tuindeur / keukendeur (enkel)", icon: "mdi:door", width: 0.95, height: 2.15, sill: 0 },
   glassdoor: { en: "Sliding glass door", nl: "Glazen pui / schuifpui", icon: "mdi:window-closed", width: 2.4, height: 2.2, sill: 0 },
   gap: { en: "Open passage", nl: "Open doorgang", icon: "mdi:arch", width: 1.2, height: 2.2, sill: 0 },
   garage: { en: "Garage door", nl: "Garagedeur", icon: "mdi:garage", width: 2.4, height: 2.1, sill: 0 },
@@ -66,11 +69,15 @@ export const coverKinds: Record<CoverKind, Named & { outside?: true; find?: stri
   vertical: { en: "Vertical blind", nl: "Verticale lamellen", icon: "mdi:blinds-vertical", find: "lamelgordijn" },
 };
 /** Windows and glass doors can have shutters and curtains. */
-export const hasGlass = (kind: OpeningKind) => kind === "window" || kind === "glassdoor" || kind === "french";
+export const hasGlass = (kind: OpeningKind) => kind === "window" || kind === "glassdoor" || kind === "french" || kind === "gardendoor";
+/** Glass that can be divided into small panes. */
+export const canHaveBars = (kind: OpeningKind) => kind === "window" || kind === "french" || kind === "gardendoor" || kind === "frontdoor";
 export const isDoor = (kind: OpeningKind) => kind === "door" || kind === "frontdoor" || kind === "doubledoor" || kind === "slidingdoor";
 export const covers = (opening: Opening): (Cover | undefined)[] => hasGlass(opening.kind) ? [opening.cover, opening.cover2] : [];
 /** Which of the two places holds the cover on the outside, or on the inside. */
 export const coverSlot = (opening: Opening, outside: boolean) => (["cover", "cover2"] as const).find(slot => opening[slot] && !!coverKinds[opening[slot]!.kind].outside === outside);
+/** The door or window that is already in this place; one above the other is fine. */
+export const inTheWay = (floor: Floor, opening: Opening) => { const all = placeOpenings({ ...floor, openings: [...floor.openings, opening] }), own = all.find(p => p.opening === opening); return own && all.find(p => p !== own && p.run === own.run && Math.min(p.to, own.to) - Math.max(p.from, own.from) > 0.1 && Math.min(p.opening.sill + p.opening.height, opening.sill + opening.height) - Math.max(p.opening.sill, opening.sill) > 0.1)?.opening; };
 /** Put a cover on its side of the window; the one that was there keeps its device. */
 export function setCover(opening: Opening, outside: boolean, kind: CoverKind | "") {
   const slot = coverSlot(opening, outside) || (opening.cover ? "cover2" : "cover");
@@ -91,7 +98,16 @@ export const lampKinds: Record<LampKind, Named & { z: number; beam: number; lume
   updown: { en: "Wall lamp up and down", nl: "Up-downlight", icon: "mdi:wall-sconce-flat-variant", z: 1.7, beam: 60, lumen: 500, length: 0 },
   bollard: { en: "Garden lamp", nl: "Tuinpaal", icon: "mdi:outdoor-lamp", z: 0.6, beam: 360, lumen: 300, length: 0 },
   string: { en: "String lights", nl: "Lichtslinger", icon: "mdi:string-lights", z: 2.3, beam: 360, lumen: 350, length: 4 },
+  column: { en: "Column lamp (up to 6 bulbs)", nl: "Zuillamp (tot 6 lampen)", icon: "mdi:floor-lamp-torchiere-variant", z: 1.25, beam: 360, lumen: 1200, length: 0 },
 };
+/** The bulbs above each other in a column lamp, each as a lamp of its own; every other lamp is just itself. */
+export function bulbsOf(lamp: Lamp): Lamp[] {
+  if (lamp.kind !== "column") return [lamp];
+  const parts = lamp.parts?.length ? lamp.parts : [""], low = 0.06, step = Math.max(lamp.z - low * 2, 0.1) / parts.length;
+  return parts.map((entity, i) => ({ ...lamp, z: lamp.z - low - step * (i + 0.5), lumen: lamp.lumen / parts.length, entity: entity || lamp.entity, parts: undefined }));
+}
+/** Every device of a lamp once; the lamp itself goes first. */
+export const lampEntities = (lamp: Lamp) => [...new Set([lamp.entity, ...(lamp.kind === "column" ? lamp.parts || [] : [])].filter((id): id is string => !!id))];
 /** The height of the underside of a thing. What hangs from the ceiling goes along when that is made higher. */
 export const baseOf = (item: Item, ceiling: number) => item.z ?? (itemKinds[item.kind]?.top ? Math.max(ceiling - item.h, 0) : itemHeights[item.kind] ?? 0);
 /** Lamps that are a line instead of a point. */

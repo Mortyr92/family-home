@@ -34,8 +34,8 @@ const point: Check = list(place, 2, 2);
 
 const room = shape({ id, name: text(80), floor: oneOf("wood", "tile", "carpet", "concrete", "grass", "paving", "slate", "planks"), wall: color, points: list(point, 60, 3), outdoor: optional(bool), sensor: optional(entity) });
 const cover = shape({ kind: oneOf(...Object.keys(coverKinds)), entity: optional(entity), invert: optional(bool) });
-const opening = shape({ id, kind: oneOf(...Object.keys(openingKinds)), x: place, y: place, width: size, height: size, sill: size, entity: optional(entity), open: optional(bool), flip: optional(bool), swing: optional(bool), cover: optional(cover), cover2: optional(cover) });
-const lamp = shape({ id, kind: oneOf(...Object.keys(lampKinds)), x: place, y: place, z: number(-10, 20), beam: number(5, 360), angle, length: size, lumen: number(0, 50000), entity: optional(entity) });
+const opening = shape({ id, kind: oneOf(...Object.keys(openingKinds)), x: place, y: place, width: size, height: size, sill: size, entity: optional(entity), open: optional(bool), flip: optional(bool), swing: optional(bool), bars: optional(bool), cover: optional(cover), cover2: optional(cover) });
+const lamp = shape({ id, kind: oneOf(...Object.keys(lampKinds)), x: place, y: place, z: number(-10, 20), beam: number(5, 360), angle, length: size, lumen: number(0, 50000), entity: optional(entity), parts: optional(list(entity, 6)) });
 const item = shape({ id, kind: oneOf(...Object.keys(itemKinds)), x: place, y: place, w: size, d: size, h: size, angle, color, z: optional(number(0, 20)), flip: optional(bool), entity: optional(entity), name: optional(text(80)), icon: optional(icon) });
 const roof = shape({ id, kind: oneOf("gable", "hip", "shed", "flat"), x: place, y: place, w: size, d: size, angle, pitch: number(0, 75), color, chimney: optional(bool) });
 // Only a picture that is in the file itself; never an address that would be loaded from somewhere else.

@@ -23,7 +23,7 @@ export const categories: Category[] = [
   { id: "decoration", en: "Decoration", nl: "Decoratie", icon: "mdi:flower-outline", entries: items("picture mirror clock shelf plant palm vase candles rug roundrug coatrack shoecabinet christmastree") },
   { id: "building", en: "Stairs & building parts", nl: "Trappen & bouwdelen", icon: "mdi:stairs", entries: items("stairs cornerstairs spiral ladder railing glassrailing column roundcolumn beam lowwall glasswall ductbox block") },
   { id: "hobby", en: "Children, sport & pets", nl: "Kind, sport & dier", icon: "mdi:teddy-bear", entries: items("crib changing bunkbed highchair toybox treadmill exercisebike weights billiard dogbed cattree") },
-  { id: "garden", en: "Garden", nl: "Tuin", icon: "mdi:tree-outline", entries: items("tree conifer shrub hedge flowerbed planter gardenset loungeset gardenbench lounger parasol pergola bbq firepit pool hottub pond trampoline swing sandbox shed greenhouse fence lowfence gate mower rainbarrel bins") },
+  { id: "garden", en: "Garden", nl: "Tuin", icon: "mdi:tree-outline", entries: items("tree conifer shrub hedge flowerbed planter gardenset loungeset gardenbench lounger parasol pergola glassroof glassveranda bbq firepit pool hottub pond trampoline swing sandbox shed greenhouse fence lowfence gate mower rainbarrel bins") },
   { id: "garage", en: "Garage & storage", nl: "Garage & berging", icon: "mdi:garage-variant", entries: items("car van charger bicycle motorbike workbench rackshelves freezer washer dryer boiler bins") },
 ];
 
