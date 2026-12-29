@@ -5,6 +5,7 @@ import { registerHooks } from "node:module";
 // The sources leave out the extension, as the build does.
 registerHooks({ resolve: (name, context, next) => next(/^\.\.?\//.test(name) && !/\.\w+$/.test(name) ? `${name}.ts` : name, context) });
 const { emptyFloor, exampleHouse, inset, moveEdge, partsOf, placeOpenings, readHouse, roofFor, snap, wallRuns } = await import("../src/house.ts");
+const { houseFile, parseHouseFile } = await import("../src/house-file.ts");
 const { closedOf, lightOf, openOf, sunOf, tapToggles } = await import("../src/devices.ts");
 const { coverPass, lightAt, openness, reach, sky, sources, sunReach, through } = await import("../src/light.ts");
 
@@ -87,4 +88,16 @@ test("the example is a house that can be saved, and an incomplete one still open
   assert.deepEqual(readHouse(JSON.parse(JSON.stringify(house))), JSON.parse(JSON.stringify(house)));
   assert.deepEqual(readHouse({ floors: [{ id: "f", name: "x" }] }).floors[0].lamps, []);
   assert.equal(readHouse(null), undefined); assert.equal(readHouse({ floors: [] }), undefined);
+});
+
+test("a house comes back the same from its file, and a wrong file says what is wrong", () => {
+  const house = exampleHouse(true);
+  assert.deepEqual(parseHouseFile(houseFile(house)), house);
+  const broken = change => { const copy = JSON.parse(houseFile(house)); change(copy); return () => parseHouseFile(JSON.stringify(copy)); };
+  assert.throws(broken(h => h.floors[0].rooms[0].wall = "red"), /floors\[0\]\.rooms\[0\]\.wall/);
+  assert.throws(broken(h => delete h.floors[0].openings[0].sill), /sill: is missing/);
+  assert.throws(broken(h => h.floors[0].items[0].kind = "piano"), /items\[0\]\.kind/);
+  assert.throws(broken(h => h.floors[0].underlay = { src: "https://example.com/a.jpg", x: 0, y: 0, width: 5, ratio: 1 }), /underlay\.src/);
+  assert.throws(broken(h => h.floors[0].lamps[1].id = h.floors[0].lamps[0].id), /used twice/);
+  assert.throws(() => parseHouseFile("not json"), /valid JSON/);
 });

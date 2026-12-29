@@ -1,0 +1,6 @@
+The house can now be kept in a file.
+
+- Build house > House file: export the house, import it again, or download it in 3D (.glb).
+- An imported house is only saved when you press Save, and can be undone.
+
+Restart Home Assistant after the update.

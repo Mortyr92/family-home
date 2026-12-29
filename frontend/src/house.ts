@@ -2,7 +2,7 @@
 // Only rooms are drawn; the walls follow from their edges, so two rooms next to each other share one wall.
 
 export type Vec = [number, number];
-export type RoomFloor = "wood" | "tile" | "carpet" | "concrete" | "grass" | "paving";
+export type RoomFloor = "wood" | "tile" | "carpet" | "concrete" | "grass" | "paving" | "slate" | "planks";
 export type Room = { id: string; name: string; points: Vec[]; outdoor?: boolean; floor: RoomFloor; wall: string; sensor?: string };
 export type OpeningKind = "window" | "door" | "glassdoor" | "gap" | "garage";
 export type CoverKind = "shutter" | "blind" | "curtain" | "awning";
@@ -66,6 +66,9 @@ export const itemKinds: Record<string, ItemKind> = {
   armchair: { en: "Armchair", nl: "Fauteuil", icon: "mdi:sofa-single", w: 0.85, d: 0.85, h: 0.85, color: "#a4745a" },
   table: { en: "Table", nl: "Tafel", icon: "mdi:table-furniture", w: 1.8, d: 0.9, h: 0.75, color: "#a87f56" },
   coffee: { en: "Coffee table", nl: "Salontafel", icon: "mdi:table-picnic", w: 1.1, d: 0.6, h: 0.4, color: "#8f6a48" },
+  oval: { en: "Oval table", nl: "Ovale tafel", icon: "mdi:ellipse-outline", w: 1.9, d: 1, h: 0.76, color: "#a87f56" },
+  highchair: { en: "High chair", nl: "Kinderstoel", icon: "mdi:seat", w: 0.46, d: 0.55, h: 0.86, color: "#b9b7b0" },
+  aquarium: { en: "Aquarium", nl: "Aquarium", icon: "mdi:fishbowl-outline", w: 0.75, d: 0.5, h: 0.7, color: "#4f8f4a" },
   chair: { en: "Chair", nl: "Stoel", icon: "mdi:chair-rolling", w: 0.45, d: 0.48, h: 0.88, color: "#5d5f63" },
   bed: { en: "Bed", nl: "Bed", icon: "mdi:bed", w: 1.6, d: 2.1, h: 0.55, color: "#dcd6cc" },
   cabinet: { en: "Cabinet", nl: "Kast", icon: "mdi:wardrobe", w: 1.2, d: 0.45, h: 2, color: "#d8d2c6" },
@@ -92,6 +95,8 @@ export const itemKinds: Record<string, ItemKind> = {
   device: { en: "Device button", nl: "Apparaatknop", icon: "mdi:gesture-tap-button", w: 0.3, d: 0.3, h: 1.3, color: "#4f7fb5", device: true },
 };
 export const floorKinds: Record<RoomFloor, { en: string; nl: string; color: string }> = {
+  planks: { en: "Parquet, top to bottom", nl: "Parket, van boven naar onder", color: "#a2745a" },
+  slate: { en: "Dark tiles", nl: "Donkere tegels", color: "#4b4c50" },
   wood: { en: "Wood", nl: "Hout", color: "#b59a7a" }, tile: { en: "Tiles", nl: "Tegels", color: "#c4c4c1" }, carpet: { en: "Carpet", nl: "Tapijt", color: "#a39c92" },
   concrete: { en: "Concrete", nl: "Beton", color: "#a9a8a4" }, grass: { en: "Grass", nl: "Gras", color: "#84966f" }, paving: { en: "Paving", nl: "Bestrating", color: "#a19a90" },
 };

@@ -1,4 +1,5 @@
-import { A as e, I as t, M as n, N as r, P as i, R as a, T as o, m as s, t as c } from "./family-home-decorate-N3Rgwk0p.js";
+import { a as e, c as t, i as n, n as r, o as i, t as a, u as o } from "./family-home-decorate-CNNUJrGC.js";
+import { p as s, w as c } from "./family-home-house-rFlFIaVS.js";
 // src/look.ts
 var l = [
 	{
@@ -165,7 +166,7 @@ function C(e) {
 	};
 }
 // src/palette-styles.ts
-var w = a`
+var w = o`
   .app { --pink:#be185d; --amber:#a16207; --violet:#6d28d9; --blue:#1d4ed8; }
   .app[data-theme=dark] { --pink:#f472b6; --amber:#fbbf24; --violet:#a78bfa; --blue:#60a5fa; }
   .app[data-skin=classic][data-theme=dark] { --bg:#060a14; --surface:#0f172a; --panel:rgba(17,24,43,.62); --row:rgba(255,255,255,.04); --text:#e7ecf6; --muted:#a0abc2; --line:rgba(255,255,255,.1); --soft:#18213a; --orange:#2dd4bf; --orange-soft:#123640; --green:#34d399; --pink:#f472b6; --amber:#fbbf24; --violet:#a78bfa; --blue:#60a5fa; --button-bg:color-mix(in srgb,#2dd4bf 18%,transparent); --button-text:#2dd4bf; --button-line:color-mix(in srgb,#2dd4bf 45%,transparent); --today:#0f766e; --sky:radial-gradient(1200px 700px at 15% -10%,#17305e 0%,transparent 60%),radial-gradient(900px 600px at 100% 10%,#3b1b52 0%,transparent 55%),radial-gradient(900px 700px at 50% 120%,#0d3b44 0%,transparent 60%); --clock:linear-gradient(120deg,#fff 30%,#a5b4fc 70%,#5eead4); --radius:24px; --shadow:0 20px 50px -20px rgba(0,0,0,.6); }
@@ -178,7 +179,7 @@ var w = a`
   .app[data-skin=winter-light][data-theme=dark] { --bg:#3d5a73; --surface:#3e5b74; --panel:rgba(28,52,74,.42); --row:rgba(255,255,255,.07); --text:#fff; --muted:#dbe7f1; --line:rgba(255,255,255,.24); --soft:#486882; --orange:#a4f5f8; --orange-soft:#2f566c; --green:#7ef0b0; --pink:#ffb3be; --amber:#fde047; --violet:#dcd2ff; --blue:#cfe3ff; --button-bg:rgba(16,42,62,.42); --button-text:#a4f5f8; --button-line:color-mix(in srgb,#a4f5f8 45%,transparent); --today:#155e75; --sky:radial-gradient(520px 360px at 100% 0%,rgba(190,222,242,.2),transparent 70%),radial-gradient(700px 520px at 0% 40%,rgba(18,40,62,.35),transparent 65%),linear-gradient(180deg,#44627c 0%,#3b5870 45%,#4a6983 100%); --clock:linear-gradient(#fff,#fff); --radius:22px; --shadow:0 14px 30px -18px rgba(10,25,40,.6); }
   .app[data-skin=frieren][data-theme=dark] { --bg:#0b1429; --surface:#151e37; --panel:#151e37; --row:#1b2543; --text:#efe6d2; --muted:#b3ac9a; --line:rgba(201,170,110,.32); --soft:#1f2947; --orange:#4fd1b5; --orange-soft:#18403f; --green:#45c486; --pink:#ec8494; --amber:#e3b443; --violet:#aba4f2; --blue:#86a9e0; --button-bg:color-mix(in srgb,#4fd1b5 18%,transparent); --button-text:#4fd1b5; --button-line:color-mix(in srgb,#4fd1b5 45%,transparent); --today:#1f7a6a; --sky:radial-gradient(900px 520px at 70% -10%,rgba(74,98,160,.35),transparent 65%),radial-gradient(800px 600px at 0% 100%,rgba(30,60,90,.4),transparent 62%); --clock:linear-gradient(#f6ecd6,#f6ecd6); --radius:12px; --shadow:0 14px 24px -12px rgba(3,8,20,.75); }
   .app[data-skin=frieren][data-theme=light] { --bg:#4a6b7c; --surface:#f4ecda; --panel:#f2e8d3; --row:#f8f2e3; --text:#3a2e22; --muted:#6b5c48; --line:rgba(150,118,70,.38); --soft:#e9dcc0; --orange:#20695e; --orange-soft:#d3e2d3; --green:#2c6f49; --pink:#943343; --amber:#7f590f; --violet:#564cab; --blue:#3b5f97; --button-bg:#20695e; --button-text:#fff; --button-line:#20695e; --today:#20695e; --sky:radial-gradient(700px 420px at 95% 80%,rgba(220,235,225,.12),transparent 65%),linear-gradient(180deg,#4d7079 0,#486b77 45%,#3f6171 75%,#395b6b 100%); --clock:linear-gradient(#fffaf0,#fffaf0); --radius:12px; --shadow:0 14px 24px -12px rgba(10,22,35,.7); }
-`, T = a`
+`, T = o`
   :host { display:block; min-height:100vh; font:14px/1.5 Inter,"Segoe UI",system-ui,-apple-system,sans-serif; }
   * { box-sizing:border-box; }
   .app { --bg:var(--primary-background-color,#f6f0e8); --surface:var(--card-background-color,#fffaf4); --text:var(--primary-text-color,#2f2a24); --muted:var(--secondary-text-color,#71665d); --line:var(--divider-color,#e8ddd1); --soft:var(--secondary-background-color,#f4e9dd); --orange:#a54415; --orange-soft:color-mix(in srgb,var(--orange) 12%,var(--surface)); --green:#3f7654; --today:#a54415; --shadow:0 16px 48px rgba(45,28,12,.08); display:flex; position:relative; min-height:100vh; background:radial-gradient(circle at top right,rgba(232,187,146,.2),transparent 28%),var(--bg); color:var(--text); }
@@ -329,7 +330,7 @@ function k(e, t) {
 function A(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var j = class extends r {
+var j = class extends e {
 	constructor(...e) {
 		super(...e), this.look = x(), this.page = "", this.admin = !1, this.menu = [], this.revision = 0, this.loaded = !1, this.ready = !1, this.problem = "", this.now = /* @__PURE__ */ new Date(), this.defaults = {}, this.saveHouse = async (e, t) => {
 			try {
@@ -345,7 +346,7 @@ var j = class extends r {
 						type: "family_home/get",
 						edit: !0
 					});
-					return this.edited = o(e.house), this.revision = e.revision, { error: "changed" };
+					return this.edited = c(e.house), this.revision = e.revision, { error: "changed" };
 				}
 				return console.warn("Family Home:", e), { error: "failed" };
 			}
@@ -368,7 +369,7 @@ var j = class extends r {
 	}
 	async load() {
 		try {
-			let e = await this._hass.callWS({ type: "family_home/get" }), t = o(e.house);
+			let e = await this._hass.callWS({ type: "family_home/get" }), t = c(e.house);
 			JSON.stringify(t) !== JSON.stringify(this.house) && (this.house = t), this.menu = e.menu || [], this.revision = e.revision, this.problem = "";
 		} catch {
 			this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op.");
@@ -385,7 +386,7 @@ var j = class extends r {
 	}
 	need(e) {
 		let t = e === "view" ? "family-home-view" : "family-home-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-CmWLnYZ_.js") : import("./family-home-house-builder-BoaxZUFx.js")).then(() => this.requestUpdate(), () => {
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-F2juEKsl.js") : import("./family-home-house-builder-CZHHVtRK.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}
@@ -406,7 +407,7 @@ var j = class extends r {
 					type: "family_home/get",
 					edit: !0
 				});
-				this.edited = o(e.house), this.revision = e.revision, this.ready = !0;
+				this.edited = c(e.house), this.revision = e.revision, this.ready = !0;
 			} catch {
 				this.problem = this.s("The house could not be loaded.", "Het huis kon niet worden geladen.");
 			}
@@ -577,5 +578,5 @@ var j = class extends r {
 		this.styles = [T, w];
 	}
 };
-c([e()], j.prototype, "look", void 0), c([e()], j.prototype, "page", void 0), c([e()], j.prototype, "admin", void 0), c([e()], j.prototype, "house", void 0), c([e()], j.prototype, "edited", void 0), c([e()], j.prototype, "menu", void 0), c([e()], j.prototype, "draft", void 0), c([e()], j.prototype, "revision", void 0), c([e()], j.prototype, "loaded", void 0), c([e()], j.prototype, "ready", void 0), c([e()], j.prototype, "problem", void 0), c([e()], j.prototype, "now", void 0), j = c([n("family-home-panel")], j);
+a([r()], j.prototype, "look", void 0), a([r()], j.prototype, "page", void 0), a([r()], j.prototype, "admin", void 0), a([r()], j.prototype, "house", void 0), a([r()], j.prototype, "edited", void 0), a([r()], j.prototype, "menu", void 0), a([r()], j.prototype, "draft", void 0), a([r()], j.prototype, "revision", void 0), a([r()], j.prototype, "loaded", void 0), a([r()], j.prototype, "ready", void 0), a([r()], j.prototype, "problem", void 0), a([r()], j.prototype, "now", void 0), j = a([n("family-home-panel")], j);
 export { j as FamilyHomePanel, k as menuEntries };

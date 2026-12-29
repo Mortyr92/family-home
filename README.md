@@ -28,6 +28,15 @@ Go to **Settings > Open management > Build house**. Only administrators of Home 
 
 ![The configurator](docs/screenshots/builder.png)
 
+Under **House file**, in the same place as the outside of the house, you can:
+
+- **Export** the house to a file, to keep a copy
+- **Import** such a file; nothing is saved until you press Save, and you can undo it
+- **Download 3D** as a `.glb` file for other 3D programs, with the colors of the house itself (without the light and the
+  state of devices)
+
+The house file holds your floor plan and the names of your devices, so do not share it publicly.
+
 Under **Edit menu** an administrator changes the names, icons and order of the menu, hides pages and adds links to other
 pages of Home Assistant.
 

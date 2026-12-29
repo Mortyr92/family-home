@@ -1,4 +1,4 @@
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, Vector2, type BufferGeometry as Geometry, type Texture } from "three";
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, Vector2, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
 import { HALF, OUTER, area, floorKinds, inset, inside, itemHeights, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
 import { bounce, coverPass, openness, reach, sky, sources, sunColor, sunReach, type Block, type Hole, type Points, type Reach, type Wall } from "./light";
 import { blocksOf, drawItem } from "./furniture";
@@ -39,9 +39,9 @@ export class FloorModel {
   private staticCount = 0;
   private sun?: Reach; private sunKey = ""; private sunAt = 0; private sunNow = { elevation: 0, azimuth: 0 };
   private stale = false; private started = false;
-  private layers: { mesh: Mesh; layer: string }[] = [];
+  private layers: { mesh: Mesh; layer: string; start: number }[] = [];
 
-  constructor(private house: House, public floor: Floor, cell: number, level: number) {
+  constructor(private house: House, public floor: Floor, cell: number, readonly level: number) {
     const m = new MeshBuilder(cell), runs = wallRuns(floor), placed = placeOpenings(floor, runs), high = floor.height, out = house.outside;
     const indoor = floor.rooms.filter(room => !room.outdoor), roomIndex = (p: Vec) => { let best = -1, size = Infinity; floor.rooms.forEach((room, i) => { const a = Math.abs(area(room.points)); if (!room.outdoor && a < size && inside(p, room.points)) { best = i; size = a; } }); return best; };
     const isIndoor = (x: number, y: number) => indoor.some(room => inside([x, y], room.points));
@@ -140,7 +140,7 @@ export class FloorModel {
       if (run.exterior && low < 0.05) m.box(0, at(outer + 0.12), -0.1, w + 0.2, 0.36, 0.09, { color: "#a7a5a0", room: -1, mat: "concrete" }, 0.01, 0.4);
     });
 
-    const holder = new Group(); holder.position.set(x, 0, y); holder.rotation.y = -angle; this.group.add(holder);
+    const holder = new Group(); holder.name = `${o.kind}_${o.id}`; holder.position.set(x, 0, y); holder.rotation.y = -angle; this.group.add(holder);
     const add = (mesh: Mesh | Group, px: number, py: number, pz: number, parent: Group = holder) => { mesh.position.set(px, pz, py); parent.add(mesh); return mesh; };
     if (glass) {
       const sash = new Group(); add(sash, 0, at(run.exterior ? 0.08 : 0), low);
@@ -202,7 +202,7 @@ export class FloorModel {
       }
       default: m.at(x, y, z, lamp.angle, () => m.box(0, 0, 0, lamp.length, 0.03, 0.015, { color: "#c9cacb", room }, 0.003, 0.4)); bulb = new BoxGeometry(lamp.length, 0.012, 0.022); size = 0.35;
     }
-    const mesh = this.mesh(bulb, "#f2eee4", [x, y, bz - 0.12], room) as LampState["bulb"]; mesh.position.set(x, bz, y); mesh.rotation.y = -a; this.group.add(mesh);
+    const mesh = this.mesh(bulb, "#f2eee4", [x, y, bz - 0.12], room) as LampState["bulb"]; mesh.name = `lamp_${lamp.id}`; mesh.position.set(x, bz, y); mesh.rotation.y = -a; this.group.add(mesh);
     const sprite = new Sprite(new SpriteMaterial({ map: halo(), blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); sprite.scale.setScalar(size); sprite.position.set(x, bz - 0.02, y); if (lamp.kind === "strip") sprite.scale.set(lamp.length, 0.3, 1); this.group.add(sprite);
     this.lamps.push({ lamp, room, now: [0, 0, 0], aim: [0, 0, 0], bulb: mesh, halo: sprite, moving: this.moving[this.moving.length - 1] });
     const p = lamp.kind === "strip" ? lamp.length : 0.4; this.pick("lamp", lamp.id, p, lamp.kind === "floor" ? z + 0.2 : 0.42, 0.4, x, y, lamp.kind === "floor" ? z / 2 : bz, a);
@@ -224,7 +224,7 @@ export class FloorModel {
       const w = roof.w / 2 + WALL, d = roof.d / 2 + WALL, over = 0.32, t = Math.tan(roof.pitch * Math.PI / 180), tile: Paint = { mat: "roof@roof", color: roof.color, room: -1 }, under: Paint = { mat: "plain@roof", color: "#e9e7e1", room: -1 }, brick: Paint = { mat: `${out.wall === "plaster" ? "plain" : out.wall}@roof`, color: out.color, room: -1 }, edge: Paint = { mat: "plain@roof", color: "#dcdad4", room: -1 };
       const slab = (a: P3, b: P3, c: P3, e: P3, n: P3) => { m.quad(a, b, c, e, n, tile, 0.4); const low = (p: P3): P3 => [p[0], p[1], p[2] - 0.07]; m.quad(low(a), low(b), low(c), low(e), [-n[0], -n[1], -n[2]], under, 0.8); };
       let ridge = d * t;
-      if (roof.kind === "flat") { ridge = 0.1; m.box(0, 0, 0, w * 2 + 0.3, d * 2 + 0.3, 0.2, edge, 0.01, 0.6); m.box(0, 0, 0.2, w * 2 + 0.1, d * 2 + 0.1, 0.015, { mat: "concrete@roof", color: roof.color, room: -1 }, 0.005, 0.6); }
+      if (roof.kind === "flat") { ridge = 0.1; m.box(0, 0, 0.01, w * 2 + 0.3, d * 2 + 0.3, 0.2, edge, 0.01, 0.6); m.box(0, 0, 0.2, w * 2 + 0.1, d * 2 + 0.1, 0.015, { mat: "concrete@roof", color: roof.color, room: -1 }, 0.005, 0.6); }
       else if (roof.kind === "shed") {
         const s = d * 2 * t; slab([-w - over, d + over, -over * t + 0.06], [w + over, d + over, -over * t + 0.06], [-w - over, -d - over, s + over * t + 0.06], [w + over, -d - over, s + over * t + 0.06], [0, t, 1]);
         m.quad([-w, -d, 0], [w, -d, 0], [-w, -d, s], [w, -d, s], [0, -1, 0], brick, 0.3); for (const i of [-1, 1]) m.quad([i * w, d, 0], [i * w, -d, 0], [i * w, d, 0], [i * w, -d, s], [i, 0, 0], brick, 0.3); ridge = s * 0.5;
@@ -260,12 +260,45 @@ export class FloorModel {
       const geometry = new BufferGeometry(), color = new BufferAttribute(this.color.subarray(k, k + count * 3), 3);
       geometry.setAttribute("position", new BufferAttribute(shown, 3)); geometry.setAttribute("uv", new BufferAttribute(new Float32Array(part.uv), 2)); geometry.setAttribute("color", color); geometry.setIndex(part.index);
       const mesh = new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, map: texture(name), side: name === "leaves" || name.endsWith("@roof") ? DoubleSide : FrontSide }));
-      this.attributes.push(color); this.group.add(mesh); this.layers.push({ mesh, layer: name.split("@")[1] || "" }); at += count;
+      this.attributes.push(color); this.group.add(mesh); this.layers.push({ mesh, layer: name.split("@")[1] || "", start: at }); at += count;
     }
     this.moving.forEach((moving, i) => { position.set(moving.at, (n + i) * 3); this.base.set(moving.color, (n + i) * 3); this.rooms[n + i] = moving.room; });
     // While something is dragged the corners are not worked out.
     this.free = m.cell > 0.3 ? new Float32Array(n).fill(0.9) : openness(this.walls, this.blocks, { ...this.points, count: n });
     const free = new Float32Array(total).fill(1); free.set(this.free); this.free = free;
+  }
+
+  /** A copy with ordinary materials and everything open, without ground, cut tops, lamp glow or tap areas. */
+  plain(): Group {
+    for (const state of this.openings) { state.closed = 0; state.open = 0; state.show(); }
+    const movingColors = new Map(this.moving.map(moving => [moving.material, moving.color]));
+    const standard = (material: MeshBasicMaterial) => {
+      const color = movingColors.get(material), copy = new MeshStandardMaterial({ map: material.map, side: material.side, vertexColors: material.vertexColors, transparent: material.transparent, opacity: material.opacity, roughness: 0.9, metalness: 0 });
+      if (color) copy.color.setRGB(...color); else copy.color.copy(material.color);
+      return copy;
+    };
+    const copy = (object: Object3D): Object3D | undefined => {
+      if ((object as Sprite).isSprite || this.picks.includes(object as Mesh)) return;
+      const layer = this.layers.find(l => l.mesh === object)?.layer;
+      if (layer === "cut" || layer === "ground") return;
+      let result: Object3D;
+      const mesh = object as Mesh<Geometry, MeshBasicMaterial | MeshBasicMaterial[]>;
+      if (mesh.isMesh) {
+        const geometry = mesh.geometry.clone(), at = this.layers.find(l => l.mesh === object)?.start;
+        if (at !== undefined) {
+          // The shapes of the house hold the light of the moment: put their own colors and normals back.
+          const count = geometry.attributes.position.count, normal = new Float32Array(count * 3);
+          for (let i = 0; i < count; i++) { const k = (at + i) * 3; normal.set([this.points.normal[k], this.points.normal[k + 2], this.points.normal[k + 1]], i * 3); }
+          geometry.setAttribute("color", new BufferAttribute(this.base.slice(at * 3, (at + count) * 3), 3));
+          geometry.setAttribute("normal", new BufferAttribute(normal, 3));
+        }
+        result = new Mesh(geometry, Array.isArray(mesh.material) ? mesh.material.map(standard) : standard(mesh.material));
+      } else result = new Group();
+      result.name = layer === "inside" ? "ceiling" : layer || object.name; result.position.copy(object.position); result.rotation.copy(object.rotation); result.scale.copy(object.scale);
+      for (const child of object.children) { const next = copy(child); if (next) result.add(next); }
+      return result;
+    };
+    return copy(this.group) as Group;
   }
 
   /** What to show: from above there is no roof or ground, from the outside no cut through the walls. */
