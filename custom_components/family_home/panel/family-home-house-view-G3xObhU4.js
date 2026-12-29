@@ -1,18 +1,18 @@
 import { a as e, c as t, i as n, n as r, o as i, r as a, s as o, t as s, u as c } from "./family-home-decorate-CNNUJrGC.js";
-import { s as l, u } from "./family-home-house-Ph8ZNFQo.js";
-import { X as d, a as f, d as p, f as m, i as h, l as g, n as _, o as v, p as y, r as b, s as x, t as S, u as C } from "./family-home-controls-DXrMf6T5.js";
+import { C as l, c as u, d } from "./family-home-house-JalfYD2o.js";
+import { X as f, a as p, d as m, f as h, i as g, l as _, n as v, o as y, p as b, r as x, s as S, t as C, u as w } from "./family-home-controls-Dzs5_EM2.js";
 // node_modules/lit-html/directive.js
-var w = {
+var T = {
 	ATTRIBUTE: 1,
 	CHILD: 2,
 	PROPERTY: 3,
 	BOOLEAN_ATTRIBUTE: 4,
 	EVENT: 5,
 	ELEMENT: 6
-}, T = (e) => (...t) => ({
+}, E = (e) => (...t) => ({
 	_$litDirective$: e,
 	values: t
-}), E = class {
+}), D = class {
 	constructor(e) {}
 	get _$AU() {
 		return this._$AM._$AU;
@@ -26,9 +26,9 @@ var w = {
 	update(e, t) {
 		return this.render(...t);
 	}
-}, D = "important", O = " !" + D, k = T(class extends E {
+}, O = "important", k = " !" + O, A = E(class extends D {
 	constructor(e) {
-		if (super(e), e.type !== w.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
+		if (super(e), e.type !== T.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
 	}
 	render(e) {
 		return Object.keys(e).reduce((t, n) => {
@@ -44,13 +44,13 @@ var w = {
 			let r = t[e];
 			if (r != null) {
 				this.ft.add(e);
-				let t = typeof r == "string" && r.endsWith(O);
-				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? D : "") : n[e] = r;
+				let t = typeof r == "string" && r.endsWith(k);
+				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? O : "") : n[e] = r;
 			}
 		}
 		return o;
 	}
-}), A = class extends e {
+}), j = class extends e {
 	constructor(...e) {
 		super(...e), this.language = "en", this.view = "cut", this.floorId = "", this.failed = !1, this.labels = localStorage.getItem("family-home-labels") !== "off", this.spots = [];
 	}
@@ -70,7 +70,7 @@ var w = {
 		let e = document.createElement("canvas");
 		this.canvas.replaceWith(e);
 		try {
-			this.scene = new _(e);
+			this.scene = new v(e);
 		} catch {
 			this.failed = !0;
 			return;
@@ -98,6 +98,7 @@ var w = {
 				...e.items,
 				...e.openings
 			]) t.entity && n.add(t.entity);
+			for (let t of e.lamps) for (let e of l(t)) n.add(e);
 			for (let t of e.openings) for (let e of [t.cover, t.cover2]) e?.entity && n.add(e.entity);
 			for (let t of e.rooms) t.sensor && n.add(t.sensor);
 		}
@@ -106,12 +107,12 @@ var w = {
 	get source() {
 		let e = () => this.hass.states;
 		return {
-			light: (t) => g(e(), t),
-			cover: (t, n) => f(e(), t, n),
-			open: (t) => p(e(), t),
-			on: (t) => x(e(), t),
-			air: (t) => b(e(), t.entity),
-			sun: () => m(e())
+			light: (t) => _(e(), t),
+			cover: (t, n) => p(e(), t, n),
+			open: (t) => m(e(), t),
+			on: (t) => S(e(), t),
+			air: (t) => x(e(), t.entity),
+			sun: () => h(e())
 		};
 	}
 	get floor() {
@@ -120,17 +121,20 @@ var w = {
 	entityOf(e, t) {
 		let n = this.house?.floors.find((e) => e.id === t);
 		if (!n) return;
-		if (e.type === "lamp") return n.lamps.find((t) => t.id === e.id)?.entity;
+		if (e.type === "lamp") {
+			let t = n.lamps.find((t) => t.id === e.id);
+			return t && l(t)[0];
+		}
 		if (e.type === "item") return n.items.find((t) => t.id === e.id)?.entity;
 		let r = n.openings.find((t) => t.id === e.id);
 		return r && this.together(r)[0];
 	}
 	together(e) {
-		return [...u(e).map((e) => e?.entity), e.entity].filter((e) => !!e);
+		return [...d(e).map((e) => e?.entity), e.entity].filter((e) => !!e);
 	}
 	tap(e) {
-		let t = e.pick && this.entityOf(e.pick, e.floor);
-		t ? (this.chosen = t, y(t) && this.call("homeassistant", "toggle", { entity_id: t })) : this.chosen = void 0;
+		let t = e.pick && this.entityOf(e.pick, e.floor), n = e.pick?.type === "lamp" ? this.house?.floors.find((t) => t.id === e.floor)?.lamps.find((t) => t.id === e.pick.id) : void 0, r = n && !n.entity ? l(n) : [];
+		t && r.length > 1 ? (this.chosen = t, this.call("homeassistant", r.some((e) => this.hass.states[e]?.state === "on") ? "turn_off" : "turn_on", { entity_id: r })) : t ? (this.chosen = t, b(t) && this.call("homeassistant", "toggle", { entity_id: t })) : this.chosen = void 0;
 	}
 	call(e, t, n) {
 		this.hass?.callService(e, t, n)?.catch?.((e) => console.warn("Family Home:", e));
@@ -155,18 +159,18 @@ var w = {
 			});
 		};
 		if (this.view === "cut" && this.labels) for (let t of e.rooms) {
-			let e = t.sensor ? r[t.sensor] : void 0, n = e && !v(r, t.sensor) ? e.entity_id.startsWith("climate.") ? e.attributes.current_temperature : e.state : void 0;
-			i(t.id, l(t.points), .05, {
+			let e = t.sensor ? r[t.sensor] : void 0, n = e && !y(r, t.sensor) ? e.entity_id.startsWith("climate.") ? e.attributes.current_temperature : e.state : void 0;
+			i(t.id, u(t.points), .05, {
 				name: t.name,
 				entity: t.sensor || void 0,
 				value: n === void 0 ? void 0 : `${Number.isFinite(Number(n)) ? Number(n).toLocaleString(this.language, { maximumFractionDigits: 1 }) : n}${e.attributes.unit_of_measurement || (e.entity_id.startsWith("climate.") ? "°" : "")}`
 			});
 		}
 		if (this.view !== "outside") for (let t of e.items) t.kind === "device" && i(t.id, [t.x, t.y], (t.z || 0) + t.h, {
-			name: t.name || C(r, t.entity) || this.s("Device", "Apparaat"),
+			name: t.name || w(r, t.entity) || this.s("Device", "Apparaat"),
 			icon: t.icon || r[t.entity || ""]?.attributes.icon || "mdi:gesture-tap-button",
 			entity: t.entity,
-			on: x(r, t)
+			on: S(r, t)
 		});
 		JSON.stringify(n) !== JSON.stringify(this.spots) && (this.spots = n);
 	}
@@ -194,12 +198,12 @@ var w = {
 		];
 		return t`<canvas></canvas>
       <div class="labels">${this.spots.map((e) => {
-			let n = k({
+			let n = A({
 				left: `${e.x}px`,
 				top: `${e.y}px`
 			});
 			return e.icon ? t`<button class=${`device ${e.on ? "on" : ""}`} style=${n} title=${e.name} aria-label=${e.name} @click=${() => {
-				e.entity && (this.chosen = e.entity, y(e.entity) && this.call("homeassistant", "toggle", { entity_id: e.entity }));
+				e.entity && (this.chosen = e.entity, b(e.entity) && this.call("homeassistant", "toggle", { entity_id: e.entity }));
 			}}><ha-icon icon=${e.icon}></ha-icon></button>` : t`<span class="label" style=${n}>${e.name}${e.value ? t` <b>${e.value}</b>` : i}</span>`;
 		})}</div>
       <div class="bar"><div class="seg" role="group" aria-label=${this.s("View", "Weergave")}>${n.map(([e, n, r]) => t`<button class=${this.view === e ? "active" : ""} aria-pressed=${this.view === e} title=${r} aria-label=${r} @click=${() => this.choose(e)}><ha-icon icon=${n}></ha-icon><span>${r}</span></button>`)}</div>
@@ -213,14 +217,14 @@ var w = {
       ${this.chosen ? this.device(this.chosen) : i}`;
 	}
 	siblings(e) {
-		let n = this.house.floors.flatMap((e) => e.openings).map((e) => this.together(e)).find((t) => t.length > 1 && t.includes(e));
-		return n ? t`<div class="acts others">${n.map((n) => t`<button class=${n === e ? "active" : ""} aria-pressed=${n === e} @click=${() => this.chosen = n}>${C(this.hass.states, n)}</button>`)}</div>` : i;
+		let n = this.house.floors.flatMap((e) => [...e.openings.map((e) => this.together(e)), ...e.lamps.map(l)]).find((t) => t.length > 1 && t.includes(e));
+		return n ? t`<div class="acts others">${n.map((n) => t`<button class=${n === e ? "active" : ""} aria-pressed=${n === e} @click=${() => this.chosen = n}>${w(this.hass.states, n)}</button>`)}</div>` : i;
 	}
 	device(e) {
-		let n = this.hass.states, r = n[e], a = e.split(".")[0], o = Number(r?.attributes.supported_features) || 0, s = v(n, e), c = Math.round(h(n, e) * 100), l = r?.state === "on", u = a === "light" && (r?.attributes.supported_color_modes || []).some((e) => e !== "onoff"), d = Math.round((Number(r?.attributes.brightness) || 0) / 2.55), f = (n, r, i) => t`<button class="round" title=${r} aria-label=${r} ?disabled=${s} @click=${() => this.call("cover", i, { entity_id: e })}><ha-icon icon=${n}></ha-icon></button>`, p = (e, n, r) => t`<label class="slide"><input type="range" min="0" max="100" .value=${String(e)} aria-label=${n} ?disabled=${s} @change=${(e) => r(Number(e.target.value))}><b>${e}%</b></label>`;
-		return t`<section class="card panel" aria-label=${C(n, e)}><div class="head"><strong>${C(n, e)}</strong><span class="muted">${s ? this.s("Not available", "Niet beschikbaar") : a === "cover" ? c === 0 ? this.s("Open", "Open") : c === 100 ? this.s("Closed", "Dicht") : this.s(`${c}% closed`, `${c}% dicht`) : a === "light" || y(e) ? l ? this.s("On", "Aan") : this.s("Off", "Uit") : `${r?.state} ${r?.attributes.unit_of_measurement || ""}`}</span>
+		let n = this.hass.states, r = n[e], a = e.split(".")[0], o = Number(r?.attributes.supported_features) || 0, s = y(n, e), c = Math.round(g(n, e) * 100), l = r?.state === "on", u = a === "light" && (r?.attributes.supported_color_modes || []).some((e) => e !== "onoff"), d = Math.round((Number(r?.attributes.brightness) || 0) / 2.55), f = (n, r, i) => t`<button class="round" title=${r} aria-label=${r} ?disabled=${s} @click=${() => this.call("cover", i, { entity_id: e })}><ha-icon icon=${n}></ha-icon></button>`, p = (e, n, r) => t`<label class="slide"><input type="range" min="0" max="100" .value=${String(e)} aria-label=${n} ?disabled=${s} @change=${(e) => r(Number(e.target.value))}><b>${e}%</b></label>`;
+		return t`<section class="card panel" aria-label=${w(n, e)}><div class="head"><strong>${w(n, e)}</strong><span class="muted">${s ? this.s("Not available", "Niet beschikbaar") : a === "cover" ? c === 0 ? this.s("Open", "Open") : c === 100 ? this.s("Closed", "Dicht") : this.s(`${c}% closed`, `${c}% dicht`) : a === "light" || b(e) ? l ? this.s("On", "Aan") : this.s("Off", "Uit") : `${r?.state} ${r?.attributes.unit_of_measurement || ""}`}</span>
         <button class="round" title=${this.s("Close", "Sluiten")} aria-label=${this.s("Close", "Sluiten")} @click=${() => this.chosen = void 0}><ha-icon icon="mdi:close"></ha-icon></button></div>
-      ${this.siblings(e)}<div class="acts">${y(e) ? t`<button class=${l ? "active" : ""} ?disabled=${s} @click=${() => this.call("homeassistant", "toggle", { entity_id: e })}><ha-icon icon="mdi:power"></ha-icon>${l ? this.s("Turn off", "Uitzetten") : this.s("Turn on", "Aanzetten")}</button>` : i}
+      ${this.siblings(e)}<div class="acts">${b(e) ? t`<button class=${l ? "active" : ""} ?disabled=${s} @click=${() => this.call("homeassistant", "toggle", { entity_id: e })}><ha-icon icon="mdi:power"></ha-icon>${l ? this.s("Turn off", "Uitzetten") : this.s("Turn on", "Aanzetten")}</button>` : i}
         ${u ? p(l ? d : 0, this.s("Brightness", "Helderheid"), (t) => t ? this.call("light", "turn_on", {
 			entity_id: e,
 			brightness_pct: t
@@ -235,7 +239,7 @@ var w = {
 		return this.scene;
 	}
 	static {
-		this.styles = [S, c`
+		this.styles = [C, c`
     :host { overflow:hidden; height:100%; }
     canvas { position:absolute; inset:0; }
     .middle { display:grid; place-items:center; height:100%; padding:20px; }
@@ -251,5 +255,5 @@ var w = {
   `];
 	}
 };
-s([a({ attribute: !1 })], A.prototype, "hass", void 0), s([a({ attribute: !1 })], A.prototype, "house", void 0), s([a()], A.prototype, "language", void 0), s([r()], A.prototype, "view", void 0), s([r()], A.prototype, "floorId", void 0), s([r()], A.prototype, "chosen", void 0), s([r()], A.prototype, "failed", void 0), s([r()], A.prototype, "labels", void 0), s([r()], A.prototype, "spots", void 0), s([d("canvas")], A.prototype, "canvas", void 0), A = s([n("family-home-view")], A);
-export { A as FamilyHomeView };
+s([a({ attribute: !1 })], j.prototype, "hass", void 0), s([a({ attribute: !1 })], j.prototype, "house", void 0), s([a()], j.prototype, "language", void 0), s([r()], j.prototype, "view", void 0), s([r()], j.prototype, "floorId", void 0), s([r()], j.prototype, "chosen", void 0), s([r()], j.prototype, "failed", void 0), s([r()], j.prototype, "labels", void 0), s([r()], j.prototype, "spots", void 0), s([f("canvas")], j.prototype, "canvas", void 0), j = s([n("family-home-view")], j);
+export { j as FamilyHomeView };

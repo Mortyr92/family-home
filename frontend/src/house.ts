@@ -19,8 +19,9 @@ export type Opening = {
   /** Small panes with bars between them; a garden door then has a closed panel at the bottom. */ bars?: boolean;
   /** A window can have one on the outside and one on the inside. */ cover?: Cover; cover2?: Cover;
 };
-export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip" | "chandelier" | "track" | "tube" | "updown" | "bollard" | "string";
-export type Lamp = { id: string; kind: LampKind; x: number; y: number; z: number; beam: number; angle: number; length: number; lumen: number; entity?: string };
+export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip" | "chandelier" | "track" | "tube" | "updown" | "bollard" | "string" | "column";
+export type Lamp = { id: string; kind: LampKind; x: number; y: number; z: number; beam: number; angle: number; length: number; lumen: number; entity?: string;
+  /** The bulbs of a column lamp from top to bottom, each with its own device. Without one it goes along with the lamp itself. */ parts?: string[] };
 export type Item = { id: string; kind: string; x: number; y: number; w: number; d: number; h: number; angle: number; color: string; z?: number; /** Mirrored. */ flip?: boolean; entity?: string; name?: string; icon?: string };
 /** A roof lies on top of its floor. `angle` turns the ridge, which runs along `w`. */
 export type Roof = { id: string; kind: "gable" | "hip" | "shed" | "flat"; x: number; y: number; w: number; d: number; angle: number; pitch: number; color: string; chimney?: boolean };
@@ -97,7 +98,16 @@ export const lampKinds: Record<LampKind, Named & { z: number; beam: number; lume
   updown: { en: "Wall lamp up and down", nl: "Up-downlight", icon: "mdi:wall-sconce-flat-variant", z: 1.7, beam: 60, lumen: 500, length: 0 },
   bollard: { en: "Garden lamp", nl: "Tuinpaal", icon: "mdi:outdoor-lamp", z: 0.6, beam: 360, lumen: 300, length: 0 },
   string: { en: "String lights", nl: "Lichtslinger", icon: "mdi:string-lights", z: 2.3, beam: 360, lumen: 350, length: 4 },
+  column: { en: "Column lamp (up to 6 bulbs)", nl: "Zuillamp (tot 6 lampen)", icon: "mdi:floor-lamp-torchiere-variant", z: 1.25, beam: 360, lumen: 1200, length: 0 },
 };
+/** The bulbs above each other in a column lamp, each as a lamp of its own; every other lamp is just itself. */
+export function bulbsOf(lamp: Lamp): Lamp[] {
+  if (lamp.kind !== "column") return [lamp];
+  const parts = lamp.parts?.length ? lamp.parts : [""], low = 0.06, step = Math.max(lamp.z - low * 2, 0.1) / parts.length;
+  return parts.map((entity, i) => ({ ...lamp, z: lamp.z - low - step * (i + 0.5), lumen: lamp.lumen / parts.length, entity: entity || lamp.entity, parts: undefined }));
+}
+/** Every device of a lamp once; the lamp itself goes first. */
+export const lampEntities = (lamp: Lamp) => [...new Set([lamp.entity, ...(lamp.kind === "column" ? lamp.parts || [] : [])].filter((id): id is string => !!id))];
 /** The height of the underside of a thing. What hangs from the ceiling goes along when that is made higher. */
 export const baseOf = (item: Item, ceiling: number) => item.z ?? (itemKinds[item.kind]?.top ? Math.max(ceiling - item.h, 0) : itemHeights[item.kind] ?? 0);
 /** Lamps that are a line instead of a point. */

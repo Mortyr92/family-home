@@ -1,6 +1,6 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { HALF, OUTER, area, baseOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, itemKinds, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
+import { HALF, OUTER, area, baseOf, bulbsOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, itemKinds, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
 import { bounce, coverLight, coverPass, openness, reach, sky, sources, sunColor, sunReach, type Block, type Hole, type Points, type Reach, type Wall } from "./light";
 import { blocksOf, drawItem } from "./furniture";
 import { MeshBuilder, linear, type P3, type Paint } from "./mesh";
@@ -32,6 +32,7 @@ export class FloorModel {
   private lamps: LampState[] = [];
   private openings: OpeningState[] = [];
   private screens: { item: Item; material: MeshBasicMaterial; on: boolean }[] = [];
+  private shades: { color: BufferAttribute; own: MeshBasicMaterial; bulbs: LampState[]; step: number }[] = [];
   private waves: AirWaves[] = [];
   private glows: Glow[] = [];
   private spinners: { item: Item; group: Group; on: boolean; speed: number; axis: "y" | "z" }[] = [];
@@ -225,7 +226,25 @@ export class FloorModel {
     wall.holes.push(hole);
   }
 
+  /** A round paper shade with bulbs above each other: every part of the shade has the color of the bulb behind it. */
+  private column(m: MeshBuilder, lamp: Lamp, room: number) {
+    const { x, y, z: high } = lamp, r = 0.11, dark: Paint = { color: "#2b2826", room }, parts = bulbsOf(lamp), step = parts.length > 1 ? parts[0].z - parts[1].z : high, bulbs: LampState[] = [];
+    m.lathe(x, y, 0, [[r + 0.004, 0], [r + 0.004, 0.03], [0, 0.03]], dark, 28);
+    for (const z of [high / 3, high * 2 / 3]) m.lathe(x, y, z - 0.009, [[r, 0], [r + 0.005, 0], [r + 0.005, 0.018], [r, 0.018]], dark, 28);
+    m.lathe(x, y, high - 0.03, [[r + 0.004, 0], [r + 0.004, 0.03], [r * 0.62, 0.03], [r * 0.62, 0.012]], dark, 28); for (const a of [0, 90]) m.at(x, y, high - 0.012, a, () => m.box(0, 0, 0, r * 1.3, 0.012, 0.01, dark, 0.002, 0.5));
+    const shade = new CylinderGeometry(r, r, high - 0.06, 28, 48, true), count = shade.attributes.position.count, color = new BufferAttribute(new Float32Array(count * 3).fill(1), 3); shade.setAttribute("color", color);
+    const mesh = new Mesh(shade, new MeshBasicMaterial({ vertexColors: true, side: DoubleSide })); mesh.position.set(x, high / 2, y); mesh.name = `lamp_${lamp.id}`; this.group.add(mesh);
+    // How the shade looks without its bulbs: it gets the light of the room as everything else.
+    const own = new MeshBasicMaterial(); this.moving.push({ material: own, color: linear("#f1e9da"), at: [x, y, high * 0.5], room });
+    for (const part of parts) {
+      const bulb = this.mesh(new SphereGeometry(0.03, 10, 8), "#f2eee4", [x, y, part.z], room) as LampState["bulb"]; bulb.position.set(x, part.z, y); this.group.add(bulb);
+      const sprite = new Sprite(new SpriteMaterial({ map: halo(), blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); sprite.scale.setScalar(0.01); sprite.position.set(x, part.z, y); this.group.add(sprite);
+      const state: LampState = { lamp: part, room, now: [0, 0, 0], aim: [0, 0, 0], bulb, halo: sprite, moving: this.moving[this.moving.length - 1] }; this.lamps.push(state); bulbs.push(state);
+    }
+    this.shades.push({ color, own, bulbs, step }); this.pick("lamp", lamp.id, r * 2 + 0.06, high, r * 2 + 0.06, x, y, high / 2, 0);
+  }
   private lamp(m: MeshBuilder, lamp: Lamp, room: number) {
+    if (lamp.kind === "column") return this.column(m, lamp, room);
     const top = this.floor.height, z = lamp.z < 0 ? top + lamp.z : Math.min(lamp.z, top - 0.02), dark: Paint = { color: "#26272a", room }, white: Paint = { color: "#efeeea", room }, { x, y } = lamp, a = lamp.angle * Math.PI / 180;
     let bulb: Geometry, bz = z, size = 0.55;
     switch (lamp.kind) {
@@ -430,6 +449,15 @@ export class FloorModel {
     for (const attribute of this.attributes) attribute.needsUpdate = true;
     this.moving.forEach((moving, i) => { const k = (this.staticCount + i) * 3; moving.material.color.setRGB(color[k] * 1.15, color[k + 1] * 1.15, color[k + 2] * 1.15); });
     for (const { now, bulb, halo: h, lamp } of this.lamps) { const level = Math.max(...now); if (level > 0.004) { const v = 0.55 + 0.75 * Math.min(level, 1), top = Math.max(...now); bulb.material.color.setRGB(now[0] / top * v, now[1] / top * v, now[2] / top * v); h.material.color.setRGB(now[0] / top, now[1] / top, now[2] / top); } h.material.opacity = Math.min(level, 1) * (isLine(lamp.kind) ? 0.25 : 0.5); h.visible = level > 0.004; }
+    for (const { color: shown, own, bulbs, step } of this.shades) {
+      const mesh = shown.array as Float32Array, rows = 49, wide = mesh.length / 3 / rows, high = bulbs[0].lamp.z + bulbs[bulbs.length - 1].lamp.z, room = [own.color.r, own.color.g, own.color.b], tall = bulbs[0].lamp.z - bulbs[bulbs.length - 1].lamp.z + step;
+      for (let row = 0; row < rows; row++) {
+        const z = high / 2 + tall / 2 - row / (rows - 1) * tall, sum = room.map(v => Math.min(v * 0.5, 0.3));
+        for (const { lamp, now } of bulbs) { const top = Math.max(...now); if (top < 0.004) continue; const far = (z - lamp.z) / Math.max(step, 0.16), v = Math.min(top, 1) * (0.07 + 0.62 * Math.exp(-far * far * 3.2)); for (let c = 0; c < 3; c++) sum[c] += now[c] / top * v; }
+        for (let i = 0; i < wide; i++) for (let c = 0; c < 3; c++) mesh[(row * wide + i) * 3 + c] = sum[c];
+      }
+      shown.needsUpdate = true;
+    }
     for (const { material, on } of this.screens) material.color.setScalar(on ? 0.95 : 0.012);
   }
 

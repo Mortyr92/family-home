@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { center, covers, type House, type Opening, type Vec } from "./house";
+import { center, covers, lampEntities, type House, type Opening, type Vec } from "./house";
 import { airOf, closedOf, coverOf, isGone, itemOn, lightOf, nameOf, openOf, sunOf, tapToggles, type States } from "./devices";
 import type { Pick, Source } from "./floor";
 import { HouseScene, type Hit, type View } from "./scene";
@@ -49,7 +49,7 @@ export class FamilyHomeView extends LitElement {
   /** Home Assistant sends every change of every device; only those in the house count. */
   private changed() {
     const before = this.seen, now = this.hass!.states; if (!before) return true;
-    const used = new Set(["sun.sun"]); for (const floor of this.house!.floors) { for (const thing of [...floor.lamps, ...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity); for (const opening of floor.openings) for (const cover of [opening.cover, opening.cover2]) if (cover?.entity) used.add(cover.entity); for (const room of floor.rooms) if (room.sensor) used.add(room.sensor); }
+    const used = new Set(["sun.sun"]); for (const floor of this.house!.floors) { for (const thing of [...floor.lamps, ...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity); for (const lamp of floor.lamps) for (const id of lampEntities(lamp)) used.add(id); for (const opening of floor.openings) for (const cover of [opening.cover, opening.cover2]) if (cover?.entity) used.add(cover.entity); for (const room of floor.rooms) if (room.sensor) used.add(room.sensor); }
     return [...used].some(id => before[id] !== now[id]);
   }
   private get source(): Source { const get = () => this.hass!.states; return { light: lamp => lightOf(get(), lamp), cover: (opening, index) => coverOf(get(), opening, index), open: opening => openOf(get(), opening), on: item => itemOn(get(), item), air: item => airOf(get(), item.entity), sun: () => sunOf(get()) }; }
@@ -57,7 +57,7 @@ export class FamilyHomeView extends LitElement {
 
   private entityOf(pick: Pick, floorId: string) {
     const floor = this.house?.floors.find(f => f.id === floorId); if (!floor) return undefined;
-    if (pick.type === "lamp") return floor.lamps.find(lamp => lamp.id === pick.id)?.entity;
+    if (pick.type === "lamp") { const lamp = floor.lamps.find(lamp => lamp.id === pick.id); return lamp && lampEntities(lamp)[0]; }
     if (pick.type === "item") return floor.items.find(item => item.id === pick.id)?.entity;
     const opening = floor.openings.find(o => o.id === pick.id); return opening && this.together(opening)[0];
   }
@@ -65,6 +65,9 @@ export class FamilyHomeView extends LitElement {
   private together(opening: Opening) { return [...covers(opening).map(cover => cover?.entity), opening.entity].filter((id): id is string => !!id); }
   private tap(hit: Hit) {
     const entity = hit.pick && this.entityOf(hit.pick, hit.floor);
+    // A column lamp without a group in Home Assistant: all its bulbs go on or off together.
+    const lamp = hit.pick?.type === "lamp" ? this.house?.floors.find(f => f.id === hit.floor)?.lamps.find(lamp => lamp.id === hit.pick!.id) : undefined, bulbs = lamp && !lamp.entity ? lampEntities(lamp) : [];
+    if (entity && bulbs.length > 1) { this.chosen = entity; this.call("homeassistant", bulbs.some(id => this.hass!.states[id]?.state === "on") ? "turn_off" : "turn_on", { entity_id: bulbs }); return; }
     if (entity) { this.chosen = entity; if (tapToggles(entity)) this.call("homeassistant", "toggle", { entity_id: entity }); } else this.chosen = undefined;
   }
   private call(domain: string, service: string, data: Record<string, unknown>) { void this.hass?.callService(domain, service, data)?.catch?.((error: Error) => console.warn("Family Home:", error)); }
@@ -96,7 +99,7 @@ export class FamilyHomeView extends LitElement {
 
   /** A window with a shutter and curtains: choose which one to use. */
   private siblings(entity: string) {
-    const all = this.house!.floors.flatMap(floor => floor.openings).map(opening => this.together(opening)).find(list => list.length > 1 && list.includes(entity)); if (!all) return nothing;
+    const all = this.house!.floors.flatMap(floor => [...floor.openings.map(opening => this.together(opening)), ...floor.lamps.map(lampEntities)]).find(list => list.length > 1 && list.includes(entity)); if (!all) return nothing;
     return html`<div class="acts others">${all.map(id => html`<button class=${id === entity ? "active" : ""} aria-pressed=${id === entity} @click=${() => this.chosen = id}>${nameOf(this.hass!.states, id)}</button>`)}</div>`;
   }
   private device(entity: string) {

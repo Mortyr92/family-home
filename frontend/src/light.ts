@@ -7,7 +7,7 @@ export type Hole = { from: number; to: number; low: number; high: number; /** Ho
 export type Wall = { ax: number; ay: number; dx: number; dy: number; length: number; height: number; holes: Hole[] };
 export type Block = { x: number; y: number; cos: number; sin: number; w: number; d: number; low: number; high: number; item: number };
 export type Points = { count: number; position: Float32Array; normal: Float32Array; /** The furniture a point is on, or -1. */ item: Int32Array };
-export type Source = { x: number; y: number; z: number; lumen: number; shine: (x: number, y: number, z: number) => number };
+export type Source = { x: number; y: number; z: number; lumen: number; /** A large lamp is less bright from close by: the square of about its size. */ soft?: number; shine: (x: number, y: number, z: number) => number };
 export type Reach = { index: Uint32Array; value: Float32Array };
 
 const UNIT = 1 / 62; // One unit of light in the picture is about 62 lumen per square meter.
@@ -25,6 +25,7 @@ export function sources(lamp: Lamp, ceiling: number): Source[] {
   else { const power = 1 / (2 * Math.PI * (1 - edge)); shine = (_x, _y, zz) => power * smooth(edge, Math.max(soft, edge + 1e-4), -zz); }
   if (lamp.kind === "pendant") { const down = shine; shine = (x, y, zz) => down(x, y, zz) * 0.85 + 0.15 / (4 * Math.PI); }
   // A lamp is a bit larger than a point, which makes the edge of a shadow soft.
+  if (lamp.kind === "column") return [{ x: lamp.x, y: lamp.y, z, lumen: lamp.lumen, soft: 0.3, shine }];
   if (!isLine(lamp.kind)) return [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + 0.6, r = 0.075; return { x: lamp.x + Math.cos(a) * r, y: lamp.y + Math.sin(a) * r, z: z - (i % 2) * 0.03, lumen: lamp.lumen / 4, shine }; });
   const n = Math.max(2, Math.round(lamp.length / (lamp.kind === "track" ? 0.5 : 0.4)));
   return Array.from({ length: n }, (_, i) => { const s = ((i + 0.5) / n - 0.5) * lamp.length; return { x: lamp.x + Math.cos(turn) * s, y: lamp.y + Math.sin(turn) * s, z, lumen: lamp.lumen / n, shine }; });
@@ -65,7 +66,7 @@ export function lightAt(source: Source, walls: Wall[], blocks: Block[], x: numbe
   const dx = source.x - x, dy = source.y - y, dz = source.z - z, square = dx * dx + dy * dy + dz * dz, distance = Math.sqrt(square) || 1e-3;
   const facing = nx || ny || nz ? (dx * nx + dy * ny + dz * nz) / distance : 0.5;
   if (facing <= 0) return 0;
-  const value = source.lumen * UNIT * source.shine(-dx / distance, -dy / distance, -dz / distance) * facing / Math.max(square, 0.06);
+  const value = source.lumen * UNIT * source.shine(-dx / distance, -dy / distance, -dz / distance) * facing / Math.max(square + (source.soft || 0), 0.06);
   if (value < 0.0015) return 0;
   const o = 0.015;
   return value * through(walls, blocks, x + nx * o, y + ny * o, z + nz * o, source.x, source.y, source.z, skip);

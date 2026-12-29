@@ -51,10 +51,11 @@ OPENING = shape({
 })
 LAMP = shape({
     vol.Required("id"): ID, vol.Required("kind"): vol.In([
-        "spot", "ceiling", "pendant", "wall", "floor", "table", "strip", "chandelier", "track", "tube", "updown", "bollard", "string",
+        "spot", "ceiling", "pendant", "wall", "floor", "table", "strip", "chandelier", "track", "tube", "updown", "bollard", "string", "column",
     ]),
     vol.Required("x"): PLACE, vol.Required("y"): PLACE, vol.Required("z"): number(-10, 20), vol.Required("beam"): number(5, 360),
     vol.Required("angle"): ANGLE, vol.Required("length"): SIZE, vol.Required("lumen"): number(0, 50000), vol.Optional("entity"): ENTITY,
+    vol.Optional("parts"): vol.All([ENTITY], vol.Length(max=6)),
 })
 ITEM = shape({
     vol.Required("id"): ID, vol.Required("kind"): text(30), vol.Required("x"): PLACE, vol.Required("y"): PLACE,

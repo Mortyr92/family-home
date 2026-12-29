@@ -1,5 +1,5 @@
 import { a as e, c as t, i as n, n as r, o as i, t as a, u as o } from "./family-home-decorate-CNNUJrGC.js";
-import { A as s, b as c } from "./family-home-house-Ph8ZNFQo.js";
+import { M as s, x as c } from "./family-home-house-JalfYD2o.js";
 // src/look.ts
 var l = [
 	{
@@ -386,7 +386,7 @@ var j = class extends e {
 	}
 	need(e) {
 		let t = e === "view" ? "family-home-view" : "family-home-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-BTPDsv98.js") : import("./family-home-house-builder-C9l7navB.js")).then(() => this.requestUpdate(), () => {
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-G3xObhU4.js") : import("./family-home-house-builder-xQOErcto.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}

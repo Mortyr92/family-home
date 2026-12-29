@@ -9,7 +9,7 @@ const { houseFile, parseHouseFile } = await import("../src/house-file.ts");
 const { categories, findEntries } = await import("../src/catalog.ts");
 const { itemKinds } = await import("../src/items.ts");
 const { moreKinds } = await import("../src/furniture-more.ts");
-const { baseOf, inTheWay, coverKinds, covers, coverSlot, itemHeights, lampKinds, openingKinds, setCover } = await import("../src/house.ts");
+const { baseOf, bulbsOf, lampEntities, inTheWay, coverKinds, covers, coverSlot, itemHeights, lampKinds, openingKinds, setCover } = await import("../src/house.ts");
 const { airOf, closedOf, lightOf, openOf, sunOf, tapToggles } = await import("../src/devices.ts");
 const { coverPass, lightAt, openness, reach, sky, sources, sunReach, through } = await import("../src/light.ts");
 
@@ -147,4 +147,13 @@ test("a mirrored door, mirrored furniture and two covers stay in the house file"
 test("no second window in the same place, but one above a door is fine", () => {
   const o = (id, x, more = {}) => ({ id, kind: "window", x, y: 0, width: 1.4, height: 1.3, sill: 0.9, ...more }), floor = { ...floorOf(room("a", 0, 0, 6, 4)), openings: [o("one", 2)] };
   assert.equal(inTheWay(floor, o("two", 2.05))?.id, "one"); assert.equal(inTheWay(floor, o("two", 4.5)), undefined); assert.equal(inTheWay(floor, o("two", 2, { sill: 2.2, height: 0.3 })), undefined); assert.equal(inTheWay(floor, o("two", 2, { y: 4 })), undefined);
+});
+
+test("a column lamp is six lamps above each other, each with its own device", () => {
+  const lamp = { id: "l", kind: "column", x: 1, y: 1, z: 1.25, beam: 360, angle: 0, length: 0, lumen: 1500, entity: "light.group", parts: ["light.a", "", "light.c", "", "", "light.a"] }, bulbs = bulbsOf(lamp);
+  assert.deepEqual(bulbs.map(b => b.entity), ["light.a", "light.group", "light.c", "light.group", "light.group", "light.a"]); assert.equal(bulbs.reduce((sum, b) => sum + b.lumen, 0), 1500);
+  assert.ok(bulbs[0].z < 1.25 && bulbs[5].z > 0 && bulbs.every((b, i) => !i || b.z < bulbs[i - 1].z)); assert.deepEqual(lampEntities(lamp), ["light.group", "light.a", "light.c"]);
+  assert.deepEqual(bulbsOf({ ...lamp, kind: "spot" }).length, 1); assert.equal(bulbsOf({ ...lamp, parts: undefined }).length, 1);
+  const house = exampleHouse(false); house.floors[0].lamps.push(lamp); assert.deepEqual(parseHouseFile(houseFile(house)), house);
+  house.floors[0].lamps.at(-1).parts = Array(7).fill(""); assert.throws(() => parseHouseFile(houseFile(house)), /parts/);
 });
