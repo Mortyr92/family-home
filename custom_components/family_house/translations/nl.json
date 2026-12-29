@@ -1,0 +1,15 @@
+{
+  "title": "Family House",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Family House instellen",
+        "description": "Hiermee komt Family House in de zijbalk. Je hoeft niets in te vullen."
+      }
+    },
+    "abort": {
+      "already_configured": "Family House is al ingesteld.",
+      "single_instance_allowed": "Family House is al ingesteld."
+    }
+  }
+}

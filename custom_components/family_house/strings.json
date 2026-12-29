@@ -1,0 +1,15 @@
+{
+  "title": "Family House",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Family House",
+        "description": "This adds Family House to the sidebar. There is nothing to fill in."
+      }
+    },
+    "abort": {
+      "already_configured": "Family House is already configured.",
+      "single_instance_allowed": "Family House is already configured."
+    }
+  }
+}
