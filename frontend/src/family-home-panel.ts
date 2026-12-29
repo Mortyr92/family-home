@@ -6,6 +6,9 @@ import { houseStyles } from "./styles";
 import { isEmpty, readHouse, type House } from "./house";
 import type { States } from "./devices";
 import type { SaveResult } from "./house-builder";
+import { AlarmLink, alarmIcon, lookOf, type AlarmSettings } from "./alarm";
+import { nameOf } from "./devices";
+import "./alarm-page";
 
 type Hass = {
   user?: { name?: string; is_admin?: boolean };
@@ -16,7 +19,7 @@ type Hass = {
   panels?: Record<string, unknown>;
   callWS<T>(message: Record<string, unknown>): Promise<T>;
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
-  connection?: { subscribeMessage(callback: () => void, message: Record<string, unknown>): Promise<() => void> };
+  connection?: { subscribeMessage(callback: (message: any) => void, message: Record<string, unknown>): Promise<() => void> };
 };
 
 const FAMILY = "family-organizer";
@@ -24,6 +27,7 @@ type Named = { id: string; icon: string; en: string; nl: string };
 // The pages of Family Home. A new page gets a line here and a case in `renderPage`.
 const pages: Named[] = [
   { id: "house", icon: "mdi:home-outline", en: "House", nl: "Huis" },
+  { id: "alarm", icon: "mdi:shield-home-outline", en: "Alarm", nl: "Alarm" },
   { id: "settings", icon: "mdi:cog", en: "Settings", nl: "Instellingen" },
 ];
 /** Only there after an administrator opened them in the settings. */
@@ -36,7 +40,9 @@ type MenuEntry = { id: string; name?: string; icon?: string; hidden?: boolean; p
 type Entry = { id: string; name: string; icon: string; path?: string; hidden: boolean };
 /** Every page is in the menu, also one that is newer than the saved menu; the settings can never be hidden. */
 export function menuEntries(saved: MenuEntry[], nl: boolean): Entry[] {
-  const known = saved.filter(entry => entry.path || pages.some(page => page.id === entry.id)), all = [...known, ...pages.filter(page => !known.some(entry => entry.id === page.id))] as MenuEntry[];
+  const known = saved.filter(entry => entry.path || pages.some(page => page.id === entry.id)), all = [...known] as MenuEntry[];
+  // A page that is newer than the saved menu comes after the page it follows here.
+  pages.forEach((page, i) => { if (!all.some(entry => entry.id === page.id)) all.splice(i ? all.findIndex(entry => entry.id === pages[i - 1].id) + 1 : 0, 0, { id: page.id }); });
   return all.map(entry => { const page = pages.find(p => p.id === entry.id); return { id: entry.id, name: entry.name || (page ? nl ? page.nl : page.en : entry.path!), icon: entry.icon || page?.icon || "mdi:link-variant", path: page ? undefined : entry.path, hidden: !!entry.hidden && entry.id !== "settings" }; });
 }
 
@@ -59,6 +65,9 @@ export class FamilyHomePanel extends LitElement {
   @state() private loaded = false;
   @state() private ready = false;
   @state() private problem = "";
+  @state() private alarm: AlarmSettings = {};
+  @state() private alarmTick = 0;
+  private link = new AlarmLink(() => this.alarmTick++);
   private unsubscribe?: () => void;
   @state() private now = new Date();
   private _hass?: Hass;
@@ -70,6 +79,7 @@ export class FamilyHomePanel extends LitElement {
     const first = !this._hass;
     this._hass = value;
     if (first) { void this.loadDefaults(); void this.load(); }
+    if (this.isConnected) this.link.update(value);
     this.requestUpdate();
   }
   get hass() { return this._hass!; }
@@ -80,10 +90,10 @@ export class FamilyHomePanel extends LitElement {
     this.stopLook = watchLook(this.syncLook);
     this.now = new Date();
     this.clock = window.setInterval(() => this.now = new Date(), 5000);
-    if (this._hass) { void this.loadDefaults(); void this.load(); }
+    if (this._hass) { void this.loadDefaults(); void this.load(); this.link.update(this._hass); }
   }
   disconnectedCallback() {
-    this.stopLook?.();
+    this.stopLook?.(); this.link.stop();
     this.unsubscribe?.(); this.unsubscribe = undefined;
     this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "";
     window.clearInterval(this.clock);
@@ -93,9 +103,9 @@ export class FamilyHomePanel extends LitElement {
   /** The house and the menu, and from then on every change that is saved on another device. */
   private async load() {
     try {
-      const data = await this._hass!.callWS<{ house?: unknown; menu: MenuEntry[]; revision: number }>({ type: "family_home/get" });
+      const data = await this._hass!.callWS<{ house?: unknown; menu: MenuEntry[]; alarm?: AlarmSettings; revision: number }>({ type: "family_home/get" });
       const house = readHouse(data.house); if (JSON.stringify(house) !== JSON.stringify(this.house)) this.house = house;
-      this.menu = data.menu || []; this.revision = data.revision; this.problem = "";
+      this.menu = data.menu || []; this.alarm = data.alarm || {}; this.revision = data.revision; this.problem = "";
     } catch { this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op."); }
     this.loaded = true;
     if (!this.unsubscribe && this.isConnected && this._hass?.connection) { this.unsubscribe = () => {}; try { const stop = await this._hass.connection.subscribeMessage(() => void this.load(), { type: "family_home/subscribe" }); if (this.isConnected) this.unsubscribe = stop; else stop(); } catch { this.unsubscribe = undefined; } }
@@ -118,6 +128,7 @@ export class FamilyHomePanel extends LitElement {
     try { const result = await this._hass!.callWS<{ revision: number }>({ type: "family_home/save_house", house, ...(revision === undefined ? {} : { revision }) }); this.edited = JSON.parse(JSON.stringify(house)); this.revision = result.revision; return result; }
     catch (error) { const code = (error as { code?: string })?.code; if (code === "changed") { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_home/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; return { error: "changed" }; } console.warn("Family Home:", error); return { error: "failed" }; }
   };
+  private saveAlarm = async (alarm: AlarmSettings) => { try { await this._hass!.callWS({ type: "family_home/save_alarm", alarm }); this.alarm = alarm; return true; } catch { return false; } };
   private closeAdmin() { this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "settings"; }
   private syncLook = () => { this.look = readLook(this.defaults); };
   private get hasFamily() { return !!this._hass?.panels?.[FAMILY]; }
@@ -140,8 +151,8 @@ export class FamilyHomePanel extends LitElement {
     return html`<button type="button" class=${className} aria-label=${this.s("Open the menu of Home Assistant", "Menu van Home Assistant openen")} @click=${() => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true, detail: {} }))}><ha-icon icon="mdi:menu" aria-hidden="true"></ha-icon><span>Home Assistant</span></button>`;
   }
   private pageButton(id: string, name: string, icon: string, path?: string) {
-    const active = !path && this.current === id;
-    return html`<button type="button" class=${active ? "active" : ""} aria-current=${active ? "page" : nothing} title=${name} @click=${() => path ? openPath(path) : void this.go(id)}><ha-icon icon=${icon} aria-hidden="true"></ha-icon><span>${name}</span></button>`;
+    const active = !path && this.current === id, alarm = id === "alarm" && this.link.found === "yes" ? this.link.state : undefined; if (alarm && icon === "mdi:shield-home-outline") icon = alarmIcon(alarm);
+    return html`<button type="button" class=${`${active ? "active" : ""} ${alarm ? `alarm-${lookOf(alarm)}` : ""}`} aria-current=${active ? "page" : nothing} title=${name} @click=${() => path ? openPath(path) : void this.go(id)}><ha-icon icon=${icon} aria-hidden="true"></ha-icon><span>${name}</span></button>`;
   }
   private pageButtons() { return this.entries.filter(entry => !entry.hidden).map(entry => this.pageButton(entry.id, entry.name, entry.icon, entry.path)); }
   private adminButtons() { return this.admin ? adminPages.map(page => this.pageButton(page.id, this.s(page.en, page.nl), page.icon)) : nothing; }
@@ -169,17 +180,24 @@ export class FamilyHomePanel extends LitElement {
     const { skin, look } = paletteLook(this.look.palette, this.look.theme, this._hass?.themes?.darkMode), menu = this.look.menu;
     return html`<div class="app" data-theme=${look} data-skin=${skin || nothing} data-menu=${menu}>
       ${menu === "top" ? this.topMenu() : menu === "bottom" ? nothing : this.sideMenu()}
-      <main class=${this.current === "house" || this.current === "build" ? "full" : ""} data-page=${this.current}>${this.problem ? html`<div class="problem" role="alert"><span>${this.problem}</span><button type="button" @click=${() => void this.load()}>${this.s("Try again", "Opnieuw")}</button></div>` : nothing}${this.renderPage()}</main>
+      <main class=${this.current === "house" || this.current === "build" ? "full" : ""} data-page=${this.current}>${this.alarmBar()}${this.problem ? html`<div class="problem" role="alert"><span>${this.problem}</span><button type="button" @click=${() => void this.load()}>${this.s("Try again", "Opnieuw")}</button></div>` : nothing}${this.renderPage()}</main>
       ${menu === "bottom" ? this.bottomMenu("floating-nav") : nothing}${menu === "top" ? nothing : this.bottomMenu("mobile-nav")}
     </div>`;
   }
   private renderPage() {
     switch (this.current) {
       case "house": return this.housePage();
+      case "alarm": return html`<family-home-alarm .hass=${this._hass} .link=${this.link} .house=${this.house} .settings=${this.alarm} .admin=${this.isAdmin} .language=${this.language} .save=${this.saveAlarm} .tick=${this.alarmTick}></family-home-alarm>`;
       case "build": return this.isAdmin && this.ready && this.need("build") ? html`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass!.states} .registry=${this._hass!} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
       case "menu": return this.menuPage();
       default: return this.settings();
     }
+  }
+  /** On every page: someone came in, or the alarm goes off. */
+  private alarmBar() {
+    const alarm = this.link.found === "yes" ? this.link.state : undefined; if (this.current === "alarm" || !alarm || !["pending", "triggered"].includes(alarm.state)) return nothing;
+    const cause = Object.keys(alarm.attributes.open_sensors || {}).map(id => nameOf(this._hass!.states, id)).join(", ");
+    return html`<div class="alarm-bar" role="alert"><ha-icon icon="mdi:alarm-light"></ha-icon><span><b>${alarm.state === "triggered" ? this.s("Alarm!", "Alarm!") : this.s("Switch off the alarm now", "Schakel nu het alarm uit")}</b>${cause ? ` ${cause}` : ""}</span><button type="button" @click=${() => void this.go("alarm")}>${this.s("Open alarm", "Naar het alarm")}</button></div>`;
   }
   private waiting() { return html`<div class="middle"><span class="spinner" role="status" aria-label=${this.s("Loading", "Laden")}></span></div>`; }
   private housePage() {

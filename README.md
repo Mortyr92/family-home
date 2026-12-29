@@ -16,6 +16,9 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
 - **A large catalogue.** More than 160 pieces of furniture, devices and garden things in 15 categories, with a picture and a
   search field; nine kinds of shutters, blinds and curtains (one outside and one inside per window), and nine kinds of
   doors and windows. Doors can be mirrored both ways: hinges left or right, and opening in or out.
+- **Alarm.** The page to use [Alarmo](https://github.com/nielsfaber/alarmo), the alarm center for Home Assistant: switch it on and off,
+  with a code if Alarmo asks for one, see which door or window is open, also on the floor plan, and look at the cameras. A red bar
+  on every page when the alarm goes off. Alarmo itself is installed separately and guards the house, also when no page is open.
 - **Rooms and groups.** A room can be linked to an area of Home Assistant and then has its name. Tap a room for its lamps; in
   the configurator you choose which lamps and groups that are. Groups come from Home Assistant or are made here. Names of rooms
   can be hidden, one by one or all together.
