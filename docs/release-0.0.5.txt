@@ -1,0 +1,3 @@
+A door can now have its own color on each side, and windows.
+
+Restart Home Assistant after the update.
