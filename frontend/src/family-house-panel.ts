@@ -3,22 +3,42 @@ import { customElement, state } from "lit/decorators.js";
 import { type Look, menus, paletteLook, palettes, readLook, saveLook, themeModes, watchLook, type LookDefaults } from "./look";
 import { paletteStyles } from "./palette-styles";
 import { houseStyles } from "./styles";
+import { isEmpty, readHouse, type House } from "./house";
+import type { States } from "./devices";
+import type { SaveResult } from "./house-builder";
 
 type Hass = {
-  user?: { name?: string };
+  user?: { name?: string; is_admin?: boolean };
+  states: States;
   language?: string;
   locale?: { language?: string; time_format?: string };
   themes?: { darkMode?: boolean };
   panels?: Record<string, unknown>;
   callWS<T>(message: Record<string, unknown>): Promise<T>;
+  callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
+  connection?: { subscribeMessage(callback: () => void, message: Record<string, unknown>): Promise<() => void> };
 };
 
 const FAMILY = "family-organizer";
-// The pages of Family House. A new page gets a line here and a case in `renderPage`.
-const pages = [
+type Named = { id: string; icon: string; en: string; nl: string };
+// The pages of Family Home. A new page gets a line here and a case in `renderPage`.
+const pages: Named[] = [
+  { id: "house", icon: "mdi:home-outline", en: "House", nl: "Huis" },
   { id: "settings", icon: "mdi:cog", en: "Settings", nl: "Instellingen" },
-] as const;
-type PageId = typeof pages[number]["id"];
+];
+/** Only there after an administrator opened them in the settings. */
+const adminPages: Named[] = [
+  { id: "build", icon: "mdi:home-edit-outline", en: "Build house", nl: "Huis bouwen" },
+  { id: "menu", icon: "mdi:format-list-bulleted", en: "Edit menu", nl: "Menu aanpassen" },
+];
+/** What the administrator changed about the menu: the order, other names and icons, hidden pages and links of their own. */
+type MenuEntry = { id: string; name?: string; icon?: string; hidden?: boolean; path?: string };
+type Entry = { id: string; name: string; icon: string; path?: string; hidden: boolean };
+/** Every page is in the menu, also one that is newer than the saved menu; the settings can never be hidden. */
+export function menuEntries(saved: MenuEntry[], nl: boolean): Entry[] {
+  const known = saved.filter(entry => entry.path || pages.some(page => page.id === entry.id)), all = [...known, ...pages.filter(page => !known.some(entry => entry.id === page.id))] as MenuEntry[];
+  return all.map(entry => { const page = pages.find(p => p.id === entry.id); return { id: entry.id, name: entry.name || (page ? nl ? page.nl : page.en : entry.path!), icon: entry.icon || page?.icon || "mdi:link-variant", path: page ? undefined : entry.path, hidden: !!entry.hidden && entry.id !== "settings" }; });
+}
 
 /** Open another page of Home Assistant without loading everything again. */
 function openPath(path: string) {
@@ -29,7 +49,17 @@ function openPath(path: string) {
 @customElement("family-house-panel")
 export class FamilyHousePanel extends LitElement {
   @state() private look: Look = readLook();
-  @state() private page: PageId = "settings";
+  @state() private page = "";
+  @state() private admin = false;
+  @state() private house?: House;
+  @state() private edited?: House;
+  @state() private menu: MenuEntry[] = [];
+  @state() private draft?: MenuEntry[];
+  @state() private revision = 0;
+  @state() private loaded = false;
+  @state() private ready = false;
+  @state() private problem = "";
+  private unsubscribe?: () => void;
   @state() private now = new Date();
   private _hass?: Hass;
   private defaults: LookDefaults = {};
@@ -39,7 +69,7 @@ export class FamilyHousePanel extends LitElement {
   set hass(value: Hass) {
     const first = !this._hass;
     this._hass = value;
-    if (first) void this.loadDefaults();
+    if (first) { void this.loadDefaults(); void this.load(); }
     this.requestUpdate();
   }
   get hass() { return this._hass!; }
@@ -50,14 +80,45 @@ export class FamilyHousePanel extends LitElement {
     this.stopLook = watchLook(this.syncLook);
     this.now = new Date();
     this.clock = window.setInterval(() => this.now = new Date(), 5000);
-    if (this._hass) void this.loadDefaults();
+    if (this._hass) { void this.loadDefaults(); void this.load(); }
   }
   disconnectedCallback() {
     this.stopLook?.();
+    this.unsubscribe?.(); this.unsubscribe = undefined;
+    this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "";
     window.clearInterval(this.clock);
     super.disconnectedCallback();
   }
 
+  /** The house and the menu, and from then on every change that is saved on another device. */
+  private async load() {
+    try {
+      const data = await this._hass!.callWS<{ house?: unknown; menu: MenuEntry[]; revision: number }>({ type: "family_house/get" });
+      const house = readHouse(data.house); if (JSON.stringify(house) !== JSON.stringify(this.house)) this.house = house;
+      this.menu = data.menu || []; this.revision = data.revision; this.problem = "";
+    } catch { this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op."); }
+    this.loaded = true;
+    if (!this.unsubscribe && this.isConnected && this._hass?.connection) { this.unsubscribe = () => {}; try { const stop = await this._hass.connection.subscribeMessage(() => void this.load(), { type: "family_house/subscribe" }); if (this.isConnected) this.unsubscribe = stop; else stop(); } catch { this.unsubscribe = undefined; } }
+  }
+  /** The 3D part is large, so it is only fetched when it is needed. */
+  private need(part: "view" | "build") {
+    const name = part === "view" ? "family-house-view" : "family-house-builder"; if (customElements.get(name)) return true;
+    (part === "view" ? import("./house-view") : import("./house-builder")).then(() => this.requestUpdate(), () => { this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina."); });
+    return false;
+  }
+  private get isAdmin() { return !!this._hass?.user?.is_admin; }
+  private get entries() { return menuEntries(this.menu, this.language.startsWith("nl")); }
+  private get current() { return this.page || this.entries.find(entry => !entry.hidden && !entry.path)?.id || "settings"; }
+  private async go(id: string) {
+    if (id === "build") { this.ready = false; this.page = id; try { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_house/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; this.ready = true; } catch { this.problem = this.s("The house could not be loaded.", "Het huis kon niet worden geladen."); } return; }
+    if (id === "menu") this.draft = this.entries.map(({ id, path, hidden }) => { const own = this.menu.find(entry => entry.id === id); return { id, name: own?.name || "", icon: own?.icon || "", hidden, ...(path ? { path } : {}) }; });
+    this.page = id;
+  }
+  private saveHouse = async (house: House, revision?: number): Promise<SaveResult> => {
+    try { const result = await this._hass!.callWS<{ revision: number }>({ type: "family_house/save_house", house, ...(revision === undefined ? {} : { revision }) }); this.edited = JSON.parse(JSON.stringify(house)); this.revision = result.revision; return result; }
+    catch (error) { const code = (error as { code?: string })?.code; if (code === "changed") { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_house/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; return { error: "changed" }; } console.warn("Family Home:", error); return { error: "failed" }; }
+  };
+  private closeAdmin() { this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "settings"; }
   private syncLook = () => { this.look = readLook(this.defaults); };
   private get hasFamily() { return !!this._hass?.panels?.[FAMILY]; }
   /** A device without a choice of its own starts with the look the household set in Family Organizer. */
@@ -78,13 +139,17 @@ export class FamilyHousePanel extends LitElement {
   private homeAssistantButton(className = "shell-button") {
     return html`<button type="button" class=${className} aria-label=${this.s("Open the menu of Home Assistant", "Menu van Home Assistant openen")} @click=${() => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true, detail: {} }))}><ha-icon icon="mdi:menu" aria-hidden="true"></ha-icon><span>Home Assistant</span></button>`;
   }
-  private pageButtons() {
-    return pages.map(page => html`<button type="button" class=${this.page === page.id ? "active" : ""} aria-current=${this.page === page.id ? "page" : nothing} title=${this.s(page.en, page.nl)} @click=${() => this.page = page.id}><ha-icon icon=${page.icon} aria-hidden="true"></ha-icon><span>${this.s(page.en, page.nl)}</span></button>`);
+  private pageButton(id: string, name: string, icon: string, path?: string) {
+    const active = !path && this.current === id;
+    return html`<button type="button" class=${active ? "active" : ""} aria-current=${active ? "page" : nothing} title=${name} @click=${() => path ? openPath(path) : void this.go(id)}><ha-icon icon=${icon} aria-hidden="true"></ha-icon><span>${name}</span></button>`;
   }
+  private pageButtons() { return this.entries.filter(entry => !entry.hidden).map(entry => this.pageButton(entry.id, entry.name, entry.icon, entry.path)); }
+  private adminButtons() { return this.admin ? adminPages.map(page => this.pageButton(page.id, this.s(page.en, page.nl), page.icon)) : nothing; }
 
   private sideMenu() {
-    return html`<aside class="sidebar"><div class="brand"><span class="brand-symbol"><ha-icon icon="mdi:home-city" aria-hidden="true"></ha-icon></span><span>Family<br><strong>House</strong></span></div>
+    return html`<aside class="sidebar"><div class="brand"><span class="brand-symbol"><ha-icon icon="mdi:home-city" aria-hidden="true"></ha-icon></span><span>Family<br><strong>Home</strong></span></div>
       <nav class="side-pages" aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}</nav>
+      ${this.admin ? html`<nav class="side-pages admin" aria-label=${this.s("Management", "Beheer")}><small>${this.s("Management", "Beheer")}</small>${this.adminButtons()}</nav>` : nothing}<span class="space"></span>
       ${this.familyButton()}${this.homeAssistantButton()}</aside>`;
   }
   private topMenu() {
@@ -94,24 +159,49 @@ export class FamilyHousePanel extends LitElement {
     return html`<header class="top-header"><div class="top-line"><div><div class="greeting">${greeting}${name ? `, ${name}` : ""}</div>
         <div class="clock"><time>${this.now.toLocaleTimeString(this.language, { hour: "numeric", minute: "2-digit", ...(twelve ? { hour12: true } : { hourCycle: "h23" }) })}</time><span>${this.now.toLocaleDateString(this.language, { weekday: "long", day: "numeric", month: "long" })}</span></div></div>
         <div class="chips">${this.familyButton("chip")}${this.homeAssistantButton("chip chip-round")}</div></div>
-      <nav class="tabs" aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}</nav></header>`;
+      <nav class="tabs" aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}${this.adminButtons()}</nav></header>`;
   }
   private bottomMenu(className: string) {
-    return html`<nav class=${className} aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}${this.familyButton("")}${this.homeAssistantButton("")}</nav>`;
+    return html`<nav class=${className} aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}${this.adminButtons()}${this.familyButton("")}${this.homeAssistantButton("")}</nav>`;
   }
 
   render() {
     const { skin, look } = paletteLook(this.look.palette, this.look.theme, this._hass?.themes?.darkMode), menu = this.look.menu;
     return html`<div class="app" data-theme=${look} data-skin=${skin || nothing} data-menu=${menu}>
       ${menu === "top" ? this.topMenu() : menu === "bottom" ? nothing : this.sideMenu()}
-      <main>${this.renderPage()}</main>
+      <main class=${this.current === "house" || this.current === "build" ? "full" : ""} data-page=${this.current}>${this.problem ? html`<div class="problem" role="alert"><span>${this.problem}</span><button type="button" @click=${() => void this.load()}>${this.s("Try again", "Opnieuw")}</button></div>` : nothing}${this.renderPage()}</main>
       ${menu === "bottom" ? this.bottomMenu("floating-nav") : nothing}${menu === "top" ? nothing : this.bottomMenu("mobile-nav")}
     </div>`;
   }
   private renderPage() {
-    switch (this.page) {
-      case "settings": return this.settings();
+    switch (this.current) {
+      case "house": return this.housePage();
+      case "build": return this.isAdmin && this.ready && this.need("build") ? html`<family-house-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass!.states} .language=${this.language} .save=${this.saveHouse}></family-house-builder>` : this.waiting();
+      case "menu": return this.menuPage();
+      default: return this.settings();
     }
+  }
+  private waiting() { return html`<div class="middle"><span class="spinner" role="status" aria-label=${this.s("Loading", "Laden")}></span></div>`; }
+  private housePage() {
+    if (!this.loaded) return this.waiting();
+    if (isEmpty(this.house)) return html`<div class="middle"><section class="surface start"><span class="title-icon" style="--c:var(--orange)"><ha-icon icon="mdi:home-edit-outline"></ha-icon></span><h2>${this.s("There is no house yet", "Er is nog geen huis")}</h2><p class="muted">${this.isAdmin ? this.s("Build it in the 3D configurator: draw the rooms, put in the lamps and link them to your devices.", "Bouw het in de 3D-configurator: teken de kamers, zet de lampen erin en koppel ze aan je apparaten.") : this.s("An administrator of Home Assistant can build it, under Settings.", "Een beheerder van Home Assistant kan het bouwen, onder Instellingen.")}</p>${this.isAdmin ? html`<button type="button" class="primary" @click=${() => { this.admin = true; void this.go("build"); }}>${this.s("Build the house", "Huis bouwen")}</button>` : nothing}</section></div>`;
+    return this.need("view") ? html`<family-house-view .hass=${this._hass} .house=${this.house} .language=${this.language}></family-house-view>` : this.waiting();
+  }
+  private menuPage() {
+    const draft = this.draft || [], nl = this.language.startsWith("nl"), set = (index: number, change: Partial<MenuEntry>) => this.draft = draft.map((entry, i) => i === index ? { ...entry, ...change } : entry), move = (index: number, by: number) => { const list = [...draft], [entry] = list.splice(index, 1); list.splice(index + by, 0, entry); this.draft = list; };
+    const text = (e: Event) => (e.target as HTMLInputElement).value.trim(), wrong = draft.some(entry => entry.icon && !/^[a-z0-9]+:[a-z0-9-]+$/.test(entry.icon) || entry.path !== undefined && !/^\/(?!\/)[^\s\\]*$/.test(entry.path));
+    return html`<h1>${this.icon("mdi:format-list-bulleted", "blue")}${this.s("Edit menu", "Menu aanpassen")}</h1><section class="surface"><p class="muted">${this.s("This menu is the same on every device. The first page in it is the one Family Home opens with.", "Dit menu is op elk apparaat hetzelfde. De bovenste pagina is waar Family Home mee opent.")}</p>
+      <ul class="menu-list">${draft.map((entry, i) => { const page = pages.find(p => p.id === entry.id), name = page ? nl ? page.nl : page.en : this.s("Link", "Snelkoppeling"); return html`<li class=${entry.hidden ? "off" : ""}><ha-icon icon=${entry.icon || page?.icon || "mdi:link-variant"}></ha-icon>
+          <label><span>${this.s("Name", "Naam")}</span><input maxlength="40" .value=${entry.name || ""} placeholder=${name} @input=${(e: Event) => set(i, { name: text(e) })}></label><label><span>${this.s("Icon", "Icoon")}</span><input maxlength="80" .value=${entry.icon || ""} placeholder=${page?.icon || "mdi:link-variant"} @input=${(e: Event) => set(i, { icon: text(e) })}></label>
+          ${page ? nothing : html`<label><span>${this.s("Page of Home Assistant", "Pagina van Home Assistant")}</span><input maxlength="300" .value=${entry.path || ""} placeholder="/energy" @input=${(e: Event) => set(i, { path: text(e) })}></label>`}
+          <span class="menu-acts"><button type="button" ?disabled=${!i} title=${this.s("Up", "Omhoog")} aria-label=${this.s("Up", "Omhoog")} @click=${() => move(i, -1)}><ha-icon icon="mdi:arrow-up"></ha-icon></button><button type="button" ?disabled=${i === draft.length - 1} title=${this.s("Down", "Omlaag")} aria-label=${this.s("Down", "Omlaag")} @click=${() => move(i, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+          ${page ? html`<button type="button" ?disabled=${page.id === "settings"} aria-pressed=${!entry.hidden} title=${entry.hidden ? this.s("Show", "Tonen") : this.s("Hide", "Verbergen")} aria-label=${entry.hidden ? this.s("Show", "Tonen") : this.s("Hide", "Verbergen")} @click=${() => set(i, { hidden: !entry.hidden })}><ha-icon icon=${entry.hidden ? "mdi:eye-off-outline" : "mdi:eye-outline"}></ha-icon></button>` : html`<button type="button" title=${this.s("Delete", "Verwijderen")} aria-label=${this.s("Delete", "Verwijderen")} @click=${() => this.draft = draft.filter((_, k) => k !== i)}><ha-icon icon="mdi:delete-outline"></ha-icon></button>`}</span></li>`; })}</ul>
+      ${wrong ? html`<p class="muted" role="alert">${this.s("An icon looks like mdi:home, and a page starts with a slash, such as /energy.", "Een icoon ziet eruit als mdi:home, en een pagina begint met een schuine streep, zoals /energy.")}</p>` : nothing}
+      <div class="row"><button type="button" @click=${() => this.draft = [...draft, { id: `link-${Math.random().toString(36).slice(2, 9)}`, name: "", icon: "", path: "" }]}><ha-icon icon="mdi:link-variant-plus"></ha-icon>${this.s("Add a link", "Snelkoppeling toevoegen")}</button><button type="button" class="primary" ?disabled=${wrong} @click=${() => void this.saveMenu()}>${this.s("Save", "Opslaan")}</button></div></section>`;
+  }
+  private async saveMenu() {
+    const menu = this.draft!.map(({ id, name, icon, hidden, path }) => ({ id, ...(name ? { name } : {}), ...(icon ? { icon } : {}), ...(hidden ? { hidden } : {}), ...(path ? { path } : {}) }));
+    try { await this._hass!.callWS({ type: "family_house/save_menu", menu }); this.menu = menu; this.problem = ""; this.page = "settings"; } catch { this.problem = this.s("The menu could not be saved.", "Het menu kon niet worden opgeslagen."); }
   }
 
   private icon(icon: string, color: string) {
@@ -129,11 +219,13 @@ export class FamilyHousePanel extends LitElement {
           <h3>${colors}</h3><div class="options palettes" role="group" aria-label=${colors}>${palettes.map(item => html`<button type="button" class=${this.look.palette === item.id ? "active" : ""} aria-pressed=${this.look.palette === item.id} @click=${() => saveLook({ palette: item.id })}><span class="palette-colors" aria-hidden="true">${item.colors.map(color => html`<i style=${`background:${color}`}></i>`)}</span>${this.s(item.en, item.nl)}</button>`)}</div>
           ${this.choice(this.s("Menu", "Menu"), "menu", menus)}
         </section>
+        <div class="column">${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
+          ${this.admin ? html`<div class="row"><button type="button" class="primary" @click=${() => void this.go("build")}><ha-icon icon="mdi:home-edit-outline"></ha-icon>${this.s("Build house", "Huis bouwen")}</button><button type="button" class="primary" @click=${() => void this.go("menu")}><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${this.s("Edit menu", "Menu aanpassen")}</button><button type="button" @click=${() => this.closeAdmin()}>${this.s("Close management", "Beheer sluiten")}</button></div>` : html`<button type="button" class="primary" @click=${() => this.admin = true}>${this.s("Open management", "Beheer openen")}</button>`}</section>` : nothing}
         <section class="surface"><h2>${this.icon("mdi:account-group", "blue")}Family Organizer</h2>
           ${this.hasFamily
             ? html`<p class="status"><ha-icon icon="mdi:check-circle" aria-hidden="true"></ha-icon>${this.s("Connected", "Gekoppeld")}</p><p class="muted">${this.s("Light or dark, the color theme and the place of the menu are the same in both. Change them here or in Family Organizer.", "Licht of donker, het kleurthema en de plek van het menu zijn in beide hetzelfde. Je past ze hier aan of in Family Organizer.")}</p><button type="button" class="primary" @click=${() => openPath(`/${FAMILY}`)}>${this.s("Open Family Organizer", "Family Organizer openen")}</button>`
-            : html`<p class="muted">${this.s("Not installed. Family House works without it. Once it is there, both share the same look and get a button to each other.", "Niet geïnstalleerd. Family House werkt ook zonder. Is het er wel, dan krijgen beide hetzelfde uiterlijk en een knop naar elkaar.")}</p>`}
-        </section>
+            : html`<p class="muted">${this.s("Not installed. Family Home works without it. Once it is there, both share the same look and get a button to each other.", "Niet geïnstalleerd. Family Home werkt ook zonder. Is het er wel, dan krijgen beide hetzelfde uiterlijk en een knop naar elkaar.")}</p>`}
+        </section></div>
       </div>`;
   }
 

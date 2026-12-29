@@ -1,0 +1,404 @@
+import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
+import { customElement, property, query, state } from "lit/decorators.js";
+import { area, bounds, center, coverKinds, emptyFloor, emptyHouse, exampleHouse, floorKinds, inside, isEmpty, itemHeights, itemKinds, lampKinds, moveCorner, moveEdge, nearestRun, newId, openingKinds, partsOf, placeOpenings, roofFor, round, snap, wallRuns, type CoverKind, type Floor, type House, type Item, type Lamp, type LampKind, type Opening, type OpeningKind, type Roof, type Room, type RoomFloor, type Vec } from "./house";
+import { kelvin, nameOf, type States } from "./devices";
+import { HouseScene, type Hit, type View } from "./scene";
+import { controlStyles } from "./controls";
+
+type Kind = "room" | "opening" | "lamp" | "item" | "roof";
+type Selection = { type: Kind; id: string };
+type Tool = { type: "room" | "outdoor" | "shape" | "measure" } | { type: "opening"; kind: OpeningKind } | { type: "lamp"; kind: LampKind } | { type: "item"; kind: string };
+type Drag = { type: "pan" | "draw" | "move" | "corner" | "edge"; id: number; from: Vec; last: Vec; screen: Vec; moved: boolean; index?: number; before?: House };
+export type SaveResult = { revision?: number; error?: "changed" | "failed" };
+
+/** What is being built stays here when another page is opened, until it is saved or thrown away. */
+let kept: { house: House; revision: number; undo: string[]; redo: string[] } | undefined;
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+@customElement("family-house-builder")
+export class FamilyHouseBuilder extends LitElement {
+  @property({ attribute: false }) saved?: House;
+  @property({ type: Number }) revision = 0;
+  @property({ attribute: false }) states: States = {};
+  @property() language = "en";
+  @property({ attribute: false }) save!: (house: House, revision?: number) => Promise<SaveResult>;
+  @state() private house!: House;
+  @state() private floorId = "";
+  @state() private tool?: Tool;
+  @state() private selected?: Selection;
+  @state() private group: "rooms" | "openings" | "lamps" | "items" | "roof" = "rooms";
+  @state() private mode: "both" | "plan" | "solid" = window.innerWidth < 900 ? "plan" : "both";
+  @state() private view: View = "cut";
+  @state() private night = true;
+  @state() private lampsOn = true;
+  @state() private box = { x: -1, y: -1, w: 12 };
+  @state() private planSize: Vec = [600, 500];
+  @state() private drawing?: Vec[];
+  @state() private pointer?: Vec;
+  @state() private picker?: { key: string; query: string };
+  @state() private notice = "";
+  @state() private conflict = false;
+  @state() private busy = false;
+  @state() private dirty = false;
+  @query(".solid") private solid?: HTMLElement;
+  @query("svg.plan") private plan?: SVGSVGElement;
+  private scene?: HouseScene;
+  private watch = new ResizeObserver(() => this.measure());
+  private undo: string[] = []; private redo: string[] = [];
+  private base = 0;
+  private tryout = new Map<string, number>();
+  private drag?: Drag;
+  private fingers = new Map<number, Vec>(); private pinch?: { gap: number; w: number; at: Vec };
+  private settle = 0; private queued = 0;
+  private grabbed?: Vec;
+
+  private s(en: string, nl: string) { return this.language.startsWith("nl") ? nl : en; }
+  private get nl() { return this.language.startsWith("nl"); }
+  private get floor(): Floor { return this.house.floors.find(floor => floor.id === this.floorId) || this.house.floors[0]; }
+
+  /* ---- start, stop and keeping up ---- */
+  connectedCallback() {
+    super.connectedCallback();
+    if (kept) { ({ house: this.house, undo: this.undo, redo: this.redo, revision: this.base } = kept); this.dirty = true; }
+    else { this.house = this.saved ? copy(this.saved) : emptyHouse(this.s("Ground floor", "Begane grond")); this.base = this.revision; }
+    this.floorId = this.house.floors[0].id; window.addEventListener("keydown", this.key); this.fit(); if (this.hasUpdated) this.start();
+  }
+  disconnectedCallback() { window.removeEventListener("keydown", this.key); this.watch.disconnect(); this.scene?.dispose(); this.scene = undefined; clearTimeout(this.settle); cancelAnimationFrame(this.queued); super.disconnectedCallback(); }
+  firstUpdated() { this.start(); }
+  private start() {
+    if (this.plan) this.watch.observe(this.plan.parentElement!); if (this.solid) this.watch.observe(this.solid);
+    try {
+      const canvas = this.solid!.querySelector("canvas")!, fresh = document.createElement("canvas"); canvas.replaceWith(fresh); this.scene = new HouseScene(fresh);
+      this.scene.onTap = hit => this.tapSolid(hit);
+      this.scene.onGrab = pick => { if (this.tool || pick.id !== this.selected?.id) return false; this.grabbed = undefined; this.remember(); return true; };
+      this.scene.onMove = (pick, point) => { const thing = this.thing(pick.type, pick.id) as Lamp | undefined; if (!thing) return; this.grabbed ??= [point[0] - thing.x, point[1] - thing.y]; this.moveTo(pick.type, thing, [point[0] - this.grabbed[0], point[1] - this.grabbed[1]]); this.changed(true); };
+      this.scene.onDrop = () => this.changed();
+      this.solid!.querySelector<HTMLElement>(".no3d")!.hidden = true;
+    } catch { this.scene = undefined; }
+    this.measure(); this.fit(); this.scene?.setHouse(this.house); this.light();
+  }
+  private measure() {
+    const plan = this.plan?.parentElement?.getBoundingClientRect(), solid = this.solid?.getBoundingClientRect();
+    if (plan?.width) { const first = this.planSize[0] !== plan.width; this.planSize = [plan.width, plan.height]; if (first && !this.dirty) this.fit(); }
+    if (solid?.width) this.scene?.resize(solid.width, solid.height);
+  }
+  private light() {
+    this.scene?.setStates({
+      light: () => ({ level: this.lampsOn ? 0.9 : 0, color: kelvin(2800) }), cover: opening => this.tryout.get(opening.id) ?? 0, open: opening => opening.kind === "gap" ? 1 : this.tryout.get(`${opening.id}/open`) ?? (opening.open ? 1 : 0),
+      on: () => this.lampsOn, sun: () => this.night ? { elevation: -9, azimuth: 280 } : { elevation: 38, azimuth: 200 },
+    });
+  }
+  /** After a change. While dragging the picture is drawn roughly, and nicely when the finger is lifted. */
+  private changed(quick = false) {
+    this.dirty = true; kept = { house: this.house, revision: this.base, undo: this.undo, redo: this.redo }; this.requestUpdate();
+    clearTimeout(this.settle);
+    const draw = (rough: boolean) => { this.scene?.updateFloor(this.house, this.floorId, rough); this.light(); this.mark(); };
+    if (quick) { if (!this.queued) this.queued = requestAnimationFrame(() => { this.queued = 0; draw(true); }); this.settle = window.setTimeout(() => draw(false), 400); }
+    else { cancelAnimationFrame(this.queued); this.queued = 0; this.settle = window.setTimeout(() => draw(false), 30); }
+  }
+  private mark() { const s = this.selected; this.scene?.mark(s && s.type !== "room" && s.type !== "roof" ? { type: s.type, id: s.id } : undefined); }
+  private remember() { this.undo.push(JSON.stringify(this.house)); if (this.undo.length > 60) this.undo.shift(); this.redo = []; }
+  private edit(change: () => void) { this.remember(); change(); this.changed(); }
+  private back(from: string[], to: string[]) {
+    const last = from.pop(); if (!last) return; to.push(JSON.stringify(this.house)); this.house = JSON.parse(last);
+    if (!this.house.floors.some(floor => floor.id === this.floorId)) this.floorId = this.house.floors[0].id;
+    if (this.selected && !this.thing(this.selected.type, this.selected.id)) this.selected = undefined;
+    this.scene?.setHouse(this.house); this.changed();
+  }
+  private key = (event: KeyboardEvent) => {
+    const field = event.composedPath()[0] as HTMLElement; if (["INPUT", "SELECT", "TEXTAREA"].includes(field?.tagName)) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") { event.preventDefault(); if (event.shiftKey) this.back(this.redo, this.undo); else this.back(this.undo, this.redo); }
+    else if (event.key === "Escape") { this.tool = undefined; this.drawing = undefined; }
+    else if ((event.key === "Delete" || event.key === "Backspace") && this.selected) { event.preventDefault(); this.erase(); }
+    else if (event.key.startsWith("Arrow") && this.selected && this.selected.type !== "opening") { event.preventDefault(); const step = event.shiftKey ? 0.5 : 0.05, d: Record<string, Vec> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }; this.edit(() => this.shift(...d[event.key])); }
+  };
+
+  /* ---- things on the floor ---- */
+  private list(type: Kind, floor = this.floor): { id: string }[] { return { room: floor.rooms, opening: floor.openings, lamp: floor.lamps, item: floor.items, roof: floor.roofs }[type]; }
+  private thing(type: Kind, id: string) { return this.list(type).find(thing => thing.id === id); }
+  private moveTo(type: Kind, thing: { x: number; y: number }, [x, y]: Vec) {
+    if (type === "opening") { const found = nearestRun(wallRuns(this.floor), [x, y], (thing as Opening).width, 1.2); if (found) { const at = round(found.at, 0.05); thing.x = round(found.run.a[0] + found.run.dir[0] * at, 0.001); thing.y = round(found.run.a[1] + found.run.dir[1] * at, 0.001); } return; }
+    thing.x = round(x, 0.05); thing.y = round(y, 0.05);
+  }
+  private shift(dx: number, dy: number) {
+    const s = this.selected; if (!s) return;
+    if (s.type === "room") { const room = this.thing("room", s.id) as Room, parts = partsOf(this.floor, room); for (const p of room.points) { p[0] = round(p[0] + dx, 0.001); p[1] = round(p[1] + dy, 0.001); } for (const part of [...parts.lamps, ...parts.items, ...parts.openings]) { part.x = round(part.x + dx, 0.001); part.y = round(part.y + dy, 0.001); } }
+    else { const thing = this.thing(s.type, s.id) as unknown as { x: number; y: number }; thing.x = round(thing.x + dx, 0.001); thing.y = round(thing.y + dy, 0.001); }
+  }
+  private erase() { const s = this.selected; if (!s) return; this.edit(() => { const list = this.list(s.type), i = list.findIndex(thing => thing.id === s.id); if (i >= 0) list.splice(i, 1); this.selected = undefined; }); }
+  private duplicate() { const s = this.selected; if (!s || s.type === "room" || s.type === "roof") return; const thing = copy(this.thing(s.type, s.id)) as Lamp; thing.id = newId(); this.edit(() => { this.moveTo(s.type, thing, [thing.x + 0.6, thing.y + (s.type === "opening" ? 0.6 : 0)]); (this.list(s.type) as unknown[]).push(thing); this.selected = { type: s.type, id: thing.id }; }); }
+  private addRoom(points: Vec[], outdoor = false) {
+    this.edit(() => { const n = this.floor.rooms.length + 1, room: Room = { id: newId(), name: outdoor ? this.s("Garden", "Tuin") : `${this.s("Room", "Kamer")} ${n}`, points, floor: outdoor ? "paving" : "wood", wall: "#ece7de", ...(outdoor ? { outdoor } : {}) }; this.floor.rooms.push(room); this.selected = { type: "room", id: room.id }; });
+  }
+  private put(point: Vec) {
+    const tool = this.tool; if (!tool) return;
+    if (tool.type === "opening") {
+      const { width, height, sill } = openingKinds[tool.kind], found = nearestRun(wallRuns(this.floor), point, width, 0.8);
+      if (!found) { this.notice = this.s("Tap on a wall to place it there.", "Tik op een muur om het daar te plaatsen."); return; }
+      const opening: Opening = { id: newId(), kind: tool.kind, x: point[0], y: point[1], width, height: Math.min(height, this.floor.height - sill), sill, ...(tool.kind === "door" && !found.run.exterior ? { open: true } : {}) };
+      this.edit(() => { this.moveTo("opening", opening, point); this.floor.openings.push(opening); this.selected = { type: "opening", id: opening.id }; });
+    } else if (tool.type === "lamp") {
+      const { z, beam, lumen, length } = lampKinds[tool.kind], lamp: Lamp = { id: newId(), kind: tool.kind, x: point[0], y: point[1], z, beam, lumen, length, angle: 0 };
+      if (tool.kind === "wall") { const wall = nearestRun(wallRuns(this.floor), point, 0, 1.5); if (wall) { const side = Math.sign((point[0] - wall.x) * -wall.run.dir[1] + (point[1] - wall.y) * wall.run.dir[0]) || 1, n: Vec = [-wall.run.dir[1] * side, wall.run.dir[0] * side], off = wall.run.exterior && n[0] * wall.run.out[0] + n[1] * wall.run.out[1] > 0 ? 0.3 : 0.12; point = [wall.x + n[0] * off, wall.y + n[1] * off]; lamp.angle = Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI); } }
+      this.edit(() => { lamp.x = round(point[0], tool.kind === "wall" ? 0.01 : 0.05); lamp.y = round(point[1], tool.kind === "wall" ? 0.01 : 0.05); this.floor.lamps.push(lamp); this.selected = { type: "lamp", id: lamp.id }; });
+    } else if (tool.type === "item") {
+      const { w, d, h, color } = itemKinds[tool.kind], item: Item = { id: newId(), kind: tool.kind, x: point[0], y: point[1], w, d, h, color, angle: 0 };
+      this.edit(() => { this.moveTo("item", item, this.toWall(item, point)); this.floor.items.push(item); this.selected = { type: "item", id: item.id }; });
+    }
+  }
+  /** Furniture close to a wall goes with its back against it. */
+  private toWall(item: Item, point: Vec): Vec {
+    if (["table", "coffee", "rug", "island", "plant", "tree", "hedge", "car", "block", "device", "chair"].includes(item.kind)) return point;
+    const found = nearestRun(wallRuns(this.floor), point, 0, item.d / 2 + 0.5); if (!found) return point;
+    const side = Math.sign((point[0] - found.x) * -found.run.dir[1] + (point[1] - found.y) * found.run.dir[0]) || 1, n: Vec = [-found.run.dir[1] * side, found.run.dir[0] * side], off = item.d / 2 + 0.08; item.angle = Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI - 90);
+    return [found.x + n[0] * off, found.y + n[1] * off];
+  }
+  private tapSolid(hit: Hit) {
+    if (this.tool) { if (hit.point && ["opening", "lamp", "item"].includes(this.tool.type)) this.put(hit.point); else this.notice = this.s("Draw rooms on the floor plan.", "Kamers teken je op de plattegrond."); return; }
+    if (hit.pick && hit.floor === this.floorId) this.select({ type: hit.pick.type, id: hit.pick.id });
+    else { const room = hit.point && this.floor.rooms.find(room => inside(hit.point!, room.points)); this.select(room ? { type: "room", id: room.id } : undefined); }
+  }
+  private select(selection?: Selection) { this.selected = selection; this.picker = undefined; this.mark(); }
+
+  /* ---- the floor plan ---- */
+  private get scale() { return this.planSize[0] / this.box.w; }
+  private fit() { const [a, b, c, d] = bounds(this.floor), w = Math.max(c - a + 1.6, (d - b + 1.6) * this.planSize[0] / this.planSize[1]); this.box = { x: (a + c - w) / 2, y: (b + d) / 2 - w * this.planSize[1] / this.planSize[0] / 2, w }; }
+  private at(event: { clientX: number; clientY: number }): Vec { const r = this.plan!.getBoundingClientRect(); return [this.box.x + (event.clientX - r.left) / this.scale, this.box.y + (event.clientY - r.top) / this.scale]; }
+  private zoom(factor: number, [x, y]: Vec) { const w = Math.min(Math.max(this.box.w * factor, 2), 120), k = w / this.box.w; this.box = { x: x - (x - this.box.x) * k, y: y - (y - this.box.y) * k, w }; }
+  private planDown = (event: PointerEvent) => {
+    if (event.button > 0) return; (event.currentTarget as Element).setPointerCapture(event.pointerId); this.fingers.set(event.pointerId, [event.clientX, event.clientY]);
+    if (this.fingers.size === 2) { const [p, q] = [...this.fingers.values()]; if (this.drag?.before) { this.house = this.drag.before; this.undo.pop(); this.changed(); } this.drag = undefined; if (this.tool?.type !== "shape") this.drawing = undefined; this.pinch = { gap: Math.hypot(p[0] - q[0], p[1] - q[1]), w: this.box.w, at: this.at({ clientX: (p[0] + q[0]) / 2, clientY: (p[1] + q[1]) / 2 }) }; return; }
+    const point = this.at(event), target = event.target as SVGElement, data = target.closest<SVGElement>("[data-type]")?.dataset, handle = target.dataset.handle;
+    const drag = (type: Drag["type"], index?: number): void => { this.drag = { type, id: event.pointerId, from: point, last: point, screen: [event.clientX, event.clientY], moved: false, index }; };
+    if (this.tool) { if (this.tool.type === "room" || this.tool.type === "outdoor") { drag("draw"); this.drawing = [snap(this.floor, point)]; } else drag("pan"); return; }
+    if (handle) { const [type, index] = handle.split(":"); drag(type as "corner" | "edge", Number(index)); return; }
+    if (data) { const same = this.selected?.id === data.id; if (data.type !== "room" || same) { this.select({ type: data.type as Kind, id: data.id! }); drag("move"); return; } }
+    drag("pan");
+  };
+  private planMove = (event: PointerEvent) => {
+    if (this.fingers.has(event.pointerId)) this.fingers.set(event.pointerId, [event.clientX, event.clientY]);
+    if (this.pinch && this.fingers.size === 2) { const [p, q] = [...this.fingers.values()], w = Math.min(Math.max(this.pinch.w * this.pinch.gap / Math.max(Math.hypot(p[0] - q[0], p[1] - q[1]), 20), 2), 120), r = this.plan!.getBoundingClientRect(), k = w / this.planSize[0]; this.box = { w, x: this.pinch.at[0] - ((p[0] + q[0]) / 2 - r.left) * k, y: this.pinch.at[1] - ((p[1] + q[1]) / 2 - r.top) * k }; return; }
+    const point = this.at(event); if (this.tool) this.pointer = this.tool.type === "shape" || this.tool.type === "room" || this.tool.type === "outdoor" ? snap(this.floor, point) : point;
+    const d = this.drag; if (!d || d.id !== event.pointerId) return;
+    if (!d.moved) { if (Math.hypot(event.clientX - d.screen[0], event.clientY - d.screen[1]) < 6) return; d.moved = true; if (["move", "corner", "edge"].includes(d.type)) { d.before = copy(this.house); this.remember(); } }
+    if (d.type === "pan") { this.box = { ...this.box, x: this.box.x - (point[0] - d.from[0]), y: this.box.y - (point[1] - d.from[1]) }; return; }
+    if (d.type === "draw") { this.drawing = [this.drawing![0], snap(this.floor, point)]; return; }
+    const s = this.selected; if (!s) return;
+    // Always start from how it was, so nothing drifts away from the grid.
+    this.house = copy(d.before!); const dx = point[0] - d.from[0], dy = point[1] - d.from[1], floor = this.floor;
+    if (s.type === "room") {
+      const room = this.thing("room", s.id) as Room;
+      if (d.type === "corner") moveCorner(floor, room, d.index!, snap(floor, [room.points[d.index!][0] + dx, room.points[d.index!][1] + dy], 0.1, room.id));
+      else if (d.type === "edge") { const p = room.points[d.index!], q = room.points[(d.index! + 1) % room.points.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, n: Vec = [-(q[1] - p[1]) / l, (q[0] - p[0]) / l], along = dx * n[0] + dy * n[1], to = snap(floor, [p[0] + n[0] * along, p[1] + n[1] * along], 0.1, room.id), by = (to[0] - p[0]) * n[0] + (to[1] - p[1]) * n[1]; moveEdge(floor, room, d.index!, n[0] * by, n[1] * by); }
+      else { const p = room.points[0], to = snap(floor, [p[0] + dx, p[1] + dy], 0.1, room.id); this.shift(to[0] - p[0], to[1] - p[1]); }
+    } else { const thing = this.thing(s.type, s.id) as unknown as { x: number; y: number }; this.moveTo(s.type, thing, [thing.x + dx, thing.y + dy]); }
+    this.changed(true);
+  };
+  private planUp = (event: PointerEvent) => {
+    this.fingers.delete(event.pointerId); if (this.pinch) { if (!this.fingers.size) this.pinch = undefined; return; }
+    const d = this.drag; if (!d || d.id !== event.pointerId) return; this.drag = undefined; const point = this.at(event);
+    if (d.type === "draw") {
+      const [a, b] = this.drawing || []; this.drawing = undefined;
+      if (a && b && Math.abs(a[0] - b[0]) >= 0.5 && Math.abs(a[1] - b[1]) >= 0.5) { const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])], [y0, y1] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])]; this.addRoom([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], this.tool?.type === "outdoor"); }
+      else this.notice = this.s("Drag from one corner of the room to the opposite one.", "Sleep van de ene hoek van de kamer naar de hoek ertegenover."); return;
+    }
+    if (d.moved) { if (d.before) this.changed(); return; }
+    if (this.tool?.type === "shape") {
+      const p = snap(this.floor, point), points = this.drawing || []; if (points.length > 2 && Math.hypot(p[0] - points[0][0], p[1] - points[0][1]) < Math.max(0.25, 14 / this.scale)) this.close(); else if (!points.length || Math.hypot(p[0] - points.at(-1)![0], p[1] - points.at(-1)![1]) > 0.05) this.drawing = [...points, p]; return;
+    }
+    if (this.tool?.type === "measure") { const points = [...(this.drawing || []), point]; this.drawing = points; return; }
+    if (this.tool) { this.put(point); return; }
+    if (d.type === "pan") { const data = (event.composedPath()[0] as SVGElement)?.dataset ? this.under(event) : undefined; this.select(data); }
+  };
+  private under(event: PointerEvent): Selection | undefined { const point = this.at(event), room = this.floor.rooms.filter(room => inside(point, room.points)).sort((a, b) => Math.abs(area(a.points)) - Math.abs(area(b.points)))[0]; return room ? { type: "room", id: room.id } : undefined; }
+  private close() { const points = this.drawing; this.drawing = undefined; if (points && points.length > 2) this.addRoom(points); }
+  private wheel = (event: WheelEvent) => { event.preventDefault(); this.zoom(event.deltaY > 0 ? 1.12 : 0.89, this.at(event)); };
+  private corner(room: Room, index: number, add: boolean) { this.edit(() => { if (add) { const p = room.points[index], q = room.points[(index + 1) % room.points.length]; room.points.splice(index + 1, 0, [round((p[0] + q[0]) / 2, 0.1), round((p[1] + q[1]) / 2, 0.1)]); } else if (room.points.length > 3) room.points.splice(index, 1); }); }
+
+  private drawPlan() {
+    const { x, y, w } = this.box, h = w * this.planSize[1] / this.planSize[0], px = 1 / this.scale, floor = this.floor, s = this.selected, runs = wallRuns(floor), placed = placeOpenings(floor, runs), points = (list: Vec[]) => list.map(p => p.join(",")).join(" "), finger = matchMedia("(pointer:coarse)").matches ? 15 : 9;
+    const chosen = s?.type === "room" ? floor.rooms.find(room => room.id === s.id) : undefined, size = (value: number) => value.toLocaleString(this.language, { maximumFractionDigits: 2 });
+    const text = (at: Vec, value: string, cls: string, big = 12) => svg`<text class=${cls} x=${at[0]} y=${at[1]} font-size=${big * px}>${value}</text>`;
+    const symbol = (kind: string) => itemKinds[kind]?.icon;
+    return html`<svg viewBox=${`${x} ${y} ${w} ${h}`} @pointerdown=${this.planDown} @pointermove=${this.planMove} @pointerup=${this.planUp} @pointercancel=${this.planUp} @wheel=${this.wheel} class=${this.tool ? "plan placing" : "plan"} aria-label=${this.s("Floor plan", "Plattegrond")}>
+      <defs><pattern id="fine" width=".5" height=".5" patternUnits="userSpaceOnUse"><path d="M.5 0H0V.5" fill="none" class="grid" stroke-width=${px * 0.6}></path></pattern><pattern id="coarse" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="url(#fine)"></rect><path d="M5 0H0V5" fill="none" class="grid" stroke-width=${px * 1.6}></path></pattern></defs>
+      <rect x=${x} y=${y} width=${w} height=${h} fill="url(#coarse)"></rect>
+      ${floor.underlay ? svg`<image href=${floor.underlay.src} x=${floor.underlay.x} y=${floor.underlay.y} width=${floor.underlay.width} height=${floor.underlay.width / floor.underlay.ratio} opacity=".55" preserveAspectRatio="none"></image>` : nothing}
+      ${[...floor.rooms].sort((a, b) => Number(!!b.outdoor) - Number(!!a.outdoor)).map(room => svg`<polygon class=${`room ${room.outdoor ? "outdoor" : ""} ${s?.id === room.id ? "chosen" : ""}`} data-type="room" data-id=${room.id} points=${points(room.points)} fill=${floorKinds[room.floor].color} stroke-width=${px * 1.5}></polygon>`)}
+      ${runs.map(run => svg`<line class="wall" x1=${run.a[0]} y1=${run.a[1]} x2=${run.b[0]} y2=${run.b[1]} stroke-width=${run.exterior ? 0.24 : 0.12} stroke-linecap="square"></line>`)}
+      ${floor.items.map(item => svg`<g data-type="item" data-id=${item.id} class=${`item ${s?.id === item.id ? "chosen" : ""}`} transform=${`translate(${item.x} ${item.y}) rotate(${item.angle})`}><rect x=${-item.w / 2} y=${-item.d / 2} width=${item.w} height=${item.d} rx=".05" fill=${item.color} stroke-width=${px * 1.4}></rect>${symbol(item.kind) && !["rug", "device"].includes(item.kind) ? svg`<line x1=${-item.w / 2 + 0.06} x2=${item.w / 2 - 0.06} y1=${-item.d / 2 + 0.07} y2=${-item.d / 2 + 0.07} stroke-width=${px * 2}></line>` : nothing}${item.kind === "device" ? svg`<circle r=".2" stroke-width=${px * 1.4} fill="#4f7fb5"></circle>` : nothing}</g>`)}
+      ${placed.map(({ opening: o, run, from, to, x: ox, y: oy }) => { const l = to - from, a = Math.atan2(run.dir[1], run.dir[0]) * 180 / Math.PI, side = Math.sign(-run.dir[1] * run.out[0] + run.dir[0] * run.out[1]) || 1, t = run.exterior ? 0.24 : 0.12; return svg`<g data-type="opening" data-id=${o.id} class=${`opening ${s?.id === o.id ? "chosen" : ""}`} transform=${`translate(${ox} ${oy}) rotate(${a})`}><rect class="touch" x=${-l / 2} y=${-Math.max(0.2, 14 * px)} width=${l} height=${Math.max(0.4, 28 * px)}></rect><rect class=${o.kind} x=${-l / 2} y=${-t / 2 - 0.01} width=${l} height=${t + 0.02} stroke-width=${px * 1.2}></rect>${o.kind === "door" ? svg`<path d=${`M${(o.flip ? 1 : -1) * l / 2} 0 l0 ${-side * l} a${l} ${l} 0 0 ${(o.flip ? 1 : -1) * side < 0 ? 1 : 0} ${(o.flip ? -1 : 1) * l} ${side * l}`} fill="none" stroke-width=${px * 1.4}></path>` : nothing}${o.cover ? svg`<line class="cover" x1=${-l / 2} x2=${l / 2} y1=${side * (o.cover.kind === "shutter" || o.cover.kind === "awning" ? 0.2 : -0.2)} y2=${side * (o.cover.kind === "shutter" || o.cover.kind === "awning" ? 0.2 : -0.2)} stroke-width=${px * 3}></line>` : nothing}</g>`; })}
+      ${floor.lamps.map(lamp => svg`<g data-type="lamp" data-id=${lamp.id} class=${`lamp ${s?.id === lamp.id ? "chosen" : ""} ${lamp.entity ? "" : "loose"}`} transform=${`translate(${lamp.x} ${lamp.y}) rotate(${lamp.angle})`}><circle class="touch" r=${Math.max(0.2, 15 * px)}></circle>${lamp.kind === "strip" ? svg`<rect x=${-lamp.length / 2} y="-.05" width=${lamp.length} height=".1" rx=".05" stroke-width=${px * 1.5}></rect>` : svg`<circle r=${Math.max(0.1, 6 * px)} stroke-width=${px * 1.8}></circle>`}${lamp.kind === "wall" ? svg`<line x1="0" x2=".35" y1="0" y2="0" stroke-width=${px * 2}></line>` : nothing}</g>`)}
+      ${s?.type === "roof" || this.group === "roof" ? floor.roofs.map(roof => svg`<g data-type="roof" data-id=${roof.id} class=${`roof ${s?.id === roof.id ? "chosen" : ""}`} transform=${`translate(${roof.x} ${roof.y}) rotate(${roof.angle})`}><rect x=${-roof.w / 2} y=${-roof.d / 2} width=${roof.w} height=${roof.d} stroke-width=${px * 2}></rect>${roof.kind === "gable" || roof.kind === "hip" ? svg`<line x1=${-roof.w / 2} x2=${roof.w / 2} y1="0" y2="0" stroke-width=${px * 2}></line>` : nothing}</g>`) : nothing}
+      ${floor.rooms.map(room => { const [a, b] = center(room.points); return svg`${text([a, b], room.name, "name", 13)}${text([a, b + 15 * px], `${size(Math.abs(area(room.points)))} m²`, "size", 11)}`; })}
+      ${chosen ? svg`${chosen.points.map((p, i) => { const q = chosen.points[(i + 1) % chosen.points.length], m: Vec = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], l = Math.hypot(q[0] - p[0], q[1] - p[1]), turn = Math.sign(area(chosen.points)) || 1, n: Vec = [(q[1] - p[1]) / l * turn, -(q[0] - p[0]) / l * turn]; return svg`${text([m[0] + n[0] * 24 * px, m[1] + n[1] * 24 * px + 4 * px], `${size(l)} m`, "size", 12)}<rect class="handle" data-handle=${`edge:${i}`} x=${m[0] - finger * px} y=${m[1] - finger * px * 0.55} width=${finger * 2 * px} height=${finger * 1.1 * px} rx=${4 * px} stroke-width=${px * 2} transform=${`rotate(${Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI} ${m[0]} ${m[1]})`} @dblclick=${() => this.corner(chosen, i, true)}></rect>`; })}${chosen.points.map((p, i) => svg`<circle class="handle" data-handle=${`corner:${i}`} cx=${p[0]} cy=${p[1]} r=${finger * 0.8 * px} stroke-width=${px * 2} @dblclick=${() => this.corner(chosen, i, false)}></circle>`)}` : nothing}
+      ${this.drawing?.length ? this.tool?.type === "shape" || this.tool?.type === "measure" ? svg`<polyline class="draw" points=${points([...this.drawing, ...(this.pointer && !(this.tool.type === "measure" && this.drawing.length > 1) ? [this.pointer] : [])])} stroke-width=${px * 2.5}></polyline>${this.drawing.map(p => svg`<circle class="handle" cx=${p[0]} cy=${p[1]} r=${5 * px} stroke-width=${px * 2}></circle>`)}` : this.drawing[1] ? svg`<rect class="draw" x=${Math.min(this.drawing[0][0], this.drawing[1][0])} y=${Math.min(this.drawing[0][1], this.drawing[1][1])} width=${Math.abs(this.drawing[0][0] - this.drawing[1][0])} height=${Math.abs(this.drawing[0][1] - this.drawing[1][1])} stroke-width=${px * 2.5}></rect>${text([(this.drawing[0][0] + this.drawing[1][0]) / 2, (this.drawing[0][1] + this.drawing[1][1]) / 2], `${size(Math.abs(this.drawing[0][0] - this.drawing[1][0]))} × ${size(Math.abs(this.drawing[0][1] - this.drawing[1][1]))} m`, "name", 14)}` : nothing : nothing}
+    </svg>`;
+  }
+
+  /* ---- fields ---- */
+  private number(label: string, value: number, set: (value: number) => void, { step = 0.1, min = 0.05, max = 100, unit = "m" } = {}) {
+    return html`<label class="field"><span>${label}</span><span class="unit"><input type="number" step=${step} min=${min} max=${max} .value=${String(Math.round(value * 100) / 100)} @change=${(e: Event) => { const v = Number((e.target as HTMLInputElement).value); if (Number.isFinite(v)) this.edit(() => set(Math.min(Math.max(v, min), max))); }}><i>${unit}</i></span></label>`;
+  }
+  private text(label: string, value: string, set: (value: string) => void, max = 80) { return html`<label class="field"><span>${label}</span><input maxlength=${max} .value=${value} @change=${(e: Event) => this.edit(() => set((e.target as HTMLInputElement).value.trim()))}></label>`; }
+  private choose<T extends string>(label: string, value: T | "", options: [T | "", string][], set: (value: T | "") => void) { return html`<label class="field"><span>${label}</span><select @change=${(e: Event) => this.edit(() => set((e.target as HTMLSelectElement).value as T))}>${options.map(([id, name]) => html`<option value=${id} ?selected=${id === value}>${name}</option>`)}</select></label>`; }
+  private color(label: string, value: string, set: (value: string) => void) { return html`<label class="field"><span>${label}</span><input type="color" .value=${value} @change=${(e: Event) => this.edit(() => set((e.target as HTMLInputElement).value))}></label>`; }
+  private check(label: string, value: boolean, set: (value: boolean) => void) { return html`<label class="tick"><input type="checkbox" .checked=${value} @change=${(e: Event) => this.edit(() => set((e.target as HTMLInputElement).checked))}><span>${label}</span></label>`; }
+  /** Find a device of Home Assistant by its name. */
+  private entity(key: string, label: string, value: string | undefined, domains: string[], set: (value: string) => void): TemplateResult {
+    const open = this.picker?.key === key, words = (this.picker?.query || "").toLowerCase().split(/\s+/).filter(Boolean);
+    const found = open ? Object.values(this.states).filter(item => item && (!domains.length || domains.includes(item.entity_id.split(".")[0]))).map(item => ({ id: item!.entity_id, name: nameOf(this.states, item!.entity_id) })).filter(item => words.every(word => `${item.name} ${item.id}`.toLowerCase().includes(word))).sort((a, b) => a.name.localeCompare(b.name, this.language)) : [];
+    return html`<div class="field wide"><span>${label}</span>${open ? html`<input autofocus placeholder=${this.s("Search by name", "Zoek op naam")} .value=${this.picker!.query} @input=${(e: Event) => this.picker = { key, query: (e.target as HTMLInputElement).value }}>
+        <div class="found">${value ? html`<button @click=${() => { this.picker = undefined; this.edit(() => set("")); }}><ha-icon icon="mdi:link-off"></ha-icon>${this.s("No device", "Geen apparaat")}</button>` : nothing}${found.slice(0, 40).map(item => html`<button class=${item.id === value ? "active" : ""} @click=${() => { this.picker = undefined; this.edit(() => set(item.id)); }}><span><b>${item.name}</b><small>${item.id}</small></span></button>`)}${found.length ? nothing : html`<p class="muted">${this.s("Nothing found.", "Niets gevonden.")}</p>`}</div>`
+      : html`<button class=${value ? "pickbtn active" : "pickbtn"} @click=${async () => { this.picker = { key, query: "" }; await this.updateComplete; this.renderRoot.querySelector<HTMLInputElement>("input[autofocus]")?.focus(); }}><ha-icon icon=${value ? "mdi:link-variant" : "mdi:link-variant-plus"}></ha-icon><span>${value ? this.states[value] ? nameOf(this.states, value) : `${value} (${this.s("not found", "niet gevonden")})` : this.s("Choose a device", "Apparaat kiezen")}</span></button>`}</div>`;
+  }
+  private tryIt(label: string, key: string, start: number) { return html`<label class="field wide"><span>${label}</span><input type="range" min="0" max="100" .value=${String(Math.round((this.tryout.get(key) ?? start) * 100))} @input=${(e: Event) => { this.tryout.set(key, Number((e.target as HTMLInputElement).value) / 100); this.light(); }}></label>`; }
+
+  private properties() {
+    const s = this.selected, floor = this.floor, name = (value: { en: string; nl: string }) => this.nl ? value.nl : value.en, names = <T extends string>(kinds: Record<string, { en: string; nl: string }>) => Object.entries(kinds).map(([id, kind]): [T, string] => [id as T, name(kind)]);
+    const thing = s && this.thing(s.type, s.id); if (!s || !thing) return this.floorFields();
+    const tools = html`<div class="row">${s.type !== "room" && s.type !== "roof" ? html`<button @click=${() => this.duplicate()}><ha-icon icon="mdi:content-copy"></ha-icon>${this.s("Duplicate", "Kopiëren")}</button>` : nothing}<button class="danger" @click=${() => this.erase()}><ha-icon icon="mdi:delete-outline"></ha-icon>${this.s("Delete", "Verwijderen")}</button></div>`;
+    if (s.type === "room") {
+      const room = thing as Room, square = room.points.length === 4 && [0, 1].every(i => Math.abs(Math.abs(room.points[i][0] - room.points[i + 1][0]) * Math.abs(room.points[i][1] - room.points[i + 1][1])) < 1e-6), xs = room.points.map(p => p[0]), ys = room.points.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const side = (axis: 0 | 1, edge: number) => room.points.findIndex((p, i) => p[axis] === edge && room.points[(i + 1) % 4][axis] === edge);
+      return html`<h3>${room.outdoor ? this.s("Outdoor area", "Buitenruimte") : this.s("Room", "Kamer")}</h3>${this.text(this.s("Name", "Naam"), room.name, v => room.name = v || room.name)}
+        ${square ? html`${this.number(this.s("Width", "Breedte"), x1 - x0, v => moveEdge(floor, room, side(0, x1), v - (x1 - x0), 0), { min: 0.5 })}${this.number(this.s("Depth", "Diepte"), y1 - y0, v => moveEdge(floor, room, side(1, y1), 0, v - (y1 - y0)), { min: 0.5 })}` : nothing}
+        ${this.choose<RoomFloor>(this.s("Floor", "Vloer"), room.floor, names<RoomFloor>(floorKinds), v => room.floor = v as RoomFloor)}${room.outdoor ? nothing : this.color(this.s("Walls", "Muren"), room.wall, v => room.wall = v)}
+        ${this.entity("sensor", this.s("Temperature", "Temperatuur"), room.sensor, ["sensor", "climate"], v => room.sensor = v)}
+        <p class="muted wide">${this.s("Drag a side or a corner. Double-click a side to add a corner, and a corner to remove it.", "Sleep aan een zijde of hoek. Dubbelklik op een zijde voor een extra hoek, en op een hoek om die weg te halen.")}</p>${tools}`;
+    }
+    if (s.type === "opening") {
+      const o = thing as Opening, glass = o.kind === "window" || o.kind === "glassdoor";
+      return html`<h3>${name(openingKinds[o.kind])}</h3>${this.choose<OpeningKind>(this.s("Kind", "Soort"), o.kind, names<OpeningKind>(openingKinds), v => o.kind = v as OpeningKind)}${this.number(this.s("Width", "Breedte"), o.width, v => o.width = v, { min: 0.3, max: 12 })}${this.number(this.s("Height", "Hoogte"), o.height, v => o.height = Math.min(v, floor.height - o.sill), { min: 0.3, max: 8 })}${this.number(this.s("Above the floor", "Boven de vloer"), o.sill, v => o.sill = Math.min(v, floor.height - 0.3), { min: 0, max: 6 })}
+        ${o.kind === "gap" ? nothing : this.entity("contact", o.kind === "garage" ? this.s("Garage door", "Garagedeur") : this.s("Open/closed sensor", "Open/dicht-sensor"), o.entity, o.kind === "garage" ? ["cover"] : ["binary_sensor", "cover"], v => o.entity = v)}
+        ${o.kind === "door" ? html`${this.check(this.s("Hinges on the other side", "Scharnieren aan de andere kant"), !!o.flip, v => o.flip = v)}${o.entity ? nothing : this.check(this.s("Usually open", "Staat meestal open"), !!o.open, v => o.open = v)}` : nothing}
+        ${glass ? html`${this.choose<CoverKind>(this.s("Shutter or curtain", "Rolluik of gordijn"), o.cover?.kind || "", [["", this.s("None", "Geen")], ...names<CoverKind>(coverKinds)], v => { if (v) o.cover = { ...o.cover, kind: v }; else delete o.cover; })}${o.cover ? html`${this.entity("cover", name(coverKinds[o.cover.kind]), o.cover.entity, ["cover"], v => o.cover!.entity = v)}${this.check(this.s("Open and closed are swapped", "Open en dicht zijn omgedraaid"), !!o.cover.invert, v => o.cover!.invert = v)}${this.tryIt(this.s("Try out: open to closed", "Uitproberen: open naar dicht"), o.id, 0)}` : nothing}` : nothing}
+        ${o.kind === "garage" || o.kind === "door" ? this.tryIt(this.s("Try out: closed to open", "Uitproberen: dicht naar open"), `${o.id}/open`, o.open ? 1 : 0) : nothing}${tools}`;
+    }
+    if (s.type === "lamp") {
+      const lamp = thing as Lamp, ceiling = lamp.z < 0;
+      return html`<h3>${name(lampKinds[lamp.kind])}</h3>${this.entity("lamp", this.s("Lamp in Home Assistant", "Lamp in Home Assistant"), lamp.entity, ["light", "switch", "input_boolean"], v => lamp.entity = v)}
+        ${this.choose<LampKind>(this.s("Kind", "Soort"), lamp.kind, names<LampKind>(lampKinds), v => { const { z, beam, lumen, length } = lampKinds[v as LampKind]; Object.assign(lamp, { kind: v, z, beam, lumen, length }); })}
+        ${lamp.beam < 330 && lamp.kind !== "wall" ? this.number(this.s("Beam", "Stralingshoek"), lamp.beam, v => lamp.beam = v, { step: 5, min: 10, max: 180, unit: "°" }) : nothing}${this.number(this.s("Light output", "Lichtopbrengst"), lamp.lumen, v => lamp.lumen = v, { step: 50, min: 10, max: 20000, unit: "lm" })}
+        ${this.number(ceiling ? this.s("Below the ceiling", "Onder het plafond") : this.s("Height", "Hoogte"), Math.abs(lamp.z), v => lamp.z = ceiling ? -Math.max(v, 0.01) : v, { step: 0.05, min: 0.01, max: 8 })}
+        ${lamp.kind === "strip" ? this.number(this.s("Length", "Lengte"), lamp.length, v => lamp.length = v, { min: 0.2, max: 30 }) : nothing}${lamp.kind === "strip" || lamp.kind === "wall" ? this.number(this.s("Turned", "Gedraaid"), lamp.angle, v => lamp.angle = v, { step: 15, min: -360, max: 360, unit: "°" }) : nothing}${tools}`;
+    }
+    if (s.type === "item") {
+      const item = thing as Item, kind = itemKinds[item.kind];
+      return html`<h3>${kind ? name(kind) : item.kind}</h3>${item.kind === "device" ? html`${this.text(this.s("Name", "Naam"), item.name || "", v => item.name = v)}${this.text(this.s("Icon", "Icoon"), item.icon || "", v => { if (!v || /^[a-z0-9]+:[a-z0-9-]+$/.test(v)) item.icon = v; else this.notice = this.s("An icon looks like mdi:fan.", "Een icoon ziet eruit als mdi:fan."); })}` : nothing}
+        ${kind?.device ? this.entity("item", this.s("Device", "Apparaat"), item.entity, [], v => item.entity = v) : nothing}
+        ${item.kind === "device" ? nothing : html`${this.number(this.s("Width", "Breedte"), item.w, v => item.w = v, { step: 0.05, max: 40 })}${this.number(this.s("Depth", "Diepte"), item.d, v => item.d = v, { step: 0.05, min: 0.02, max: 40 })}`}${this.number(this.s("Height", "Hoogte"), item.h, v => item.h = v, { step: 0.05, min: 0.01, max: 12 })}${this.number(this.s("Above the floor", "Boven de vloer"), item.z ?? itemHeights[item.kind] ?? 0, v => item.z = v, { step: 0.05, min: 0, max: 10 })}
+        ${item.kind === "device" ? nothing : html`${this.number(this.s("Turned", "Gedraaid"), item.angle, v => item.angle = v, { step: 15, min: -360, max: 360, unit: "°" })}${this.color(this.s("Color", "Kleur"), item.color, v => item.color = v)}`}
+        <div class="row"><button @click=${() => this.edit(() => item.angle = (item.angle + 90) % 360)}><ha-icon icon="mdi:rotate-right"></ha-icon>90°</button></div>${tools}`;
+    }
+    const roof = thing as Roof;
+    return html`<h3>${this.s("Roof", "Dak")}</h3>${this.choose<Roof["kind"]>(this.s("Kind", "Soort"), roof.kind, [["gable", this.s("Gable roof", "Zadeldak")], ["hip", this.s("Hip roof", "Schilddak")], ["shed", this.s("Sloping roof", "Lessenaarsdak")], ["flat", this.s("Flat roof", "Plat dak")]], v => roof.kind = v as Roof["kind"])}
+      ${this.number(this.s("Along the ridge", "Langs de nok"), roof.w, v => roof.w = v, { min: 0.5 })}${this.number(this.s("Across", "Dwars"), roof.d, v => roof.d = v, { min: 0.5 })}${roof.kind === "flat" ? nothing : this.number(this.s("Slope", "Helling"), roof.pitch, v => roof.pitch = v, { step: 1, min: 5, max: 70, unit: "°" })}${this.color(this.s("Color", "Kleur"), roof.color, v => roof.color = v)}${this.check(this.s("Chimney", "Schoorsteen"), !!roof.chimney, v => roof.chimney = v)}
+      <div class="row"><button @click=${() => this.edit(() => roof.angle = (roof.angle + 90) % 360)}><ha-icon icon="mdi:rotate-right"></ha-icon>90°</button></div>${tools}`;
+  }
+  private floorFields() {
+    const floor = this.floor, house = this.house, under = floor.underlay;
+    return html`<h3>${this.s("Floor", "Verdieping")}</h3>${this.text(this.s("Name", "Naam"), floor.name, v => floor.name = v || floor.name)}${this.number(this.s("Height of the ceiling", "Hoogte van het plafond"), floor.height, v => floor.height = v, { step: 0.05, min: 1.5, max: 8 })}
+      <div class="field wide"><span>${this.s("Drawing to trace", "Tekening om over te trekken")}</span><div class="row"><label class="filebtn"><ha-icon icon="mdi:image-plus-outline"></ha-icon>${under ? this.s("Other picture", "Andere foto") : this.s("Choose a picture", "Foto kiezen")}<input type="file" accept="image/*" @change=${this.picture}></label>${under ? html`<button @click=${() => this.edit(() => delete floor.underlay)}><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : nothing}</div></div>
+      ${under ? html`${this.number(this.s("Width of the picture", "Breedte van de foto"), under.width, v => under.width = v, { min: 1, max: 300 })}<button class="wide" @click=${() => { this.tool = { type: "measure" }; this.drawing = []; }}><ha-icon icon="mdi:tape-measure"></ha-icon>${this.s("Set to scale with a known length", "Op schaal zetten met een bekende maat")}</button>` : nothing}
+      <h3>${this.s("Outside of the house", "Buitenkant van het huis")}</h3>${this.choose<House["outside"]["wall"]>(this.s("Walls", "Gevel"), house.outside.wall, [["brick", this.s("Brick", "Baksteen")], ["plaster", this.s("Plaster", "Stucwerk")], ["boards", this.s("Boards", "Hout")]], v => { house.outside.wall = v as House["outside"]["wall"]; })}${this.color(this.s("Color of the walls", "Kleur van de gevel"), house.outside.color, v => house.outside.color = v)}${this.color(this.s("Window frames", "Kozijnen"), house.outside.frame, v => house.outside.frame = v)}${this.color(this.s("Outer doors", "Buitendeuren"), house.outside.door, v => house.outside.door = v)}
+      ${this.number(this.s("Direction of the top of the plan", "Richting van de bovenkant van de plattegrond"), house.north, v => house.north = v, { step: 5, min: 0, max: 359, unit: "°" })}<p class="muted wide">${this.s("0 is north, 90 east, 180 south. This is how the sun gets into the right rooms.", "0 is noord, 90 oost, 180 zuid. Zo schijnt de zon in de goede kamers.")}</p>
+      ${house.floors.length > 1 ? html`<button class="danger wide" @click=${() => { if (confirm(this.s(`Delete ${floor.name} with everything on it?`, `${floor.name} verwijderen, met alles erop?`))) this.edit(() => { house.floors = house.floors.filter(f => f !== floor); this.openFloor(house.floors[0].id); this.scene?.setHouse(house); }); }}><ha-icon icon="mdi:delete-outline"></ha-icon>${this.s("Delete this floor", "Deze verdieping verwijderen")}</button>` : nothing}`;
+  }
+  private picture = async (event: Event) => {
+    const input = event.target as HTMLInputElement, file = input.files?.[0]; input.value = ""; if (!file) return;
+    try {
+      const image = await createImageBitmap(file); let size = Math.min(1400 / Math.max(image.width, image.height), 1), src = "";
+      for (let quality = 0.82; ; quality -= 0.12) { const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(image.width * size)); canvas.height = Math.max(1, Math.round(image.height * size)); const c = canvas.getContext("2d")!; c.fillStyle = "#fff"; c.fillRect(0, 0, canvas.width, canvas.height); c.drawImage(image, 0, 0, canvas.width, canvas.height); src = canvas.toDataURL("image/jpeg", quality); if (src.length < 900000 || quality < 0.4) break; size *= 0.85; }
+      this.edit(() => this.floor.underlay = { src, x: 0, y: 0, width: 10, ratio: image.width / image.height }); this.fit();
+    } catch { this.notice = this.s("This picture cannot be opened.", "Deze foto kan niet worden geopend."); }
+  };
+  private setScale(event: Event) {
+    event.preventDefault(); const [a, b] = this.drawing || [], real = Number((this.renderRoot.querySelector("#real") as HTMLInputElement).value), under = this.floor.underlay; if (!a || !b || !under || !(real > 0)) return;
+    const k = real / Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.01); this.edit(() => { under.x = round(a[0] - (a[0] - under.x) * k, 0.001); under.y = round(a[1] - (a[1] - under.y) * k, 0.001); under.width = Math.min(Math.max(under.width * k, 0.1), 500); }); this.tool = undefined; this.drawing = undefined;
+  }
+
+  private openFloor(id: string) { this.floorId = id; this.selected = undefined; this.drawing = undefined; this.scene?.setFloor(id); this.light(); this.fit(); }
+  private addFloor() {
+    this.edit(() => { const under = this.floor, floor = emptyFloor(this.s(`Floor ${this.house.floors.length}`, `Verdieping ${this.house.floors.length}`)); if (confirm(this.s(`Start with the outline of ${under.name}?`, `Beginnen met de omtrek van ${under.name}?`))) { const [a, b, c, d] = bounds({ rooms: under.rooms.filter(room => !room.outdoor) }); floor.rooms.push({ id: newId(), name: this.s("Room", "Kamer"), points: [[a, b], [c, b], [c, d], [a, d]], floor: "wood", wall: "#ece7de" }); } this.house.floors.push(floor); this.scene?.setHouse(this.house); this.openFloor(floor.id); });
+  }
+  private async store(force = false) {
+    this.busy = true; this.conflict = false;
+    try { const result = await this.save(this.house, force ? undefined : this.base); if (result.error === "changed") this.conflict = true; else if (result.error) this.notice = this.s("Saving did not work. Your work is still here; try again.", "Opslaan is niet gelukt. Je werk staat hier nog; probeer het opnieuw."); else { this.base = result.revision ?? this.base; this.dirty = false; kept = undefined; this.notice = this.s("Saved", "Opgeslagen"); } }
+    finally { this.busy = false; }
+  }
+  private discard() { if (!confirm(this.s("Go back to the saved house? Your changes are lost.", "Terug naar het opgeslagen huis? Je wijzigingen gaan verloren."))) return; kept = undefined; this.undo = []; this.redo = []; this.house = this.saved ? copy(this.saved) : emptyHouse(this.s("Ground floor", "Begane grond")); this.base = this.revision; this.floorId = this.house.floors[0].id; this.selected = undefined; this.conflict = false; this.scene?.setHouse(this.house); this.light(); this.fit(); this.dirty = false; }
+  private take(tool: Tool) { const same = JSON.stringify(tool) === JSON.stringify(this.tool); this.tool = same ? undefined : tool; this.drawing = undefined; this.notice = ""; this.selected = undefined; this.mark(); if (!same && ["room", "outdoor", "shape"].includes(tool.type) && this.mode === "solid") this.mode = "plan"; }
+
+  private palette() {
+    const name = (value: { en: string; nl: string }) => this.nl ? value.nl : value.en, on = (tool: Tool) => JSON.stringify(tool) === JSON.stringify(this.tool), button = (tool: Tool, icon: string, label: string) => html`<button class=${on(tool) ? "tool active" : "tool"} aria-pressed=${on(tool)} @click=${() => this.take(tool)}><ha-icon icon=${icon}></ha-icon><span>${label}</span></button>`;
+    const groups: [typeof this.group, string, string][] = [["rooms", "mdi:floor-plan", this.s("Rooms", "Kamers")], ["openings", "mdi:window-closed-variant", this.s("Doors & windows", "Deuren & ramen")], ["lamps", "mdi:lightbulb-outline", this.s("Lamps", "Lampen")], ["items", "mdi:sofa-outline", this.s("Furniture & devices", "Meubels & apparaten")], ["roof", "mdi:home-roof", this.s("Roof", "Dak")]];
+    return html`<div class="groups" role="tablist">${groups.map(([id, icon, label]) => html`<button role="tab" aria-selected=${this.group === id} class=${this.group === id ? "active" : ""} @click=${() => { this.group = id; this.tool = undefined; this.drawing = undefined; if (id !== "roof" && this.selected?.type === "roof") this.select(); }}><ha-icon icon=${icon}></ha-icon><span>${label}</span></button>`)}</div>
+      <div class="tools">${this.group === "rooms" ? html`${button({ type: "room" }, "mdi:vector-square", this.s("Rectangular room", "Rechte kamer"))}${button({ type: "shape" }, "mdi:vector-polygon", this.s("Room with more corners", "Kamer met meer hoeken"))}${button({ type: "outdoor" }, "mdi:pine-tree", this.s("Garden or terrace", "Tuin of terras"))}`
+        : this.group === "openings" ? Object.entries(openingKinds).map(([id, kind]) => button({ type: "opening", kind: id as OpeningKind }, kind.icon, name(kind)))
+        : this.group === "lamps" ? Object.entries(lampKinds).map(([id, kind]) => button({ type: "lamp", kind: id as LampKind }, kind.icon, name(kind)))
+        : this.group === "items" ? Object.entries(itemKinds).map(([id, kind]) => button({ type: "item", kind: id }, kind.icon, name(kind)))
+        : html`<button class="tool" ?disabled=${!this.floor.rooms.length} @click=${() => this.edit(() => { const roof = roofFor(this.floor); this.floor.roofs.push(roof); this.selected = { type: "roof", id: roof.id }; if (this.view === "cut") { this.view = "outside"; this.scene?.setView("outside"); } })}><ha-icon icon="mdi:home-roof"></ha-icon><span>${this.s("Roof on this floor", "Dak op deze verdieping")}</span></button>${this.floor.roofs.map((roof, i) => html`<button class=${this.selected?.id === roof.id ? "tool active" : "tool"} @click=${() => this.select({ type: "roof", id: roof.id })}><ha-icon icon="mdi:pencil"></ha-icon><span>${this.s("Roof", "Dak")} ${i + 1}</span></button>`)}`}</div>`;
+  }
+  private hint() {
+    const tool = this.tool; if (!tool) return this.notice;
+    if (tool.type === "room" || tool.type === "outdoor") return this.s("Drag from corner to corner on the floor plan.", "Sleep op de plattegrond van hoek naar hoek.");
+    if (tool.type === "shape") return this.s("Tap every corner; end at the first one.", "Tik elke hoek aan; eindig bij de eerste.");
+    if (tool.type === "measure") return this.drawing?.length === 2 ? this.s("How long is this in real life?", "Hoe lang is dit in het echt?") : this.s("Tap both ends of something you know the length of.", "Tik de twee uiteinden aan van iets waarvan je de maat weet.");
+    return this.notice || (tool.type === "opening" ? this.s("Tap a wall. Tap again for another one.", "Tik op een muur. Tik nog eens voor de volgende.") : this.s("Tap where it goes, on the plan or in 3D.", "Tik waar het moet komen, op de plattegrond of in 3D."));
+  }
+
+  render() {
+    const empty = isEmpty(this.house), hint = this.hint(), modes: [typeof this.mode, string, string][] = [["plan", "mdi:floor-plan", this.s("Plan", "Plattegrond")], ["both", "mdi:view-split-vertical", this.s("Both", "Beide")], ["solid", "mdi:cube-outline", "3D"]];
+    return html`<div class="top"><div class="seg floors" role="group" aria-label=${this.s("Floor", "Verdieping")}>${this.house.floors.map(floor => html`<button class=${floor.id === this.floor.id ? "active" : ""} @click=${() => this.openFloor(floor.id)}>${floor.name}</button>`)}<button class="round" title=${this.s("Add a floor", "Verdieping toevoegen")} aria-label=${this.s("Add a floor", "Verdieping toevoegen")} ?disabled=${this.house.floors.length > 7} @click=${() => this.addFloor()}><ha-icon icon="mdi:plus"></ha-icon></button></div>
+        <div class="seg" role="group" aria-label=${this.s("Show", "Tonen")}>${modes.map(([id, icon, label]) => html`<button class=${this.mode === id ? "active" : ""} aria-pressed=${this.mode === id} title=${label} @click=${() => this.mode = id}><ha-icon icon=${icon}></ha-icon><span>${label}</span></button>`)}</div>
+        <div class="end"><button class="round" title=${this.s("Undo", "Ongedaan maken")} aria-label=${this.s("Undo", "Ongedaan maken")} ?disabled=${!this.undo.length} @click=${() => this.back(this.undo, this.redo)}><ha-icon icon="mdi:undo"></ha-icon></button><button class="round" title=${this.s("Redo", "Opnieuw")} aria-label=${this.s("Redo", "Opnieuw")} ?disabled=${!this.redo.length} @click=${() => this.back(this.redo, this.undo)}><ha-icon icon="mdi:redo"></ha-icon></button>${this.dirty ? html`<button class="round" title=${this.s("Back to the saved house", "Terug naar het opgeslagen huis")} aria-label=${this.s("Back to the saved house", "Terug naar het opgeslagen huis")} @click=${() => this.discard()}><ha-icon icon="mdi:restore"></ha-icon></button>` : nothing}<button class="primary" ?disabled=${!this.dirty || this.busy || empty} @click=${() => this.store()}><ha-icon icon="mdi:content-save-outline"></ha-icon>${this.s("Save", "Opslaan")}</button></div></div>
+      ${this.conflict ? html`<div class="card notice" role="alert"><span>${this.s("The house was changed on another device in the meantime.", "Het huis is intussen op een ander apparaat aangepast.")}</span><button @click=${() => this.store(true)}>${this.s("Keep mine", "Die van mij bewaren")}</button><button @click=${() => this.discard()}>${this.s("Take over the other one", "De andere overnemen")}</button></div>` : nothing}
+      <div class="work" data-mode=${this.mode}>
+        <div class="left card">${this.palette()}</div>
+        <div class="views"><div class="pane planpane">${this.drawPlan()}<div class="corner"><button class="round" aria-label=${this.s("Zoom in", "Inzoomen")} @click=${() => this.zoom(0.8, [this.box.x + this.box.w / 2, this.box.y + this.box.w * this.planSize[1] / this.planSize[0] / 2])}><ha-icon icon="mdi:plus"></ha-icon></button><button class="round" aria-label=${this.s("Zoom out", "Uitzoomen")} @click=${() => this.zoom(1.25, [this.box.x + this.box.w / 2, this.box.y + this.box.w * this.planSize[1] / this.planSize[0] / 2])}><ha-icon icon="mdi:minus"></ha-icon></button><button class="round" aria-label=${this.s("Everything in view", "Alles in beeld")} @click=${() => this.fit()}><ha-icon icon="mdi:fit-to-screen-outline"></ha-icon></button></div>
+            ${empty && !this.tool ? html`<div class="empty card"><h3>${this.s("Build your house", "Bouw je huis")}</h3><p class="muted">${this.s("Draw the rooms one by one; the walls come by themselves. Do you have a drawing or photo of the floor plan? Put it underneath and trace it.", "Teken de kamers een voor een; de muren komen vanzelf. Heb je een tekening of foto van de plattegrond? Leg die eronder en trek hem over.")}</p><div class="row"><button class="primary" @click=${() => { this.group = "rooms"; this.take({ type: "room" }); }}>${this.s("Draw the first room", "Eerste kamer tekenen")}</button><button @click=${() => { this.edit(() => { this.house = exampleHouse(this.nl); this.floorId = this.house.floors[0].id; }); this.scene?.setHouse(this.house); this.light(); this.fit(); }}>${this.s("Try an example house", "Voorbeeldhuis proberen")}</button></div></div>` : nothing}</div>
+          <div class="pane solid"><canvas></canvas><p class="no3d">${this.s("This device cannot show 3D pictures.", "Dit apparaat kan geen 3D tonen.")}</p><div class="corner"><div class="seg">${([["cut", "mdi:floor-plan", this.s("Above", "Boven")], ["outside", "mdi:home-outline", this.s("Outside", "Buiten")], ["inside", "mdi:human-male-height", this.s("Inside", "Binnen")]] as [View, string, string][]).map(([id, icon, label]) => html`<button class=${`round ${this.view === id ? "active" : ""}`} title=${label} aria-label=${label} @click=${() => { this.view = id; this.scene?.setView(id); this.light(); this.mark(); }}><ha-icon icon=${icon}></ha-icon></button>`)}</div><div class="seg"><button class="round" title=${this.s("Day or evening", "Dag of avond")} aria-label=${this.s("Day or evening", "Dag of avond")} @click=${() => { this.night = !this.night; this.light(); }}><ha-icon icon=${this.night ? "mdi:weather-night" : "mdi:weather-sunny"}></ha-icon></button><button class=${`round ${this.lampsOn ? "active" : ""}`} title=${this.s("Lamps on or off", "Lampen aan of uit")} aria-label=${this.s("Lamps on or off", "Lampen aan of uit")} @click=${() => { this.lampsOn = !this.lampsOn; this.light(); }}><ha-icon icon="mdi:lightbulb-outline"></ha-icon></button></div></div></div>
+          ${hint ? html`<div class="hint" role="status"><span>${hint}</span>${this.tool?.type === "measure" && this.drawing?.length === 2 ? html`<form class="row" @submit=${(e: Event) => this.setScale(e)}><input id="real" type="number" step="0.01" min="0.1" aria-label=${this.s("Length in meters", "Lengte in meters")} placeholder="m"><button class="primary">${this.s("Set", "Instellen")}</button></form>` : nothing}${this.tool?.type === "shape" && (this.drawing?.length || 0) > 2 ? html`<button @click=${() => this.close()}>${this.s("Close shape", "Vorm sluiten")}</button>` : nothing}<button @click=${() => { this.tool = undefined; this.drawing = undefined; this.notice = ""; }}>${this.tool ? this.s("Done", "Klaar") : "OK"}</button></div>` : nothing}</div>
+        <div class="right card">${this.properties()}</div>
+      </div>`;
+  }
+  /** For tests. */
+  get stage() { return this.scene; }
+
+  static styles = [controlStyles, css`
+    :host { display:flex; flex-direction:column; gap:10px; height:100%; min-height:0; }
+    .top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .end { display:flex; gap:8px; margin-left:auto; } .floors { overflow-x:auto; max-width:100%; } .floors button { flex:none; }
+    .work { flex:1; min-height:0; display:grid; grid-template-columns:208px minmax(0,1fr) 268px; gap:10px; }
+    .left,.right { overflow-y:auto; padding:12px; min-height:0; }
+    .groups { display:grid; gap:4px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--line); } .groups button { justify-content:flex-start; text-align:left; line-height:1.2; min-height:40px; border-color:transparent; background:transparent; color:var(--muted); } .groups button.active { color:var(--orange); background:var(--orange-soft); }
+    .tools { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .tool { flex-direction:column; gap:4px; min-height:66px; padding:7px 4px; font-size:12px; line-height:1.2; text-align:center; } .tool ha-icon { --mdc-icon-size:23px; }
+    .views { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:10px; min-height:0; min-width:0; } .pane { position:relative; overflow:hidden; min-height:0; border:1px solid var(--line); border-radius:20px; background:color-mix(in srgb,var(--surface) 92%,transparent); } .solid { background:linear-gradient(180deg,#1b2434,#0d121d); }
+    .work[data-mode=plan] .views,.work[data-mode=solid] .views { grid-template-columns:1fr; } .work[data-mode=plan] .solid,.work[data-mode=solid] .planpane { display:none; }
+    .corner { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; } .no3d { position:absolute; inset:0; display:grid; place-items:center; color:#fff; } .no3d[hidden] { display:none; }
+    .hint { position:absolute; left:50%; top:10px; z-index:3; transform:translateX(-50%); display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; width:max-content; max-width:calc(100% - 20px); padding:7px 8px 7px 16px; border:1px solid var(--line); border-radius:18px; background:var(--surface); box-shadow:0 14px 34px -14px rgba(0,0,0,.6); font-weight:600; } .hint button { min-height:38px; } .hint input { width:90px; }
+    .empty { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(380px,calc(100% - 24px)); padding:20px; } .empty p { margin:8px 0 14px; }
+    svg.plan { display:block; width:100%; height:100%; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; } svg.placing { cursor:crosshair; }
+    .grid { stroke:var(--line); } .room { stroke:transparent; fill-opacity:.5; cursor:pointer; } .room.outdoor { fill-opacity:.35; stroke:var(--muted); stroke-dasharray:.15 .1; } .room.chosen { fill-opacity:.75; stroke:var(--orange); }
+    .wall { stroke:var(--text); pointer-events:none; } .touch { fill:transparent; stroke:none; } g { cursor:pointer; }
+    .item rect,.item circle { stroke:var(--text); stroke-opacity:.5; fill-opacity:.85; } .item line { stroke:var(--text); stroke-opacity:.45; }
+    .opening rect:not(.touch) { fill:var(--surface); stroke:var(--text); } .opening .window,.opening .glassdoor { fill:#9fd0ea !important; } .opening .garage { fill:#9aa0a6 !important; } .opening path { stroke:var(--text); } .cover { stroke:var(--violet); }
+    .lamp circle:not(.touch),.lamp rect { fill:#ffd25e; stroke:#7a5200; } .lamp line { stroke:#c98a00; } .lamp.loose circle:not(.touch),.lamp.loose rect { fill:var(--surface); }
+    .chosen>rect:not(.touch),.chosen>circle:not(.touch) { stroke:var(--orange) !important; stroke-opacity:1 !important; stroke-width:.05; } .roof rect { fill:var(--violet); fill-opacity:.12; stroke:var(--violet); } .roof line { stroke:var(--violet); }
+    text { text-anchor:middle; fill:var(--text); pointer-events:none; paint-order:stroke; stroke:var(--surface); stroke-width:.05; stroke-linejoin:round; } .name { font-weight:700; } .size { fill:var(--text); }
+    .handle { fill:var(--surface); stroke:var(--orange); cursor:move; } .draw { fill:var(--orange); fill-opacity:.15; stroke:var(--orange); }
+    .right { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-content:start; } h3 { grid-column:1/-1; font-size:16px; } h3:not(:first-child) { margin-top:10px; padding-top:14px; border-top:1px solid var(--line); }
+    .field { display:grid; gap:5px; align-content:end; min-width:0; font-size:13px; font-weight:600; } .wide,.row,.right>p { grid-column:1/-1; } .right .muted { font-size:12.5px; }
+    .unit { position:relative; } .unit input { padding-right:32px; } .unit i { position:absolute; right:11px; top:50%; transform:translateY(-50%); font-style:normal; font-weight:500; color:var(--muted); pointer-events:none; }
+    .tick { grid-column:1/-1; display:flex; align-items:center; gap:10px; min-height:36px; font-size:13px; font-weight:600; } .row { display:flex; flex-wrap:wrap; gap:8px; }
+    .pickbtn { justify-content:flex-start; text-align:left; font-size:13px; padding:7px 11px; } .pickbtn span { overflow-wrap:anywhere; } .found { display:grid; gap:4px; max-height:260px; overflow-y:auto; } .found button { justify-content:flex-start; text-align:left; min-height:42px; padding:6px 10px; } .found small { display:block; color:var(--muted); font-weight:500; overflow-wrap:anywhere; }
+    .filebtn { position:relative; display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 13px; border:1px solid var(--line); border-radius:14px; background:var(--surface); cursor:pointer; } .filebtn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    @media(max-width:1250px) { .work { grid-template-columns:172px minmax(0,1fr) 236px; } }
+    @media(max-width:1650px) { .views { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } .work[data-mode=plan] .views,.work[data-mode=solid] .views { grid-template-rows:1fr; } }
+    @media(max-width:900px) {
+      :host { height:auto; min-height:100%; } .work { display:flex; flex-direction:column; } .views { height:max(340px,54vh); order:0; } .views,.left,.right { flex:none; } .left { order:1; } .right { order:2; }
+      .groups { display:flex; overflow-x:auto; } .groups button { flex:none; } .tools { display:flex; overflow-x:auto; } .tool { flex:none; width:88px; } .top .seg button span { display:none; } .top .floors { order:3; } .top .seg button { padding:0 11px; } .top,.end { gap:6px; }
+    }
+  `];
+}
+declare global { interface HTMLElementTagNameMap { "family-house-builder": FamilyHouseBuilder } }

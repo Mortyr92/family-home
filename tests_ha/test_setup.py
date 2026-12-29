@@ -13,7 +13,8 @@ FOLDER = Path(__file__).parents[1] / "custom_components" / DOMAIN
 @pytest.fixture(autouse=True)
 async def home(hass, enable_custom_integrations):
     hass.config.components.update({"frontend", "panel_custom"})
-    assert await async_setup_component(hass, "http", {})
+    for component in ("http", "websocket_api"):
+        assert await async_setup_component(hass, component, {})
 
 
 async def add(hass):
@@ -28,7 +29,7 @@ async def add(hass):
 async def test_page_is_in_the_sidebar_and_can_be_fetched(hass, hass_client):
     entry = await add(hass)
     panel = hass.data["frontend_panels"]["family-house"]
-    assert panel.sidebar_title == "Family House" and not panel.require_admin
+    assert panel.sidebar_title == "Family Home" and not panel.require_admin
     page = panel.config["_panel_custom"]
     version = json.loads((FOLDER / "manifest.json").read_text())["version"]
     assert page["name"] == "family-house-panel" and page["module_url"].endswith(f"?v={version}")

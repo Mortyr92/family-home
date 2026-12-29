@@ -1,4 +1,4 @@
-"""Set up Family House: there is nothing to fill in."""
+"""Set up Family Home: there is nothing to fill in."""
 from __future__ import annotations
 
 from homeassistant import config_entries
