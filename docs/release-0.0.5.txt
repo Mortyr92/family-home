@@ -1,0 +1,9 @@
+Much more to build with, doors that open the right way, and air you can see.
+
+- Doors can be mirrored both ways: hinges left or right, and opening in or out. Furniture can be mirrored too.
+- New doors: with glass, double, sliding, French doors, and a sliding glass door that slides.
+- Shutters and shading have their own category: tap one and then a window. Roller shutter, screen, awning, curtains, net curtains, roller blind, pleated, venetian and vertical blinds. A window can have one outside and one inside, each with its own device.
+- More than 160 things to place, in 15 categories, with pictures and a search field: kitchen, bathroom, bedroom, office, heating, smart home, stairs, garden, garage and more. Six more kinds of lamps.
+- An air conditioner blows small red waves when it heats and blue ones when it cools; nothing when it has reached its temperature. Radiators show warm air, fans turn, and a fireplace burns.
+
+Restart Home Assistant after the update.

@@ -39,23 +39,27 @@ ROOM = shape({
     vol.Required("points"): vol.All([vol.All([PLACE], vol.Length(min=2, max=2))], vol.Length(min=3, max=60)),
     vol.Optional("outdoor"): bool, vol.Optional("sensor"): ENTITY,
 })
+COVER = shape({
+    vol.Required("kind"): vol.In(["shutter", "screen", "awning", "curtain", "sheer", "blind", "pleated", "venetian", "vertical"]),
+    vol.Optional("entity"): ENTITY, vol.Optional("invert"): bool,
+})
 OPENING = shape({
-    vol.Required("id"): ID, vol.Required("kind"): vol.In(["window", "door", "glassdoor", "gap", "garage"]),
+    vol.Required("id"): ID, vol.Required("kind"): vol.In(["window", "door", "frontdoor", "doubledoor", "slidingdoor", "glassdoor", "french", "gap", "garage"]),
     vol.Required("x"): PLACE, vol.Required("y"): PLACE, vol.Required("width"): SIZE, vol.Required("height"): SIZE, vol.Required("sill"): SIZE,
     vol.Optional("entity"): ENTITY, vol.Optional("open"): bool, vol.Optional("flip"): bool,
-    vol.Optional("cover"): shape({
-        vol.Required("kind"): vol.In(["shutter", "blind", "curtain", "awning"]), vol.Optional("entity"): ENTITY, vol.Optional("invert"): bool,
-    }),
+    vol.Optional("swing"): bool, vol.Optional("cover"): COVER, vol.Optional("cover2"): COVER,
 })
 LAMP = shape({
-    vol.Required("id"): ID, vol.Required("kind"): vol.In(["spot", "ceiling", "pendant", "wall", "floor", "table", "strip"]),
+    vol.Required("id"): ID, vol.Required("kind"): vol.In([
+        "spot", "ceiling", "pendant", "wall", "floor", "table", "strip", "chandelier", "track", "tube", "updown", "bollard", "string",
+    ]),
     vol.Required("x"): PLACE, vol.Required("y"): PLACE, vol.Required("z"): number(-10, 20), vol.Required("beam"): number(5, 360),
     vol.Required("angle"): ANGLE, vol.Required("length"): SIZE, vol.Required("lumen"): number(0, 50000), vol.Optional("entity"): ENTITY,
 })
 ITEM = shape({
     vol.Required("id"): ID, vol.Required("kind"): text(30), vol.Required("x"): PLACE, vol.Required("y"): PLACE,
     vol.Required("w"): SIZE, vol.Required("d"): SIZE, vol.Required("h"): SIZE, vol.Required("angle"): ANGLE, vol.Required("color"): COLOR,
-    vol.Optional("z"): number(0, 20), vol.Optional("entity"): ENTITY, vol.Optional("name"): text(80), vol.Optional("icon"): ICON,
+    vol.Optional("z"): number(0, 20), vol.Optional("flip"): bool, vol.Optional("entity"): ENTITY, vol.Optional("name"): text(80), vol.Optional("icon"): ICON,
 })
 ROOF = shape({
     vol.Required("id"): ID, vol.Required("kind"): vol.In(["gable", "hip", "shed", "flat"]), vol.Required("x"): PLACE, vol.Required("y"): PLACE,

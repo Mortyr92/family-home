@@ -1,10 +1,10 @@
 import { ShapeUtils, Vector2 } from "three";
-import type { Item } from "./house";
+import { itemKinds, type Item } from "./house";
+import { drawMore, shade } from "./furniture-more";
 import type { MeshBuilder, Paint } from "./mesh";
 import type { Block } from "./light";
 
 // How each piece of furniture is built up. A shape faces the bottom of the floor plan: the back of a sofa is at the top.
-const shade = (hex: string, by: number) => "#" + [1, 3, 5].map(i => Math.min(255, Math.max(0, Math.round(parseInt(hex.slice(i, i + 2), 16) * by))).toString(16).padStart(2, "0")).join("");
 
 export function drawItem(m: MeshBuilder, item: Item, room: number, index: number, z: number) {
   const { w, d, h, color } = item, p = (color_: string, mat?: string): Paint => ({ color: color_, mat, room, item: index });
@@ -71,7 +71,7 @@ export function drawItem(m: MeshBuilder, item: Item, room: number, index: number
       case "toilet": m.box(0, -d / 2 + 0.09, 0, w * 0.95, 0.18, h + 0.36, white, 0.03); m.lathe(0, 0.08, 0, [[w * 0.28, 0], [w * 0.32, 0.12], [w * 0.47, h - 0.05], [w * 0.48, h], [w * 0.36, h], [w * 0.2, h - 0.16], [0, h - 0.18]], main, 18, [1, 1.25]); break;
       case "sink": m.box(0, 0, 0.3, w, d, h - 0.42, p("#a98560", "grain"), 0.01); m.box(0, 0, h - 0.12, w + 0.02, d + 0.02, 0.12, main, 0.03); m.lathe(0, 0.03, h, [[w * 0.32, 0.003], [w * 0.2, 0.002], [0, 0.001]], p("#cfd3d4"), 18, [1, 0.62]); m.lathe(0, -d / 2 + 0.07, h, [[0.018, 0], [0.018, 0.16], [0, 0.17]], metal, 8); m.box(0, -d / 2 + 0.12, h + 0.14, 0.024, 0.12, 0.02, metal, 0.008, 0.5); break;
       case "bath": m.box(0, -d / 2 + 0.035, 0, w, 0.07, h, main, 0.03); m.box(0, d / 2 - 0.035, 0, w, 0.07, h, main, 0.03); for (const i of [-1, 1]) m.box(i * (w / 2 - 0.05), 0, 0, 0.1, d, h, main, 0.03); m.box(0, 0, 0, w - 0.1, d - 0.08, 0.16, p("#e6eaea"), 0.03); break;
-      case "shower": m.box(0, 0, 0, w, d, 0.05, white, 0.02); m.lathe(0, 0, 0.05, [[0.05, 0.002], [0, 0.003]], metal); m.box(-w / 2 + 0.03, -d / 2 + 0.06, 0.9, 0.03, 0.03, h - 0.9, metal, 0.01, 0.4); m.lathe(-w / 2 + 0.2, -d / 2 + 0.2, h - 0.06, [[0, 0], [0.12, 0], [0.12, 0.015], [0, 0.03]], metal); break;
+      case "shower": m.box(0, 0, 0, w, d, 0.05, white, 0.02); { const glass = { ...main, color: "#cfe2ea", mat: "glass" }; m.box(0, d / 2 - 0.01, 0.05, w, 0.012, h - 0.05, glass, 0.003, 0.6); m.box(w / 2 - 0.01, 0, 0.05, 0.012, d, h - 0.05, glass, 0.003, 0.6); m.box(0, d / 2 - 0.01, h - 0.01, w, 0.03, 0.03, metal, 0.005, 0.5); m.box(w / 2 - 0.01, 0, h - 0.01, 0.03, d, 0.03, metal, 0.005, 0.5); m.box(w / 2 - 0.01, d / 2 - 0.01, 0.05, 0.03, 0.03, h - 0.05, metal, 0.005, 0.5); } m.lathe(0, 0, 0.05, [[0.05, 0.002], [0, 0.003]], metal); m.box(-w / 2 + 0.03, -d / 2 + 0.06, 0.9, 0.03, 0.03, h - 0.9, metal, 0.01, 0.4); m.lathe(-w / 2 + 0.2, -d / 2 + 0.2, h - 0.06, [[0, 0], [0.12, 0], [0.12, 0.015], [0, 0.03]], metal); break;
       case "washer": m.box(0, 0, 0, w, d, h, main, 0.02); m.at_front(0, d / 2, h * 0.45, 0.19, p("#c3c7ca")); m.at_front(0, d / 2 + 0.012, h * 0.45, 0.14, p("#25282c")); m.box(0, d / 2, h - 0.13, w - 0.06, 0.012, 0.08, p("#d5d7d8"), 0.004, 0.5); break;
       case "stairs": { const n = Math.max(4, Math.round(h / 0.19)); for (let i = 0; i < n; i++) { const y = d / 2 - (i + 0.5) / n * d; m.box(0, y, i / n * h, w, d / n + 0.02, h / n, wood, 0.012); } m.box(-w / 2 + 0.02, 0, 0, 0.04, d, 0.02, dark, 0.005, 0.5); break; }
       case "rug": m.box(0, 0, 0, w, d, 0.014, p(color, "carpet"), 0.006, 0.12); break;
@@ -84,21 +84,28 @@ export function drawItem(m: MeshBuilder, item: Item, room: number, index: number
         for (const i of [-1, 1]) { m.box(i * w * 0.34, d / 2 - 0.01, 0.52, 0.3, 0.04, 0.1, p("#f4f2e8"), 0.02, 0.5); m.box(i * w * 0.36, -d / 2 + 0.01, 0.55, 0.24, 0.04, 0.1, p("#a02a24"), 0.02, 0.5); } break;
       }
       case "device": break;
-      default: m.box(0, 0, 0, w, d, h, main, 0.02);
+      default: if (!drawMore(m, item, room, index)) m.box(0, 0, 0, w, d, h, main, 0.02);
     }
-  });
+  }, item.flip);
 }
 
 /** What stops light: only the solid parts, so light still gets under a table. */
 export function blocksOf(item: Item, index: number, z: number): Block[] {
   const a = item.angle * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), { w, d, h } = item;
-  const make = (y: number, depth: number, low: number, high: number): Block => ({ x: item.x - y * sin, y: item.y + y * cos, cos, sin, w: w / 2, d: depth / 2, low: z + low, high: z + high, item: index });
+  const at = (x: number, y: number, wide: number, depth: number, low: number, high: number): Block => { x *= item.flip ? -1 : 1; return { x: item.x + x * cos - y * sin, y: item.y + x * sin + y * cos, cos, sin, w: wide / 2, d: depth / 2, low: z + low, high: z + high, item: index }; };
+  const make = (y: number, depth: number, low: number, high: number): Block => at(0, y, w, depth, low, high);
   switch (item.kind) {
-    case "rug": case "plant": case "device": case "shower": case "picture": case "tree": return [];
-    case "table": case "oval": case "desk": case "coffee": return [make(0, d, h - 0.045, h)];
+    case "table": case "oval": case "roundtable": case "desk": case "coffee": case "roundcoffee": case "sidetable": case "bench": return [make(0, d, h - 0.045, h)];
     case "chair": case "highchair": return [make(0, d, 0.42, 0.49), make(-d / 2 + 0.03, 0.06, 0.5, h)];
+    case "officechair": return [at(0, 0, 0.5, 0.48, 0.43, 0.51), at(0, -0.23, 0.46, 0.07, 0.55, h)];
     case "sofa": case "armchair": return [make(0, d, 0.1, h * 0.5), make(-d / 2 + 0.15, 0.3, 0.1, h)];
+    case "cornersofa": case "loungeset": { const s = Math.min(0.95, d * 0.55); return [make(-d / 2 + s / 2, s, 0.05, h * 0.55), at(-w / 2 + s / 2, s / 2, s, d - s, 0.05, h * 0.55), make(-d / 2 + 0.12, 0.24, 0.05, h), at(-w / 2 + 0.12, 0, 0.24, d, 0.05, h)]; }
+    case "cornerdesk": return [make(-d / 2 + 0.35, 0.7, h - 0.035, h), at(-w / 2 + 0.35, 0.35, 0.7, d - 0.7, h - 0.035, h)];
+    case "cornercabinet": return [make(-d / 2 + 0.3, 0.6, 0, h), at(-w / 2 + 0.3, 0.3, 0.6, d - 0.6, 0, h)];
     case "stairs": return [make(0, d, 0, 0.3), make(-d / 4, d / 2, 0.3, h * 0.6), make(-d / 2 + d / 8, d / 4, h * 0.6, h)];
-    default: return [make(0, d, 0, h)];
+    case "cornerstairs": return [at(-w / 2 + 0.45, 0, 0.9, d, 0, h * 0.3), make(-d / 2 + 0.45, 0.9, h * 0.3, h * 0.7)];
+    case "bunkbed": return [make(0, d, 0.25, 0.5), make(0, d, h - 0.45, h - 0.2)];
+    case "piano": return [make(-d * 0.18, d * 0.62, 0, h)];
+    default: return itemKinds[item.kind]?.open ? [] : [make(0, d, 0, h)];
   }
 }

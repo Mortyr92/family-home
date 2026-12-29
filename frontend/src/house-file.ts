@@ -1,6 +1,6 @@
 // A house as a file: to keep a copy, to move it to another Home Assistant, or to have it made elsewhere.
 // What is accepted here is the same as what custom_components/family_home/schema.py accepts.
-import { itemKinds, type House } from "./house";
+import { coverKinds, itemKinds, lampKinds, openingKinds, type House } from "./house";
 
 export const houseFile = (house: House) => JSON.stringify(house, null, 1);
 
@@ -33,10 +33,10 @@ const place = number(-500, 500), size = number(0, 100), angle = number(-3600, 36
 const point: Check = list(place, 2, 2);
 
 const room = shape({ id, name: text(80), floor: oneOf("wood", "tile", "carpet", "concrete", "grass", "paving", "slate", "planks"), wall: color, points: list(point, 60, 3), outdoor: optional(bool), sensor: optional(entity) });
-const opening = shape({ id, kind: oneOf("window", "door", "glassdoor", "gap", "garage"), x: place, y: place, width: size, height: size, sill: size, entity: optional(entity), open: optional(bool), flip: optional(bool),
-  cover: optional(shape({ kind: oneOf("shutter", "blind", "curtain", "awning"), entity: optional(entity), invert: optional(bool) })) });
-const lamp = shape({ id, kind: oneOf("spot", "ceiling", "pendant", "wall", "floor", "table", "strip"), x: place, y: place, z: number(-10, 20), beam: number(5, 360), angle, length: size, lumen: number(0, 50000), entity: optional(entity) });
-const item = shape({ id, kind: oneOf(...Object.keys(itemKinds)), x: place, y: place, w: size, d: size, h: size, angle, color, z: optional(number(0, 20)), entity: optional(entity), name: optional(text(80)), icon: optional(icon) });
+const cover = shape({ kind: oneOf(...Object.keys(coverKinds)), entity: optional(entity), invert: optional(bool) });
+const opening = shape({ id, kind: oneOf(...Object.keys(openingKinds)), x: place, y: place, width: size, height: size, sill: size, entity: optional(entity), open: optional(bool), flip: optional(bool), swing: optional(bool), cover: optional(cover), cover2: optional(cover) });
+const lamp = shape({ id, kind: oneOf(...Object.keys(lampKinds)), x: place, y: place, z: number(-10, 20), beam: number(5, 360), angle, length: size, lumen: number(0, 50000), entity: optional(entity) });
+const item = shape({ id, kind: oneOf(...Object.keys(itemKinds)), x: place, y: place, w: size, d: size, h: size, angle, color, z: optional(number(0, 20)), flip: optional(bool), entity: optional(entity), name: optional(text(80)), icon: optional(icon) });
 const roof = shape({ id, kind: oneOf("gable", "hip", "shed", "flat"), x: place, y: place, w: size, d: size, angle, pitch: number(0, 75), color, chimney: optional(bool) });
 // Only a picture that is in the file itself; never an address that would be loaded from somewhere else.
 const underlay = shape({ src: match(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/, "a JPEG picture inside the file", 1_500_000), x: place, y: place, width: number(0.1, 500), ratio: number(0.01, 100) });

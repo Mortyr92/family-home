@@ -1,5 +1,5 @@
 import { a as e, c as t, i as n, n as r, o as i, t as a, u as o } from "./family-home-decorate-CNNUJrGC.js";
-import { p as s, w as c } from "./family-home-house-rFlFIaVS.js";
+import { O as s, v as c } from "./family-home-house-C8Z1FZRE.js";
 // src/look.ts
 var l = [
 	{
@@ -346,7 +346,7 @@ var j = class extends e {
 						type: "family_home/get",
 						edit: !0
 					});
-					return this.edited = c(e.house), this.revision = e.revision, { error: "changed" };
+					return this.edited = s(e.house), this.revision = e.revision, { error: "changed" };
 				}
 				return console.warn("Family Home:", e), { error: "failed" };
 			}
@@ -369,7 +369,7 @@ var j = class extends e {
 	}
 	async load() {
 		try {
-			let e = await this._hass.callWS({ type: "family_home/get" }), t = c(e.house);
+			let e = await this._hass.callWS({ type: "family_home/get" }), t = s(e.house);
 			JSON.stringify(t) !== JSON.stringify(this.house) && (this.house = t), this.menu = e.menu || [], this.revision = e.revision, this.problem = "";
 		} catch {
 			this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op.");
@@ -386,7 +386,7 @@ var j = class extends e {
 	}
 	need(e) {
 		let t = e === "view" ? "family-home-view" : "family-home-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-F2juEKsl.js") : import("./family-home-house-builder-CZHHVtRK.js")).then(() => this.requestUpdate(), () => {
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-D5SC9uX-.js") : import("./family-home-house-builder-D_MSvvM_.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}
@@ -407,7 +407,7 @@ var j = class extends e {
 					type: "family_home/get",
 					edit: !0
 				});
-				this.edited = c(e.house), this.revision = e.revision, this.ready = !0;
+				this.edited = s(e.house), this.revision = e.revision, this.ready = !0;
 			} catch {
 				this.problem = this.s("The house could not be loaded.", "Het huis kon niet worden geladen.");
 			}
@@ -506,7 +506,7 @@ var j = class extends e {
 		return t`<div class="middle"><span class="spinner" role="status" aria-label=${this.s("Loading", "Laden")}></span></div>`;
 	}
 	housePage() {
-		return this.loaded ? s(this.house) ? t`<div class="middle"><section class="surface start"><span class="title-icon" style="--c:var(--orange)"><ha-icon icon="mdi:home-edit-outline"></ha-icon></span><h2>${this.s("There is no house yet", "Er is nog geen huis")}</h2><p class="muted">${this.isAdmin ? this.s("Build it in the 3D configurator: draw the rooms, put in the lamps and link them to your devices.", "Bouw het in de 3D-configurator: teken de kamers, zet de lampen erin en koppel ze aan je apparaten.") : this.s("An administrator of Home Assistant can build it, under Settings.", "Een beheerder van Home Assistant kan het bouwen, onder Instellingen.")}</p>${this.isAdmin ? t`<button type="button" class="primary" @click=${() => {
+		return this.loaded ? c(this.house) ? t`<div class="middle"><section class="surface start"><span class="title-icon" style="--c:var(--orange)"><ha-icon icon="mdi:home-edit-outline"></ha-icon></span><h2>${this.s("There is no house yet", "Er is nog geen huis")}</h2><p class="muted">${this.isAdmin ? this.s("Build it in the 3D configurator: draw the rooms, put in the lamps and link them to your devices.", "Bouw het in de 3D-configurator: teken de kamers, zet de lampen erin en koppel ze aan je apparaten.") : this.s("An administrator of Home Assistant can build it, under Settings.", "Een beheerder van Home Assistant kan het bouwen, onder Instellingen.")}</p>${this.isAdmin ? t`<button type="button" class="primary" @click=${() => {
 			this.admin = !0, this.go("build");
 		}}>${this.s("Build the house", "Huis bouwen")}</button>` : i}</section></div>` : this.need("view") ? t`<family-home-view .hass=${this._hass} .house=${this.house} .language=${this.language}></family-home-view>` : this.waiting() : this.waiting();
 	}

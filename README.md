@@ -11,7 +11,11 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
 
 - **Live.** A lamp that is on lights its room from where it hangs, with the walls, doors and furniture in between. A ceiling
   spot shines 120 degrees down unless you choose another angle. A shutter that is half closed is half closed in the picture,
-  and lets in half the sun. Doors with a sensor open and close.
+  and lets in half the sun. Doors with a sensor open and close. An air conditioner blows small red waves when it heats and
+  blue ones when it cools.
+- **A large catalogue.** More than 160 pieces of furniture, devices and garden things in 15 categories, with a picture and a
+  search field; nine kinds of shutters, blinds and curtains (one outside and one inside per window), and nine kinds of
+  doors and windows. Doors can be mirrored both ways: hinges left or right, and opening in or out.
 - **Works with a tap.** Tap a lamp to switch it; tap a window for its shutter or curtains. Shutters, locks and garage doors
   never move from a single tap.
 - **Three views:** from above, from the outside with the roof on, and inside, where you walk around at eye height.

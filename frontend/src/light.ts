@@ -1,6 +1,6 @@
 // The light in the house. For every point of the floors, walls and furniture it is worked out which lamps reach it, with
 // the walls, doors, shutters and furniture in between. A lamp is worked out once; switching or dimming it only adds up.
-import type { Lamp } from "./house";
+import { isLine, type Lamp } from "./house";
 import type { Rgb } from "./devices";
 
 export type Hole = { from: number; to: number; low: number; high: number; /** How much light comes through at a place in the hole. */ pass: (s: number, z: number) => number };
@@ -20,12 +20,13 @@ export function sources(lamp: Lamp, ceiling: number): Source[] {
   let shine: Source["shine"];
   if (lamp.beam >= 330) shine = () => 1 / (4 * Math.PI);
   else if (lamp.kind === "wall") { const dx = Math.cos(turn), dy = Math.sin(turn); shine = (x, y, zz) => Math.max(x * dx + y * dy, 0) / Math.PI * (1 + Math.abs(zz) * 0.6); }
+  else if (lamp.kind === "updown") { const power = 1 / (4 * Math.PI * (1 - edge)); shine = (_x, _y, zz) => power * smooth(edge, Math.max(soft, edge + 1e-4), Math.abs(zz)); }
   else if (lamp.beam >= 175) shine = (_x, _y, zz) => Math.max(-zz, 0) / Math.PI;
   else { const power = 1 / (2 * Math.PI * (1 - edge)); shine = (_x, _y, zz) => power * smooth(edge, Math.max(soft, edge + 1e-4), -zz); }
   if (lamp.kind === "pendant") { const down = shine; shine = (x, y, zz) => down(x, y, zz) * 0.85 + 0.15 / (4 * Math.PI); }
   // A lamp is a bit larger than a point, which makes the edge of a shadow soft.
-  if (lamp.kind !== "strip") return [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + 0.6, r = 0.075; return { x: lamp.x + Math.cos(a) * r, y: lamp.y + Math.sin(a) * r, z: z - (i % 2) * 0.03, lumen: lamp.lumen / 4, shine }; });
-  const n = Math.max(2, Math.round(lamp.length / 0.4));
+  if (!isLine(lamp.kind)) return [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + 0.6, r = 0.075; return { x: lamp.x + Math.cos(a) * r, y: lamp.y + Math.sin(a) * r, z: z - (i % 2) * 0.03, lumen: lamp.lumen / 4, shine }; });
+  const n = Math.max(2, Math.round(lamp.length / (lamp.kind === "track" ? 0.5 : 0.4)));
   return Array.from({ length: n }, (_, i) => { const s = ((i + 0.5) / n - 0.5) * lamp.length; return { x: lamp.x + Math.cos(turn) * s, y: lamp.y + Math.sin(turn) * s, z, lumen: lamp.lumen / n, shine }; });
 }
 
@@ -130,10 +131,14 @@ export function sky(elevation: number, open = 1): Rgb {
 }
 export const sunColor = (elevation: number): Rgb => { const s = smooth(0, 24, elevation) * 0.95, warm = 1 - smooth(0, 30, elevation); return [s, s * (0.93 - 0.25 * warm), s * (0.8 - 0.45 * warm)]; };
 
+/** How much light goes through a closed cover, and whether it closes from the side instead of from above. */
+const cloth: Record<string, [number, boolean?]> = { shutter: [0], screen: [0.25], blind: [0.12], pleated: [0.2], venetian: [0.14], curtain: [0.1, true], sheer: [0.6, true], vertical: [0.15, true] };
 /** How much light a cover on a window lets through at a place: `u` from 0 to 1 along the window, `v` from 0 (below) to 1. */
 export function coverPass(kind: string | undefined, closed: number, u: number, v: number) {
   if (!kind || closed <= 0.005) return 1;
   if (kind === "awning") return 1 - 0.75 * closed;
-  if (kind === "curtain") return Math.abs(u - 0.5) * 2 > 1 - closed ? 0.1 : 1;
-  return v > 1 - closed ? (kind === "blind" ? 0.12 : 0) : 1;
+  const [pass, side] = cloth[kind] || [0];
+  return (side ? Math.abs(u - 0.5) * 2 > 1 - closed : v > 1 - closed) ? pass : 1;
 }
+/** The part of the daylight that is left with this cover. */
+export const coverLight = (kind: string, closed: number) => 1 - closed * (kind === "awning" ? 0.35 : 1 - (cloth[kind]?.[0] ?? 0));

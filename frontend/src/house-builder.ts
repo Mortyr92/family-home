@@ -1,14 +1,16 @@
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
-import { area, bounds, center, coverKinds, emptyFloor, emptyHouse, exampleHouse, floorKinds, inside, isEmpty, itemHeights, itemKinds, lampKinds, moveCorner, moveEdge, nearestRun, newId, openingKinds, partsOf, placeOpenings, roofFor, round, snap, wallRuns, type CoverKind, type Floor, type House, type Item, type Lamp, type LampKind, type Opening, type OpeningKind, type Roof, type Room, type RoomFloor, type Vec } from "./house";
-import { kelvin, nameOf, type States } from "./devices";
+import { area, baseOf, bounds, center, coverKinds, coverSlot, covers, emptyFloor, emptyHouse, exampleHouse, floorKinds, hasGlass, inside, isDoor, isEmpty, isLine, itemKinds, lampKinds, moveCorner, moveEdge, nearestRun, newId, openingKinds, partsOf, placeOpenings, roofFor, round, setCover, snap, wallRuns, type CoverKind, type Floor, type House, type Item, type Lamp, type LampKind, type Opening, type OpeningKind, type Roof, type Room, type RoomFloor, type Vec } from "./house";
+import { categories, findEntries, type Entry, type PlaceTool } from "./catalog";
+import { closeStudio, thumb } from "./thumbs";
+import { kelvin, nameOf, type Air, type States } from "./devices";
 import { HouseScene, type Hit, type View } from "./scene";
 import { controlStyles } from "./controls";
 import { houseFile, parseHouseFile } from "./house-file";
 
 type Kind = "room" | "opening" | "lamp" | "item" | "roof";
 type Selection = { type: Kind; id: string };
-type Tool = { type: "room" | "outdoor" | "shape" | "measure" } | { type: "opening"; kind: OpeningKind } | { type: "lamp"; kind: LampKind } | { type: "item"; kind: string };
+type Tool = { type: "room" | "outdoor" | "shape" | "measure" } | PlaceTool;
 type Drag = { type: "pan" | "draw" | "move" | "corner" | "edge"; id: number; from: Vec; last: Vec; screen: Vec; moved: boolean; index?: number; before?: House };
 export type SaveResult = { revision?: number; error?: "changed" | "failed" };
 
@@ -27,7 +29,8 @@ export class FamilyHomeBuilder extends LitElement {
   @state() private floorId = "";
   @state() private tool?: Tool;
   @state() private selected?: Selection;
-  @state() private group: "rooms" | "openings" | "lamps" | "items" | "roof" = "rooms";
+  @state() private group = "rooms";
+  @state() private search = "";
   @state() private mode: "both" | "plan" | "solid" = window.innerWidth < 900 ? "plan" : "both";
   @state() private view: View = "cut";
   @state() private night = true;
@@ -64,7 +67,7 @@ export class FamilyHomeBuilder extends LitElement {
     else { this.house = this.saved ? copy(this.saved) : emptyHouse(this.s("Ground floor", "Begane grond")); this.base = this.revision; }
     this.floorId = this.house.floors[0].id; window.addEventListener("keydown", this.key); this.fit(); if (this.hasUpdated) this.start();
   }
-  disconnectedCallback() { window.removeEventListener("keydown", this.key); this.watch.disconnect(); this.scene?.dispose(); this.scene = undefined; clearTimeout(this.settle); cancelAnimationFrame(this.queued); super.disconnectedCallback(); }
+  disconnectedCallback() { window.removeEventListener("keydown", this.key); this.watch.disconnect(); this.scene?.dispose(); this.scene = undefined; closeStudio(); clearTimeout(this.settle); cancelAnimationFrame(this.queued); super.disconnectedCallback(); }
   firstUpdated() { this.start(); }
   private start() {
     if (this.plan) this.watch.observe(this.plan.parentElement!); if (this.solid) this.watch.observe(this.solid);
@@ -85,10 +88,12 @@ export class FamilyHomeBuilder extends LitElement {
   }
   private light() {
     this.scene?.setStates({
-      light: () => ({ level: this.lampsOn ? 0.9 : 0, color: kelvin(2800) }), cover: opening => this.tryout.get(opening.id) ?? 0, open: opening => opening.kind === "gap" ? 1 : this.tryout.get(`${opening.id}/open`) ?? (opening.open ? 1 : 0),
-      on: () => this.lampsOn, sun: () => this.night ? { elevation: -9, azimuth: 280 } : { elevation: 38, azimuth: 200 },
+      light: () => ({ level: this.lampsOn ? 0.9 : 0, color: kelvin(2800) }), cover: (opening, index) => this.tryout.get(`${opening.id}/${index}`) ?? 0, open: opening => opening.kind === "gap" ? 1 : this.tryout.get(`${opening.id}/open`) ?? (opening.open ? 1 : 0),
+      on: () => this.lampsOn, air: item => this.airOf(item), sun: () => this.night ? { elevation: -9, azimuth: 280 } : { elevation: 38, azimuth: 200 },
     });
   }
+  /** What an air conditioner does while building: only to see it, nothing is switched. */
+  private airOf(item: Item): Air | undefined { const at = this.tryout.get(`${item.id}/air`) ?? (item.kind.includes("airco") ? 2 : item.kind === "fan" ? 3 : 1); return ([undefined, "heat", "cool", "fan"] as const)[at]; }
   /** After a change. While dragging the picture is drawn roughly, and nicely when the finger is lifted. */
   private changed(quick = false) {
     this.dirty = true; kept = { house: this.house, revision: this.base, undo: this.undo, redo: this.redo }; this.requestUpdate();
@@ -119,7 +124,7 @@ export class FamilyHomeBuilder extends LitElement {
   private thing(type: Kind, id: string) { return this.list(type).find(thing => thing.id === id); }
   private moveTo(type: Kind, thing: { x: number; y: number }, [x, y]: Vec) {
     if (type === "opening") { const found = nearestRun(wallRuns(this.floor), [x, y], (thing as Opening).width, 1.2); if (found) { const at = round(found.at, 0.05); thing.x = round(found.run.a[0] + found.run.dir[0] * at, 0.001); thing.y = round(found.run.a[1] + found.run.dir[1] * at, 0.001); } return; }
-    thing.x = round(x, 0.05); thing.y = round(y, 0.05);
+    const step = type === "item" && Math.min((thing as Item).w, (thing as Item).d) < 0.3 ? 0.01 : 0.05; thing.x = round(x, step); thing.y = round(y, step);
   }
   private shift(dx: number, dy: number) {
     const s = this.selected; if (!s) return;
@@ -136,26 +141,43 @@ export class FamilyHomeBuilder extends LitElement {
     if (tool.type === "opening") {
       const { width, height, sill } = openingKinds[tool.kind], found = nearestRun(wallRuns(this.floor), point, width, 0.8);
       if (!found) { this.notice = this.s("Tap on a wall to place it there.", "Tik op een muur om het daar te plaatsen."); return; }
-      const opening: Opening = { id: newId(), kind: tool.kind, x: point[0], y: point[1], width, height: Math.min(height, this.floor.height - sill), sill, ...(tool.kind === "door" && !found.run.exterior ? { open: true } : {}) };
+      const opening: Opening = { id: newId(), kind: tool.kind, x: point[0], y: point[1], width, height: Math.min(height, this.floor.height - sill), sill, ...(isDoor(tool.kind) && !found.run.exterior ? { open: true } : {}) };
       this.edit(() => { this.moveTo("opening", opening, point); this.floor.openings.push(opening); this.selected = { type: "opening", id: opening.id }; });
+    } else if (tool.type === "cover") {
+      const near = placeOpenings(this.floor).filter(p => hasGlass(p.opening.kind)).map(p => { const s = (point[0] - p.x) * p.run.dir[0] + (point[1] - p.y) * p.run.dir[1], t = (point[0] - p.x) * p.run.out[0] + (point[1] - p.y) * p.run.out[1]; return { opening: p.opening, gap: Math.hypot(Math.max(Math.abs(s) - (p.to - p.from) / 2, 0), t) }; }).sort((a, b) => a.gap - b.gap)[0];
+      if (near && near.gap < 0.9) this.cover(near.opening, tool.kind); else this.notice = this.s("Tap a window or a glass door.", "Tik op een raam of een glazen deur.");
     } else if (tool.type === "lamp") {
       const { z, beam, lumen, length } = lampKinds[tool.kind], lamp: Lamp = { id: newId(), kind: tool.kind, x: point[0], y: point[1], z, beam, lumen, length, angle: 0 };
-      if (tool.kind === "wall") { const wall = nearestRun(wallRuns(this.floor), point, 0, 1.5); if (wall) { const side = Math.sign((point[0] - wall.x) * -wall.run.dir[1] + (point[1] - wall.y) * wall.run.dir[0]) || 1, n: Vec = [-wall.run.dir[1] * side, wall.run.dir[0] * side], off = wall.run.exterior && n[0] * wall.run.out[0] + n[1] * wall.run.out[1] > 0 ? 0.3 : 0.12; point = [wall.x + n[0] * off, wall.y + n[1] * off]; lamp.angle = Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI); } }
-      this.edit(() => { lamp.x = round(point[0], tool.kind === "wall" ? 0.01 : 0.05); lamp.y = round(point[1], tool.kind === "wall" ? 0.01 : 0.05); this.floor.lamps.push(lamp); this.selected = { type: "lamp", id: lamp.id }; });
+      if (tool.kind === "wall" || tool.kind === "updown") { const wall = nearestRun(wallRuns(this.floor), point, 0, 1.5); if (wall) { const side = Math.sign((point[0] - wall.x) * -wall.run.dir[1] + (point[1] - wall.y) * wall.run.dir[0]) || 1, n: Vec = [-wall.run.dir[1] * side, wall.run.dir[0] * side], off = wall.run.exterior && n[0] * wall.run.out[0] + n[1] * wall.run.out[1] > 0 ? 0.3 : 0.12; point = [wall.x + n[0] * off, wall.y + n[1] * off]; lamp.angle = Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI); } }
+      this.edit(() => { lamp.x = round(point[0], ["wall", "updown"].includes(tool.kind) ? 0.01 : 0.05); lamp.y = round(point[1], ["wall", "updown"].includes(tool.kind) ? 0.01 : 0.05); this.floor.lamps.push(lamp); this.selected = { type: "lamp", id: lamp.id }; });
     } else if (tool.type === "item") {
       const { w, d, h, color } = itemKinds[tool.kind], item: Item = { id: newId(), kind: tool.kind, x: point[0], y: point[1], w, d, h, color, angle: 0 };
-      this.edit(() => { this.moveTo("item", item, this.toWall(item, point)); this.floor.items.push(item); this.selected = { type: "item", id: item.id }; });
+      if (tool.kind === "solar") this.onRoof(item, point);
+      this.edit(() => { this.moveTo("item", item, tool.kind === "solar" ? point : this.toWall(item, point)); this.floor.items.push(item); this.selected = { type: "item", id: item.id }; });
     }
   }
-  /** Furniture close to a wall goes with its back against it. */
+  /** Put a shutter or curtain on a window; a shutter outside and curtains inside go together. */
+  private cover(opening: Opening, kind: CoverKind) {
+    this.edit(() => { const outside = !!coverKinds[kind].outside; setCover(opening, outside, kind); this.tryout.set(`${opening.id}/${coverSlot(opening, outside) === "cover2" ? 1 : 0}`, 0.5); this.selected = { type: "opening", id: opening.id }; });
+    this.notice = "";
+  }
+  /** Solar panels lie on the roof, along its slope. */
+  private onRoof(item: Item, [x, y]: Vec) {
+    const wall = 0.24, roof = this.floor.roofs.find(roof => { const a = -roof.angle * Math.PI / 180, u = (x - roof.x) * Math.cos(a) - (y - roof.y) * Math.sin(a), v = (x - roof.x) * Math.sin(a) + (y - roof.y) * Math.cos(a); return Math.abs(u) <= roof.w / 2 && Math.abs(v) <= roof.d / 2; });
+    if (!roof) return; if (roof.kind === "flat") { item.z = this.floor.height + 0.23; return; }
+    const a = roof.angle * Math.PI / 180, v = -(x - roof.x) * Math.sin(a) + (y - roof.y) * Math.cos(a), t = Math.tan(roof.pitch * Math.PI / 180), deep = roof.d / 2 + wall, back = roof.kind !== "shed" && v < 0, at = roof.kind === "shed" ? v : Math.abs(v);
+    item.d = round(item.d * Math.cos(Math.atan(t)), 0.01); item.h = round(item.d * t + 0.09, 0.01); item.angle = roof.angle + (back ? 180 : 0); item.z = round(this.floor.height + Math.max((deep - at - item.d / 2) * t, 0) + 0.08, 0.01);
+  }
+  /** Things that belong against a wall go with their back to it, inside or outside. */
   private toWall(item: Item, point: Vec): Vec {
-    if (["table", "coffee", "rug", "island", "plant", "tree", "hedge", "car", "block", "device", "chair"].includes(item.kind)) return point;
+    const kind = itemKinds[item.kind]; if (!kind?.wall) return point;
     const found = nearestRun(wallRuns(this.floor), point, 0, item.d / 2 + 0.5); if (!found) return point;
-    const side = Math.sign((point[0] - found.x) * -found.run.dir[1] + (point[1] - found.y) * found.run.dir[0]) || 1, n: Vec = [-found.run.dir[1] * side, found.run.dir[0] * side], off = item.d / 2 + 0.08; item.angle = Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI - 90);
+    const side = Math.sign((point[0] - found.x) * -found.run.dir[1] + (point[1] - found.y) * found.run.dir[0]) || 1, n: Vec = [-found.run.dir[1] * side, found.run.dir[0] * side], beyond = found.run.exterior && n[0] * found.run.out[0] + n[1] * found.run.out[1] > 0, off = item.d / 2 + (beyond ? 0.25 : 0.065) + (kind.z ? 0 : 0.015); item.angle = Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI - 90);
     return [found.x + n[0] * off, found.y + n[1] * off];
   }
   private tapSolid(hit: Hit) {
-    if (this.tool) { if (hit.point && ["opening", "lamp", "item"].includes(this.tool.type)) this.put(hit.point); else this.notice = this.s("Draw rooms on the floor plan.", "Kamers teken je op de plattegrond."); return; }
+    if (this.tool?.type === "cover" && hit.pick?.type === "opening") { const opening = this.floor.openings.find(o => o.id === hit.pick!.id); if (opening && hasGlass(opening.kind)) return this.cover(opening, this.tool.kind); }
+    if (this.tool) { if (hit.point && ["opening", "cover", "lamp", "item"].includes(this.tool.type)) this.put(hit.point); else this.notice = this.s("Draw rooms on the floor plan.", "Kamers teken je op de plattegrond."); return; }
     if (hit.pick && hit.floor === this.floorId) this.select({ type: hit.pick.type, id: hit.pick.id });
     else { const room = hit.point && this.floor.rooms.find(room => inside(hit.point!, room.points)); this.select(room ? { type: "room", id: room.id } : undefined); }
   }
@@ -216,20 +238,33 @@ export class FamilyHomeBuilder extends LitElement {
   private wheel = (event: WheelEvent) => { event.preventDefault(); this.zoom(event.deltaY > 0 ? 1.12 : 0.89, this.at(event)); };
   private corner(room: Room, index: number, add: boolean) { this.edit(() => { if (add) { const p = room.points[index], q = room.points[(index + 1) % room.points.length]; room.points.splice(index + 1, 0, [round((p[0] + q[0]) / 2, 0.1), round((p[1] + q[1]) / 2, 0.1)]); } else if (room.points.length > 3) room.points.splice(index, 1); }); }
 
+  /** How a door opens: hinges at one side, and to which side of the wall. */
+  private doorLines(o: Opening, l: number, side: number, t: number, px: number) {
+    const way = o.flip ? -1 : 1, up = -side * (o.swing ? -1 : 1), arc = (x: number, r: number, way: number) => svg`<path d=${`M${x} 0 l0 ${up * r} a${r} ${r} 0 0 ${way * up < 0 ? 1 : 0} ${way * r} ${-up * r}`} fill="none" stroke-width=${px * 1.4}></path>`;
+    if (o.kind === "door" || o.kind === "frontdoor") return arc(-way * l / 2, l, way);
+    if (o.kind === "doubledoor" || o.kind === "french") return svg`${arc(-l / 2, l / 2, 1)}${arc(l / 2, l / 2, -1)}`;
+    if (o.kind === "slidingdoor") { const y = up * (t / 2 + 0.05); return svg`<path d=${`M${-l / 2} ${y}H${l / 2}M${way * l / 2} ${y}h${way * l * 0.6}m${-way * 0.12} -.08l${way * 0.12} .08l${-way * 0.12} .08`} fill="none" stroke-width=${px * 1.8}></path>`; }
+    if (o.kind === "glassdoor") return svg`<path d=${`M${-way * l * 0.4} 0h${way * l * 0.3}m${-way * 0.1} -.07l${way * 0.1} .07l${-way * 0.1} .07`} fill="none" stroke-width=${px * 1.6}></path>`;
+    return nothing;
+  }
   private drawPlan() {
     const { x, y, w } = this.box, h = w * this.planSize[1] / this.planSize[0], px = 1 / this.scale, floor = this.floor, s = this.selected, runs = wallRuns(floor), placed = placeOpenings(floor, runs), points = (list: Vec[]) => list.map(p => p.join(",")).join(" "), finger = matchMedia("(pointer:coarse)").matches ? 15 : 9;
     const chosen = s?.type === "room" ? floor.rooms.find(room => room.id === s.id) : undefined, size = (value: number) => value.toLocaleString(this.language, { maximumFractionDigits: 2 });
     const text = (at: Vec, value: string, cls: string, big = 12) => svg`<text class=${cls} x=${at[0]} y=${at[1]} font-size=${big * px}>${value}</text>`;
-    const symbol = (kind: string) => itemKinds[kind]?.icon;
-    return html`<svg viewBox=${`${x} ${y} ${w} ${h}`} @pointerdown=${this.planDown} @pointermove=${this.planMove} @pointerup=${this.planUp} @pointercancel=${this.planUp} @wheel=${this.wheel} class=${this.tool ? "plan placing" : "plan"} aria-label=${this.s("Floor plan", "Plattegrond")}>
+        return html`<svg viewBox=${`${x} ${y} ${w} ${h}`} @pointerdown=${this.planDown} @pointermove=${this.planMove} @pointerup=${this.planUp} @pointercancel=${this.planUp} @wheel=${this.wheel} class=${this.tool ? "plan placing" : "plan"} aria-label=${this.s("Floor plan", "Plattegrond")}>
       <defs><pattern id="fine" width=".5" height=".5" patternUnits="userSpaceOnUse"><path d="M.5 0H0V.5" fill="none" class="grid" stroke-width=${px * 0.6}></path></pattern><pattern id="coarse" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="url(#fine)"></rect><path d="M5 0H0V5" fill="none" class="grid" stroke-width=${px * 1.6}></path></pattern></defs>
       <rect x=${x} y=${y} width=${w} height=${h} fill="url(#coarse)"></rect>
       ${floor.underlay ? svg`<image href=${floor.underlay.src} x=${floor.underlay.x} y=${floor.underlay.y} width=${floor.underlay.width} height=${floor.underlay.width / floor.underlay.ratio} opacity=".55" preserveAspectRatio="none"></image>` : nothing}
       ${[...floor.rooms].sort((a, b) => Number(!!b.outdoor) - Number(!!a.outdoor)).map(room => svg`<polygon class=${`room ${room.outdoor ? "outdoor" : ""} ${s?.id === room.id ? "chosen" : ""}`} data-type="room" data-id=${room.id} points=${points(room.points)} fill=${floorKinds[room.floor].color} stroke-width=${px * 1.5}></polygon>`)}
       ${runs.map(run => svg`<line class="wall" x1=${run.a[0]} y1=${run.a[1]} x2=${run.b[0]} y2=${run.b[1]} stroke-width=${run.exterior ? 0.24 : 0.12} stroke-linecap="square"></line>`)}
-      ${floor.items.map(item => svg`<g data-type="item" data-id=${item.id} class=${`item ${s?.id === item.id ? "chosen" : ""}`} transform=${`translate(${item.x} ${item.y}) rotate(${item.angle})`}><rect x=${-item.w / 2} y=${-item.d / 2} width=${item.w} height=${item.d} rx=".05" fill=${item.color} stroke-width=${px * 1.4}></rect>${symbol(item.kind) && !["rug", "device"].includes(item.kind) ? svg`<line x1=${-item.w / 2 + 0.06} x2=${item.w / 2 - 0.06} y1=${-item.d / 2 + 0.07} y2=${-item.d / 2 + 0.07} stroke-width=${px * 2}></line>` : nothing}${item.kind === "device" ? svg`<circle r=".2" stroke-width=${px * 1.4} fill="#4f7fb5"></circle>` : nothing}</g>`)}
-      ${placed.map(({ opening: o, run, from, to, x: ox, y: oy }) => { const l = to - from, a = Math.atan2(run.dir[1], run.dir[0]) * 180 / Math.PI, side = Math.sign(-run.dir[1] * run.out[0] + run.dir[0] * run.out[1]) || 1, t = run.exterior ? 0.24 : 0.12; return svg`<g data-type="opening" data-id=${o.id} class=${`opening ${s?.id === o.id ? "chosen" : ""}`} transform=${`translate(${ox} ${oy}) rotate(${a})`}><rect class="touch" x=${-l / 2} y=${-Math.max(0.2, 14 * px)} width=${l} height=${Math.max(0.4, 28 * px)}></rect><rect class=${o.kind} x=${-l / 2} y=${-t / 2 - 0.01} width=${l} height=${t + 0.02} stroke-width=${px * 1.2}></rect>${o.kind === "door" ? svg`<path d=${`M${(o.flip ? 1 : -1) * l / 2} 0 l0 ${-side * l} a${l} ${l} 0 0 ${(o.flip ? 1 : -1) * side < 0 ? 1 : 0} ${(o.flip ? -1 : 1) * l} ${side * l}`} fill="none" stroke-width=${px * 1.4}></path>` : nothing}${o.cover ? svg`<line class="cover" x1=${-l / 2} x2=${l / 2} y1=${side * (o.cover.kind === "shutter" || o.cover.kind === "awning" ? 0.2 : -0.2)} y2=${side * (o.cover.kind === "shutter" || o.cover.kind === "awning" ? 0.2 : -0.2)} stroke-width=${px * 3}></line>` : nothing}</g>`; })}
-      ${floor.lamps.map(lamp => svg`<g data-type="lamp" data-id=${lamp.id} class=${`lamp ${s?.id === lamp.id ? "chosen" : ""} ${lamp.entity ? "" : "loose"}`} transform=${`translate(${lamp.x} ${lamp.y}) rotate(${lamp.angle})`}><circle class="touch" r=${Math.max(0.2, 15 * px)}></circle>${lamp.kind === "strip" ? svg`<rect x=${-lamp.length / 2} y="-.05" width=${lamp.length} height=".1" rx=".05" stroke-width=${px * 1.5}></rect>` : svg`<circle r=${Math.max(0.1, 6 * px)} stroke-width=${px * 1.8}></circle>`}${lamp.kind === "wall" ? svg`<line x1="0" x2=".35" y1="0" y2="0" stroke-width=${px * 2}></line>` : nothing}</g>`)}
+      ${[...floor.items].sort((a, b) => baseOf(a, floor.height) + a.h * 0.01 - baseOf(b, floor.height) - b.h * 0.01).filter(item => item.kind !== "solar" || this.group === "roof" || s?.id === item.id).map(item => { const { w: iw, d: id } = item, high = baseOf(item, floor.height) > 1.4 || ["pergola", "parasol", "solar"].includes(item.kind), line = px * 1.4, kind = itemKinds[item.kind], bend = item.kind === "cornersofa" ? Math.min(0.95, id * 0.55) : item.kind === "loungeset" ? 0.75 : item.kind === "cornerdesk" ? 0.7 : item.kind === "cornercabinet" ? 0.6 : item.kind === "cornerstairs" ? 0.9 : 0;
+        const round = ["pouf", "roundcoffee", "sidetable", "roundrug", "oval", "roundtable", "barstool", "watertank", "robotvacuum", "spiral", "roundcolumn", "plant", "palm", "vase", "christmastree", "tree", "conifer", "shrub", "parasol", "firepit", "hottub", "pond", "trampoline", "rainbarrel", "smoke", "vent", "accesspoint", "ceilingfan", "fan", "purifier", "smartspeaker", "dogbed", "laundrybasket", "freebath"].includes(item.kind);
+        return svg`<g data-type="item" data-id=${item.id} class=${`item ${high ? "high" : ""} ${s?.id === item.id ? "chosen" : ""}`} transform=${`translate(${item.x} ${item.y}) rotate(${item.angle})${item.flip ? " scale(-1 1)" : ""}`}>${Math.min(iw, id) < 24 * px ? svg`<rect class="touch" x=${-Math.max(iw / 2, 12 * px)} y=${-Math.max(id / 2, 12 * px)} width=${Math.max(iw, 24 * px)} height=${Math.max(id, 24 * px)}></rect>` : nothing}${item.kind === "device" ? svg`<circle r=".2" stroke-width=${line} fill="#4f7fb5"></circle>`
+          : bend ? svg`<path class="shape" d=${`M${-iw / 2} ${-id / 2}H${iw / 2}V${-id / 2 + bend}H${-iw / 2 + bend}V${id / 2}H${-iw / 2}Z`} fill=${item.color} stroke-width=${line}></path>`
+          : round ? svg`<ellipse class="shape" rx=${iw / 2} ry=${id / 2} fill=${item.color} stroke-width=${line}></ellipse>`
+          : svg`<rect x=${-iw / 2} y=${-id / 2} width=${iw} height=${id} rx=${Math.min(0.05, id / 3)} fill=${item.color} stroke-width=${line}></rect>${kind?.wall && id > 0.2 ? svg`<line x1=${-iw / 2 + 0.06} x2=${iw / 2 - 0.06} y1=${-id / 2 + 0.07} y2=${-id / 2 + 0.07} stroke-width=${px * 2}></line>` : nothing}`}</g>`; })}
+      ${placed.map(({ opening: o, run, from, to, x: ox, y: oy }) => { const l = to - from, a = Math.atan2(run.dir[1], run.dir[0]) * 180 / Math.PI, side = Math.sign(-run.dir[1] * run.out[0] + run.dir[0] * run.out[1]) || 1, t = run.exterior ? 0.24 : 0.12; return svg`<g data-type="opening" data-id=${o.id} class=${`opening ${s?.id === o.id ? "chosen" : ""}`} transform=${`translate(${ox} ${oy}) rotate(${a})`}><rect class="touch" x=${-l / 2} y=${-Math.max(0.2, 14 * px)} width=${l} height=${Math.max(0.4, 28 * px)}></rect><rect class=${o.kind} x=${-l / 2} y=${-t / 2 - 0.01} width=${l} height=${t + 0.02} stroke-width=${px * 1.2}></rect>${this.doorLines(o, l, side, t, px)}${covers(o).map(cover => { if (!cover) return nothing; const at = side * (coverKinds[cover.kind].outside ? 0.2 : -0.2); return svg`<line class="cover" x1=${-l / 2} x2=${l / 2} y1=${at} y2=${at} stroke-width=${px * 3}></line>`; })}</g>`; })}
+      ${floor.lamps.map(lamp => svg`<g data-type="lamp" data-id=${lamp.id} class=${`lamp ${s?.id === lamp.id ? "chosen" : ""} ${lamp.entity ? "" : "loose"}`} transform=${`translate(${lamp.x} ${lamp.y}) rotate(${lamp.angle})`}><circle class="touch" r=${Math.max(0.2, 15 * px)}></circle>${isLine(lamp.kind) ? svg`<rect x=${-lamp.length / 2} y="-.05" width=${lamp.length} height=".1" rx=".05" stroke-width=${px * 1.5}></rect>` : svg`<circle r=${Math.max(0.1, 6 * px)} stroke-width=${px * 1.8}></circle>`}${lamp.kind === "wall" || lamp.kind === "updown" ? svg`<line x1="0" x2=".35" y1="0" y2="0" stroke-width=${px * 2}></line>` : nothing}</g>`)}
       ${s?.type === "roof" || this.group === "roof" ? floor.roofs.map(roof => svg`<g data-type="roof" data-id=${roof.id} class=${`roof ${s?.id === roof.id ? "chosen" : ""}`} transform=${`translate(${roof.x} ${roof.y}) rotate(${roof.angle})`}><rect x=${-roof.w / 2} y=${-roof.d / 2} width=${roof.w} height=${roof.d} stroke-width=${px * 2}></rect>${roof.kind === "gable" || roof.kind === "hip" ? svg`<line x1=${-roof.w / 2} x2=${roof.w / 2} y1="0" y2="0" stroke-width=${px * 2}></line>` : nothing}</g>`) : nothing}
       ${floor.rooms.map(room => { const [a, b] = center(room.points); return svg`${text([a, b], room.name, "name", 13)}${text([a, b + 15 * px], `${size(Math.abs(area(room.points)))} m²`, "size", 11)}`; })}
       ${chosen ? svg`${chosen.points.map((p, i) => { const q = chosen.points[(i + 1) % chosen.points.length], m: Vec = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], l = Math.hypot(q[0] - p[0], q[1] - p[1]), turn = Math.sign(area(chosen.points)) || 1, n: Vec = [(q[1] - p[1]) / l * turn, -(q[0] - p[0]) / l * turn]; return svg`${text([m[0] + n[0] * 24 * px, m[1] + n[1] * 24 * px + 4 * px], `${size(l)} m`, "size", 12)}<rect class="handle" data-handle=${`edge:${i}`} x=${m[0] - finger * px} y=${m[1] - finger * px * 0.55} width=${finger * 2 * px} height=${finger * 1.1 * px} rx=${4 * px} stroke-width=${px * 2} transform=${`rotate(${Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI} ${m[0]} ${m[1]})`} @dblclick=${() => this.corner(chosen, i, true)}></rect>`; })}${chosen.points.map((p, i) => svg`<circle class="handle" data-handle=${`corner:${i}`} cx=${p[0]} cy=${p[1]} r=${finger * 0.8 * px} stroke-width=${px * 2} @dblclick=${() => this.corner(chosen, i, false)}></circle>`)}` : nothing}
@@ -242,7 +277,7 @@ export class FamilyHomeBuilder extends LitElement {
     return html`<label class="field"><span>${label}</span><span class="unit"><input type="number" step=${step} min=${min} max=${max} .value=${String(Math.round(value * 100) / 100)} @change=${(e: Event) => { const v = Number((e.target as HTMLInputElement).value); if (Number.isFinite(v)) this.edit(() => set(Math.min(Math.max(v, min), max))); }}><i>${unit}</i></span></label>`;
   }
   private text(label: string, value: string, set: (value: string) => void, max = 80) { return html`<label class="field"><span>${label}</span><input maxlength=${max} .value=${value} @change=${(e: Event) => this.edit(() => set((e.target as HTMLInputElement).value.trim()))}></label>`; }
-  private choose<T extends string>(label: string, value: T | "", options: [T | "", string][], set: (value: T | "") => void) { return html`<label class="field"><span>${label}</span><select @change=${(e: Event) => this.edit(() => set((e.target as HTMLSelectElement).value as T))}>${options.map(([id, name]) => html`<option value=${id} ?selected=${id === value}>${name}</option>`)}</select></label>`; }
+  private choose<T extends string>(label: string, value: T | "", options: [T | "", string][], set: (value: T | "") => void, wide = false) { return html`<label class=${wide ? "field wide" : "field"}><span>${label}</span><select @change=${(e: Event) => this.edit(() => set((e.target as HTMLSelectElement).value as T))}>${options.map(([id, name]) => html`<option value=${id} ?selected=${id === value}>${name}</option>`)}</select></label>`; }
   private color(label: string, value: string, set: (value: string) => void) { return html`<label class="field"><span>${label}</span><input type="color" .value=${value} @change=${(e: Event) => this.edit(() => set((e.target as HTMLInputElement).value))}></label>`; }
   private check(label: string, value: boolean, set: (value: boolean) => void) { return html`<label class="tick"><input type="checkbox" .checked=${value} @change=${(e: Event) => this.edit(() => set((e.target as HTMLInputElement).checked))}><span>${label}</span></label>`; }
   /** Find a device of Home Assistant by its name. */
@@ -269,12 +304,20 @@ export class FamilyHomeBuilder extends LitElement {
         <p class="muted wide">${this.s("Drag a side or a corner. Double-click a side to add a corner, and a corner to remove it.", "Sleep aan een zijde of hoek. Dubbelklik op een zijde voor een extra hoek, en op een hoek om die weg te halen.")}</p>${tools}`;
     }
     if (s.type === "opening") {
-      const o = thing as Opening, glass = o.kind === "window" || o.kind === "glassdoor";
-      return html`<h3>${name(openingKinds[o.kind])}</h3>${this.choose<OpeningKind>(this.s("Kind", "Soort"), o.kind, names<OpeningKind>(openingKinds), v => o.kind = v as OpeningKind)}${this.number(this.s("Width", "Breedte"), o.width, v => o.width = v, { min: 0.3, max: 12 })}${this.number(this.s("Height", "Hoogte"), o.height, v => o.height = Math.min(v, floor.height - o.sill), { min: 0.3, max: 8 })}${this.number(this.s("Above the floor", "Boven de vloer"), o.sill, v => o.sill = Math.min(v, floor.height - 0.3), { min: 0, max: 6 })}
+      const o = thing as Opening, glass = hasGlass(o.kind), moves = isDoor(o.kind) || o.kind === "french" || o.kind === "glassdoor", hinged = moves && o.kind !== "slidingdoor" && o.kind !== "glassdoor", two = o.kind === "doubledoor" || o.kind === "french";
+      // Turned around, a door is shown open for a moment, or there would be nothing to see.
+      const turn = (icon: string, label: string, key: "flip" | "swing") => html`<button class=${o[key] ? "active" : ""} aria-pressed=${!!o[key]} @click=${() => { this.tryout.set(`${o.id}/open`, 1); this.edit(() => o[key] = !o[key]); }}><ha-icon icon=${icon}></ha-icon>${label}</button>`;
+      const cover = (outside: boolean) => {
+        const slot = coverSlot(o, outside), one = slot && o[slot], index = slot === "cover2" ? 1 : 0, kinds = Object.entries(coverKinds).filter(([, kind]) => !!kind.outside === outside).map(([id, kind]): [CoverKind, string] => [id as CoverKind, name(kind)]);
+        return html`${this.choose<CoverKind>(outside ? this.s("Outside: shutter or awning", "Buiten: rolluik of zonwering") : this.s("Inside: curtain or blind", "Binnen: gordijn of jaloezie"), one?.kind || "", [["", this.s("None", "Geen")], ...kinds], v => setCover(o, outside, v), true)}
+          ${one ? html`${this.entity(slot, name(coverKinds[one.kind]), one.entity, ["cover"], v => one.entity = v)}${this.check(this.s("Open and closed are swapped", "Open en dicht zijn omgedraaid"), !!one.invert, v => one.invert = v)}${this.tryIt(this.s("Try out: open to closed", "Uitproberen: open naar dicht"), `${o.id}/${index}`, 0)}` : nothing}`;
+      };
+      return html`<h3>${name(openingKinds[o.kind])}</h3>${this.choose<OpeningKind>(this.s("Kind", "Soort"), o.kind, names<OpeningKind>(openingKinds), v => o.kind = v as OpeningKind, true)}${this.number(this.s("Width", "Breedte"), o.width, v => o.width = v, { min: 0.3, max: 12 })}${this.number(this.s("Height", "Hoogte"), o.height, v => o.height = Math.min(v, floor.height - o.sill), { min: 0.3, max: 8 })}${this.number(this.s("Above the floor", "Boven de vloer"), o.sill, v => o.sill = Math.min(v, floor.height - 0.3), { min: 0, max: 6 })}
+        ${moves ? html`<div class="field wide"><span>${this.s("Mirror", "Spiegelen")}</span><div class="row mirrors">${two ? nothing : turn("mdi:flip-horizontal", hinged ? this.s("Hinges left/right", "Scharnier links/rechts") : this.s("Slides left/right", "Schuift links/rechts"), "flip")}${o.kind === "glassdoor" ? nothing : turn("mdi:flip-vertical", hinged ? this.s("Opens in/out", "Opent naar binnen/buiten") : this.s("Other side of the wall", "Andere kant van de muur"), "swing")}</div></div>` : nothing}
+        ${o.kind === "garage" || moves ? this.tryIt(this.s("Try out: closed to open", "Uitproberen: dicht naar open"), `${o.id}/open`, o.open ? 1 : 0) : nothing}
         ${o.kind === "gap" ? nothing : this.entity("contact", o.kind === "garage" ? this.s("Garage door", "Garagedeur") : this.s("Open/closed sensor", "Open/dicht-sensor"), o.entity, o.kind === "garage" ? ["cover"] : ["binary_sensor", "cover"], v => o.entity = v)}
-        ${o.kind === "door" ? html`${this.check(this.s("Hinges on the other side", "Scharnieren aan de andere kant"), !!o.flip, v => o.flip = v)}${o.entity ? nothing : this.check(this.s("Usually open", "Staat meestal open"), !!o.open, v => o.open = v)}` : nothing}
-        ${glass ? html`${this.choose<CoverKind>(this.s("Shutter or curtain", "Rolluik of gordijn"), o.cover?.kind || "", [["", this.s("None", "Geen")], ...names<CoverKind>(coverKinds)], v => { if (v) o.cover = { ...o.cover, kind: v }; else delete o.cover; })}${o.cover ? html`${this.entity("cover", name(coverKinds[o.cover.kind]), o.cover.entity, ["cover"], v => o.cover!.entity = v)}${this.check(this.s("Open and closed are swapped", "Open en dicht zijn omgedraaid"), !!o.cover.invert, v => o.cover!.invert = v)}${this.tryIt(this.s("Try out: open to closed", "Uitproberen: open naar dicht"), o.id, 0)}` : nothing}` : nothing}
-        ${o.kind === "garage" || o.kind === "door" ? this.tryIt(this.s("Try out: closed to open", "Uitproberen: dicht naar open"), `${o.id}/open`, o.open ? 1 : 0) : nothing}${tools}`;
+        ${moves && !o.entity ? this.check(this.s("Usually open", "Staat meestal open"), !!o.open, v => { this.tryout.delete(`${o.id}/open`); o.open = v; }) : nothing}
+        ${glass ? html`${cover(true)}${cover(false)}` : nothing}${tools}`;
     }
     if (s.type === "lamp") {
       const lamp = thing as Lamp, ceiling = lamp.z < 0;
@@ -282,15 +325,16 @@ export class FamilyHomeBuilder extends LitElement {
         ${this.choose<LampKind>(this.s("Kind", "Soort"), lamp.kind, names<LampKind>(lampKinds), v => { const { z, beam, lumen, length } = lampKinds[v as LampKind]; Object.assign(lamp, { kind: v, z, beam, lumen, length }); })}
         ${lamp.beam < 330 && lamp.kind !== "wall" ? this.number(this.s("Beam", "Stralingshoek"), lamp.beam, v => lamp.beam = v, { step: 5, min: 10, max: 180, unit: "°" }) : nothing}${this.number(this.s("Light output", "Lichtopbrengst"), lamp.lumen, v => lamp.lumen = v, { step: 50, min: 10, max: 20000, unit: "lm" })}
         ${this.number(ceiling ? this.s("Below the ceiling", "Onder het plafond") : this.s("Height", "Hoogte"), Math.abs(lamp.z), v => lamp.z = ceiling ? -Math.max(v, 0.01) : v, { step: 0.05, min: 0.01, max: 8 })}
-        ${lamp.kind === "strip" ? this.number(this.s("Length", "Lengte"), lamp.length, v => lamp.length = v, { min: 0.2, max: 30 }) : nothing}${lamp.kind === "strip" || lamp.kind === "wall" ? this.number(this.s("Turned", "Gedraaid"), lamp.angle, v => lamp.angle = v, { step: 15, min: -360, max: 360, unit: "°" }) : nothing}${tools}`;
+        ${isLine(lamp.kind) ? this.number(this.s("Length", "Lengte"), lamp.length, v => lamp.length = v, { min: 0.2, max: 30 }) : nothing}${isLine(lamp.kind) || lamp.kind === "wall" || lamp.kind === "updown" ? this.number(this.s("Turned", "Gedraaid"), lamp.angle, v => lamp.angle = v, { step: 15, min: -360, max: 360, unit: "°" }) : nothing}${tools}`;
     }
     if (s.type === "item") {
       const item = thing as Item, kind = itemKinds[item.kind];
       return html`<h3>${kind ? name(kind) : item.kind}</h3>${item.kind === "device" ? html`${this.text(this.s("Name", "Naam"), item.name || "", v => item.name = v)}${this.text(this.s("Icon", "Icoon"), item.icon || "", v => { if (!v || /^[a-z0-9]+:[a-z0-9-]+$/.test(v)) item.icon = v; else this.notice = this.s("An icon looks like mdi:fan.", "Een icoon ziet eruit als mdi:fan."); })}` : nothing}
-        ${kind?.device ? this.entity("item", this.s("Device", "Apparaat"), item.entity, [], v => item.entity = v) : nothing}
-        ${item.kind === "device" ? nothing : html`${this.number(this.s("Width", "Breedte"), item.w, v => item.w = v, { step: 0.05, max: 40 })}${this.number(this.s("Depth", "Diepte"), item.d, v => item.d = v, { step: 0.05, min: 0.02, max: 40 })}`}${this.number(this.s("Height", "Hoogte"), item.h, v => item.h = v, { step: 0.05, min: 0.01, max: 12 })}${this.number(this.s("Above the floor", "Boven de vloer"), item.z ?? itemHeights[item.kind] ?? 0, v => item.z = v, { step: 0.05, min: 0, max: 10 })}
+        ${kind?.device ? this.entity("item", this.s("Device", "Apparaat"), item.entity, Array.isArray(kind.device) ? kind.device : [], v => item.entity = v) : nothing}
+        ${item.kind.includes("airco") ? html`<div class="field wide"><span>${this.s("Try out", "Uitproberen")}</span><div class="seg" role="group" aria-label=${this.s("Try out", "Uitproberen")}>${([[0, "mdi:power", this.s("Off", "Uit")], [1, "mdi:fire", this.s("Heat", "Warm")], [2, "mdi:snowflake", this.s("Cool", "Koel")]] as [number, string, string][]).map(([at, icon, label]) => { const on = (this.tryout.get(`${item.id}/air`) ?? 2) === at; return html`<button class=${on ? "active" : ""} aria-pressed=${on} @click=${() => { this.tryout.set(`${item.id}/air`, at); this.light(); this.requestUpdate(); }}><ha-icon icon=${icon}></ha-icon>${label}</button>`; })}</div></div>` : nothing}
+        ${item.kind === "device" ? nothing : html`${this.number(this.s("Width", "Breedte"), item.w, v => item.w = v, { step: 0.05, max: 40 })}${this.number(this.s("Depth", "Diepte"), item.d, v => item.d = v, { step: 0.05, min: 0.02, max: 40 })}`}${this.number(this.s("Height", "Hoogte"), item.h, v => item.h = v, { step: 0.05, min: 0.01, max: 12 })}${this.number(this.s("Above the floor", "Boven de vloer"), baseOf(item, floor.height), v => item.z = v, { step: 0.05, min: 0, max: 10 })}
         ${item.kind === "device" ? nothing : html`${this.number(this.s("Turned", "Gedraaid"), item.angle, v => item.angle = v, { step: 15, min: -360, max: 360, unit: "°" })}${this.color(this.s("Color", "Kleur"), item.color, v => item.color = v)}`}
-        <div class="row"><button @click=${() => this.edit(() => item.angle = (item.angle + 90) % 360)}><ha-icon icon="mdi:rotate-right"></ha-icon>90°</button></div>${tools}`;
+        <div class="row"><button @click=${() => this.edit(() => item.angle = (item.angle + 90) % 360)}><ha-icon icon="mdi:rotate-right"></ha-icon>90°</button>${item.kind === "device" ? nothing : html`<button class=${item.flip ? "active" : ""} aria-pressed=${!!item.flip} @click=${() => this.edit(() => item.flip = !item.flip)}><ha-icon icon="mdi:flip-horizontal"></ha-icon>${this.s("Mirror", "Spiegelen")}</button>`}</div>${tools}`;
     }
     const roof = thing as Roof;
     return html`<h3>${this.s("Roof", "Dak")}</h3>${this.choose<Roof["kind"]>(this.s("Kind", "Soort"), roof.kind, [["gable", this.s("Gable roof", "Zadeldak")], ["hip", this.s("Hip roof", "Schilddak")], ["shed", this.s("Sloping roof", "Lessenaarsdak")], ["flat", this.s("Flat roof", "Plat dak")]], v => roof.kind = v as Roof["kind"])}
@@ -356,21 +400,24 @@ export class FamilyHomeBuilder extends LitElement {
   private take(tool: Tool) { const same = JSON.stringify(tool) === JSON.stringify(this.tool); this.tool = same ? undefined : tool; this.drawing = undefined; this.notice = ""; this.selected = undefined; this.mark(); if (!same && ["room", "outdoor", "shape"].includes(tool.type) && this.mode === "solid") this.mode = "plan"; }
 
   private palette() {
-    const name = (value: { en: string; nl: string }) => this.nl ? value.nl : value.en, on = (tool: Tool) => JSON.stringify(tool) === JSON.stringify(this.tool), button = (tool: Tool, icon: string, label: string) => html`<button class=${on(tool) ? "tool active" : "tool"} aria-pressed=${on(tool)} @click=${() => this.take(tool)}><ha-icon icon=${icon}></ha-icon><span>${label}</span></button>`;
-    const groups: [typeof this.group, string, string][] = [["rooms", "mdi:floor-plan", this.s("Rooms", "Kamers")], ["openings", "mdi:window-closed-variant", this.s("Doors & windows", "Deuren & ramen")], ["lamps", "mdi:lightbulb-outline", this.s("Lamps", "Lampen")], ["items", "mdi:sofa-outline", this.s("Furniture & devices", "Meubels & apparaten")], ["roof", "mdi:home-roof", this.s("Roof", "Dak")]];
-    return html`<div class="groups" role="tablist">${groups.map(([id, icon, label]) => html`<button role="tab" aria-selected=${this.group === id} class=${this.group === id ? "active" : ""} @click=${() => { this.group = id; this.tool = undefined; this.drawing = undefined; if (id !== "roof" && this.selected?.type === "roof") this.select(); }}><ha-icon icon=${icon}></ha-icon><span>${label}</span></button>`)}</div>
-      <div class="tools">${this.group === "rooms" ? html`${button({ type: "room" }, "mdi:vector-square", this.s("Rectangular room", "Rechte kamer"))}${button({ type: "shape" }, "mdi:vector-polygon", this.s("Room with more corners", "Kamer met meer hoeken"))}${button({ type: "outdoor" }, "mdi:pine-tree", this.s("Garden or terrace", "Tuin of terras"))}`
-        : this.group === "openings" ? Object.entries(openingKinds).map(([id, kind]) => button({ type: "opening", kind: id as OpeningKind }, kind.icon, name(kind)))
-        : this.group === "lamps" ? Object.entries(lampKinds).map(([id, kind]) => button({ type: "lamp", kind: id as LampKind }, kind.icon, name(kind)))
-        : this.group === "items" ? Object.entries(itemKinds).map(([id, kind]) => button({ type: "item", kind: id }, kind.icon, name(kind)))
-        : html`<button class="tool" ?disabled=${!this.floor.rooms.length} @click=${() => this.edit(() => { const roof = roofFor(this.floor); this.floor.roofs.push(roof); this.selected = { type: "roof", id: roof.id }; if (this.view === "cut") { this.view = "outside"; this.scene?.setView("outside"); } })}><ha-icon icon="mdi:home-roof"></ha-icon><span>${this.s("Roof on this floor", "Dak op deze verdieping")}</span></button>${this.floor.roofs.map((roof, i) => html`<button class=${this.selected?.id === roof.id ? "tool active" : "tool"} @click=${() => this.select({ type: "roof", id: roof.id })}><ha-icon icon="mdi:pencil"></ha-icon><span>${this.s("Roof", "Dak")} ${i + 1}</span></button>`)}`}</div>`;
+    const on = (tool: Tool) => JSON.stringify(tool) === JSON.stringify(this.tool), narrow = window.innerWidth <= 900;
+    const button = (tool: Tool, icon: string, label: string, picture?: string) => html`<button class=${on(tool) ? "tool active" : "tool"} aria-pressed=${on(tool)} title=${label} @click=${() => this.take(tool)}>${picture ? html`<img src=${picture} alt="" draggable="false">` : html`<ha-icon icon=${icon}></ha-icon>`}<span>${label}</span></button>`;
+    const entry = (item: Entry) => button(item.tool, item.icon, this.nl ? item.nl : item.en, item.tool.type === "item" ? thumb(item.tool.kind) : undefined);
+    const field = html`<label class="search"><ha-icon icon="mdi:magnify"></ha-icon><input type="search" placeholder=${this.s("Search everything", "Zoek in alles")} aria-label=${this.s("Search everything", "Zoek in alles")} .value=${this.search} @input=${(e: Event) => this.search = (e.target as HTMLInputElement).value}></label>`;
+    if (this.search.trim()) { const found = findEntries(this.search).slice(0, 40); return html`${field}<div class="tools">${found.map(entry)}</div>${found.length ? nothing : html`<p class="muted">${this.s("Nothing found. Try another word, or use Block or Device button.", "Niets gevonden. Probeer een ander woord, of gebruik Blok of Apparaatknop.")}</p>`}`; }
+    const groups: [string, string, string][] = [["rooms", "mdi:floor-plan", this.s("Rooms", "Kamers")], ...categories.map(({ id, icon, en, nl }): [string, string, string] => [id, icon, this.nl ? nl : en]), ["roof", "mdi:home-roof", this.s("Roof", "Dak")]];
+    const tools = () => html`<div class="tools">${this.group === "rooms" ? html`${button({ type: "room" }, "mdi:vector-square", this.s("Rectangular room", "Rechte kamer"))}${button({ type: "shape" }, "mdi:vector-polygon", this.s("Room with more corners", "Kamer met meer hoeken"))}${button({ type: "outdoor" }, "mdi:pine-tree", this.s("Garden or terrace", "Tuin of terras"))}`
+      : this.group !== "roof" ? categories.find(({ id }) => id === this.group)?.entries.map(entry)
+      : html`<button class="tool" ?disabled=${!this.floor.rooms.length} @click=${() => this.edit(() => { const roof = roofFor(this.floor); this.floor.roofs.push(roof); this.selected = { type: "roof", id: roof.id }; if (this.view === "cut") { this.view = "outside"; this.scene?.setView("outside"); } })}><ha-icon icon="mdi:home-roof"></ha-icon><span>${this.s("Roof on this floor", "Dak op deze verdieping")}</span></button>${this.floor.roofs.map((roof, i) => html`<button class=${this.selected?.id === roof.id ? "tool active" : "tool"} @click=${() => this.select({ type: "roof", id: roof.id })}><ha-icon icon="mdi:pencil"></ha-icon><span>${this.s("Roof", "Dak")} ${i + 1}</span></button>`)}${button({ type: "item", kind: "solar" }, itemKinds.solar.icon, this.nl ? itemKinds.solar.nl : itemKinds.solar.en, thumb("solar"))}`}</div>`;
+    // On a wide screen the things come right below their category; on a phone both are a row to swipe through.
+    return html`${field}<div class="groups" role="tablist">${groups.map(([id, icon, label]) => html`<button role="tab" aria-selected=${this.group === id} class=${this.group === id ? "active" : ""} @click=${() => { this.group = id; this.tool = undefined; this.drawing = undefined; if (id !== "roof" && this.selected?.type === "roof") this.select(); }}><ha-icon icon=${icon}></ha-icon><span>${label}</span></button>${!narrow && this.group === id ? tools() : nothing}`)}</div>${narrow ? tools() : nothing}`;
   }
   private hint() {
     const tool = this.tool; if (!tool) return this.notice;
     if (tool.type === "room" || tool.type === "outdoor") return this.s("Drag from corner to corner on the floor plan.", "Sleep op de plattegrond van hoek naar hoek.");
     if (tool.type === "shape") return this.s("Tap every corner; end at the first one.", "Tik elke hoek aan; eindig bij de eerste.");
     if (tool.type === "measure") return this.drawing?.length === 2 ? this.s("How long is this in real life?", "Hoe lang is dit in het echt?") : this.s("Tap both ends of something you know the length of.", "Tik de twee uiteinden aan van iets waarvan je de maat weet.");
-    return this.notice || (tool.type === "opening" ? this.s("Tap a wall. Tap again for another one.", "Tik op een muur. Tik nog eens voor de volgende.") : this.s("Tap where it goes, on the plan or in 3D.", "Tik waar het moet komen, op de plattegrond of in 3D."));
+    return this.notice || (tool.type === "cover" ? this.s("Tap a window or a glass door. Tap again for another one.", "Tik op een raam of glazen deur. Tik nog eens voor de volgende.") : tool.type === "opening" ? this.s("Tap a wall. Tap again for another one.", "Tik op een muur. Tik nog eens voor de volgende.") : this.s("Tap where it goes, on the plan or in 3D.", "Tik waar het moet komen, op de plattegrond of in 3D."));
   }
 
   render() {
@@ -394,10 +441,11 @@ export class FamilyHomeBuilder extends LitElement {
   static styles = [controlStyles, css`
     :host { display:flex; flex-direction:column; gap:10px; height:100%; min-height:0; }
     .top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .end { display:flex; gap:8px; margin-left:auto; } .floors { overflow-x:auto; max-width:100%; } .floors button { flex:none; }
-    .work { flex:1; min-height:0; display:grid; grid-template-columns:208px minmax(0,1fr) 268px; gap:10px; }
+    .work { flex:1; min-height:0; display:grid; grid-template-columns:232px minmax(0,1fr) 276px; gap:10px; }
     .left,.right { overflow-y:auto; padding:12px; min-height:0; }
-    .groups { display:grid; gap:4px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--line); } .groups button { justify-content:flex-start; text-align:left; line-height:1.2; min-height:40px; border-color:transparent; background:transparent; color:var(--muted); } .groups button.active { color:var(--orange); background:var(--orange-soft); }
-    .tools { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .tool { flex-direction:column; gap:4px; min-height:66px; padding:7px 4px; font-size:12px; line-height:1.2; text-align:center; } .tool ha-icon { --mdc-icon-size:23px; }
+    .search { position:relative; display:block; margin-bottom:8px; } .search ha-icon { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; } .search input { padding-left:38px; }
+    .groups { display:grid; gap:2px; } .groups>button { justify-content:flex-start; text-align:left; line-height:1.2; min-height:40px; border-color:transparent; background:transparent; color:var(--muted); } .groups>button.active { color:var(--orange); background:var(--orange-soft); }
+    .tools { display:grid; grid-template-columns:repeat(auto-fill,minmax(82px,1fr)); gap:6px; } .groups .tools { padding:6px 0 12px; } .tool { flex-direction:column; justify-content:flex-start; gap:4px; min-height:66px; min-width:0; padding:7px 4px; font-size:12px; line-height:1.2; text-align:center; } .tool ha-icon { --mdc-icon-size:23px; margin:auto 0 2px; } .tool span { overflow-wrap:anywhere; hyphens:auto; margin-bottom:auto; } .tool img { width:100%; max-width:72px; height:56px; object-fit:contain; border-radius:10px; background:#b9c4ce; }
     .views { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:10px; min-height:0; min-width:0; } .pane { position:relative; overflow:hidden; min-height:0; border:1px solid var(--line); border-radius:20px; background:color-mix(in srgb,var(--surface) 92%,transparent); } .solid { background:linear-gradient(180deg,#1b2434,#0d121d); }
     .work[data-mode=plan] .views,.work[data-mode=solid] .views { grid-template-columns:1fr; } .work[data-mode=plan] .solid,.work[data-mode=solid] .planpane { display:none; }
     .corner { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; } .no3d { position:absolute; inset:0; display:grid; place-items:center; color:#fff; } .no3d[hidden] { display:none; }
@@ -406,10 +454,11 @@ export class FamilyHomeBuilder extends LitElement {
     svg.plan { display:block; width:100%; height:100%; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; } svg.placing { cursor:crosshair; }
     .grid { stroke:var(--line); } .room { stroke:transparent; fill-opacity:.5; cursor:pointer; } .room.outdoor { fill-opacity:.35; stroke:var(--muted); stroke-dasharray:.15 .1; } .room.chosen { fill-opacity:.75; stroke:var(--orange); }
     .wall { stroke:var(--text); pointer-events:none; } .touch { fill:transparent; stroke:none; } g { cursor:pointer; }
-    .item rect,.item circle { stroke:var(--text); stroke-opacity:.5; fill-opacity:.85; } .item line { stroke:var(--text); stroke-opacity:.45; }
-    .opening rect:not(.touch) { fill:var(--surface); stroke:var(--text); } .opening .window,.opening .glassdoor { fill:#9fd0ea !important; } .opening .garage { fill:#9aa0a6 !important; } .opening path { stroke:var(--text); } .cover { stroke:var(--violet); }
+    .high { opacity:.55; } .right .seg { box-shadow:none; } .right .seg button { flex:1; padding:0 6px; font-size:13px; } .mirrors button { flex:1 1 100%; justify-content:flex-start; text-align:left; font-size:13px; line-height:1.2; padding:7px 11px; }
+    .item rect:not(.touch),.item circle,.item .shape { stroke:var(--text); stroke-opacity:.5; fill-opacity:.85; } .item line { stroke:var(--text); stroke-opacity:.45; }
+    .opening rect:not(.touch) { fill:var(--surface); stroke:var(--text); } .opening .window,.opening .glassdoor,.opening .french { fill:#9fd0ea !important; } .opening .garage { fill:#9aa0a6 !important; } .opening path { stroke:var(--text); } .cover { stroke:var(--violet); }
     .lamp circle:not(.touch),.lamp rect { fill:#ffd25e; stroke:#7a5200; } .lamp line { stroke:#c98a00; } .lamp.loose circle:not(.touch),.lamp.loose rect { fill:var(--surface); }
-    .chosen>rect:not(.touch),.chosen>circle:not(.touch) { stroke:var(--orange) !important; stroke-opacity:1 !important; stroke-width:.05; } .roof rect { fill:var(--violet); fill-opacity:.12; stroke:var(--violet); } .roof line { stroke:var(--violet); }
+    .chosen>rect:not(.touch),.chosen>circle:not(.touch),.chosen>.shape { stroke:var(--orange) !important; stroke-opacity:1 !important; stroke-width:.05; } .roof rect { fill:var(--violet); fill-opacity:.12; stroke:var(--violet); } .roof line { stroke:var(--violet); }
     text { text-anchor:middle; fill:var(--text); pointer-events:none; paint-order:stroke; stroke:var(--surface); stroke-width:.05; stroke-linejoin:round; } .name { font-weight:700; } .size { fill:var(--text); }
     .handle { fill:var(--surface); stroke:var(--orange); cursor:move; } .draw { fill:var(--orange); fill-opacity:.15; stroke:var(--orange); }
     .right { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-content:start; } h3 { grid-column:1/-1; font-size:16px; } h3:not(:first-child) { margin-top:10px; padding-top:14px; border-top:1px solid var(--line); }
@@ -418,11 +467,11 @@ export class FamilyHomeBuilder extends LitElement {
     .tick { grid-column:1/-1; display:flex; align-items:center; gap:10px; min-height:36px; font-size:13px; font-weight:600; } .row { display:flex; flex-wrap:wrap; gap:8px; }
     .pickbtn { justify-content:flex-start; text-align:left; font-size:13px; padding:7px 11px; } .pickbtn span { overflow-wrap:anywhere; } .found { display:grid; gap:4px; max-height:260px; overflow-y:auto; } .found button { justify-content:flex-start; text-align:left; min-height:42px; padding:6px 10px; } .found small { display:block; color:var(--muted); font-weight:500; overflow-wrap:anywhere; }
     .filebtn { position:relative; display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 13px; border:1px solid var(--line); border-radius:14px; background:var(--surface); cursor:pointer; } .filebtn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
-    @media(max-width:1250px) { .work { grid-template-columns:172px minmax(0,1fr) 236px; } }
+    @media(max-width:1250px) { .work { grid-template-columns:200px minmax(0,1fr) 244px; } }
     @media(max-width:1650px) { .views { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } .work[data-mode=plan] .views,.work[data-mode=solid] .views { grid-template-rows:1fr; } }
     @media(max-width:900px) {
       :host { height:auto; min-height:100%; } .work { display:flex; flex-direction:column; } .views { height:max(340px,54vh); order:0; } .views,.left,.right { flex:none; } .left { order:1; } .right { order:2; }
-      .groups { display:flex; overflow-x:auto; } .groups button { flex:none; } .tools { display:flex; overflow-x:auto; } .tool { flex:none; width:88px; } .top .seg button span { display:none; } .top .floors { order:3; } .top .seg button { padding:0 11px; } .top,.end { gap:6px; }
+      .groups { display:flex; overflow-x:auto; padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid var(--line); } .groups>button { flex:none; } .tools { display:flex; overflow-x:auto; } .tool { flex:none; width:92px; } .top .seg button span { display:none; } .top .floors { order:3; } .top .seg button { padding:0 11px; } .top,.end { gap:6px; }
     }
   `];
 }

@@ -1,8 +1,252 @@
 import { a as e, c as t, i as n, l as r, n as i, o as a, r as o, t as s, u as c } from "./family-home-decorate-CNNUJrGC.js";
-import { C as l, D as u, E as d, O as f, S as p, T as m, _ as h, a as g, b as _, c as v, f as y, g as b, h as x, i as S, l as C, m as w, o as T, p as E, r as D, s as O, u as k, v as A, x as j, y as M } from "./family-home-house-rFlFIaVS.js";
-import { l as N, n as ee, s as te, t as ne, z as P } from "./family-home-controls-BkQcDNF9.js";
+import { A as l, C as u, D as d, E as f, M as p, N as m, P as h, S as g, T as _, _ as v, a as y, b, c as ee, d as te, f as ne, g as re, i as x, j as ie, k as ae, l as oe, m as S, o as se, p as C, r as w, s as T, u as ce, v as E, w as D, x as le, y as O } from "./family-home-house-C8Z1FZRE.js";
+import { C as ue, F as de, I as fe, T as pe, V as me, X as he, _ as ge, b as k, c as _e, g as ve, h as ye, n as be, q as xe, t as Se, u as A, v as Ce, x as we, y as Te } from "./family-home-controls-BMtdG9CD.js";
+// src/catalog.ts
+var j = (e) => e.split(" ").map((e) => ({
+	tool: {
+		type: "item",
+		kind: e
+	},
+	...M(h[e])
+})), M = ({ en: e, nl: t, icon: n, find: r }) => ({
+	en: e,
+	nl: t,
+	icon: n,
+	find: r
+}), N = [
+	{
+		id: "openings",
+		en: "Doors & windows",
+		nl: "Deuren & ramen",
+		icon: "mdi:door",
+		entries: Object.entries(_).map(([e, t]) => ({
+			tool: {
+				type: "opening",
+				kind: e
+			},
+			...M(t)
+		}))
+	},
+	{
+		id: "covers",
+		en: "Shutters & shading",
+		nl: "Rolluiken & zonwering",
+		icon: "mdi:window-shutter",
+		entries: Object.entries(T).map(([e, t]) => ({
+			tool: {
+				type: "cover",
+				kind: e
+			},
+			...M(t)
+		}))
+	},
+	{
+		id: "lamps",
+		en: "Lamps",
+		nl: "Lampen",
+		icon: "mdi:lightbulb-outline",
+		entries: Object.entries(b).map(([e, t]) => ({
+			tool: {
+				type: "lamp",
+				kind: e
+			},
+			...M(t)
+		}))
+	},
+	{
+		id: "climate",
+		en: "Climate & ventilation",
+		nl: "Airco & verwarming",
+		icon: "mdi:air-conditioner",
+		entries: j("airco aircofloor mobileairco outdoorunit radiator columnradiator towelrail thermostat heater boiler watertank woodstove fireplace fan ceilingfan ventunit vent purifier")
+	},
+	{
+		id: "smart",
+		en: "Smart home & power",
+		nl: "Slim huis & elektra",
+		icon: "mdi:home-automation",
+		entries: j("device camera doorbell motion smoke alarm thermostat lightswitch socket tablet smartspeaker speaker accesspoint rack robotvacuum meterbox solar inverter battery charger")
+	},
+	{
+		id: "living",
+		en: "Living room",
+		nl: "Woonkamer",
+		icon: "mdi:sofa-outline",
+		entries: j("sofa cornersofa armchair pouf coffee roundcoffee sidetable tv tvunit sideboard bookcase cabinet fireplace woodstove piano speaker aquarium rug roundrug")
+	},
+	{
+		id: "kitchen",
+		en: "Kitchen & dining",
+		nl: "Keuken & eethoek",
+		icon: "mdi:silverware-fork-knife",
+		entries: j("table roundtable oval chair bench barstool highchair kitchen basecabinet cornercabinet island upper tallunit stove hood fridge sidebyside dishwasher microwave coffeemaker")
+	},
+	{
+		id: "bedroom",
+		en: "Bedroom",
+		nl: "Slaapkamer",
+		icon: "mdi:bed-outline",
+		entries: j("bed singlebed bunkbed crib nightstand wardrobe cabinet dresser vanity changing")
+	},
+	{
+		id: "bathroom",
+		en: "Bathroom & laundry",
+		nl: "Badkamer & was",
+		icon: "mdi:shower",
+		entries: j("toilet walltoilet fountain sink doublesink bathmirror bath freebath shower walkin towelrail washer dryer laundrybasket")
+	},
+	{
+		id: "office",
+		en: "Office",
+		nl: "Werkkamer",
+		icon: "mdi:desk",
+		entries: j("desk cornerdesk officechair monitor computer printer filecabinet bookcase whiteboard")
+	},
+	{
+		id: "decoration",
+		en: "Decoration",
+		nl: "Decoratie",
+		icon: "mdi:flower-outline",
+		entries: j("picture mirror clock shelf plant palm vase candles rug roundrug coatrack shoecabinet christmastree")
+	},
+	{
+		id: "building",
+		en: "Stairs & building parts",
+		nl: "Trappen & bouwdelen",
+		icon: "mdi:stairs",
+		entries: j("stairs cornerstairs spiral ladder railing glassrailing column roundcolumn beam lowwall glasswall ductbox block")
+	},
+	{
+		id: "hobby",
+		en: "Children, sport & pets",
+		nl: "Kind, sport & dier",
+		icon: "mdi:teddy-bear",
+		entries: j("crib changing bunkbed highchair toybox treadmill exercisebike weights billiard dogbed cattree")
+	},
+	{
+		id: "garden",
+		en: "Garden",
+		nl: "Tuin",
+		icon: "mdi:tree-outline",
+		entries: j("tree conifer shrub hedge flowerbed planter gardenset loungeset gardenbench lounger parasol pergola bbq firepit pool hottub pond trampoline swing sandbox shed greenhouse fence lowfence gate mower rainbarrel bins")
+	},
+	{
+		id: "garage",
+		en: "Garage & storage",
+		nl: "Garage & berging",
+		icon: "mdi:garage-variant",
+		entries: j("car van charger bicycle motorbike workbench rackshelves freezer washer dryer boiler bins")
+	}
+];
+function Ee(e) {
+	let t = e.toLowerCase().split(/\s+/).filter(Boolean), n = /* @__PURE__ */ new Set();
+	return t.length ? N.flatMap((e) => e.entries.map((t) => ({
+		entry: t,
+		text: `${t.en} ${t.nl} ${t.find || ""} ${e.en} ${e.nl}`.toLowerCase().replace(/\u00ad/g, ""),
+		name: `${t.en} ${t.nl} ${t.find || ""}`.toLowerCase().replace(/\u00ad/g, "")
+	}))).filter(({ text: e }) => t.every((t) => e.includes(t))).sort((e, n) => Number(!t.every((t) => e.name.includes(t))) - Number(!t.every((e) => n.name.includes(e)))).map(({ entry: e }) => e).filter(({ tool: e }) => {
+		let t = `${e.type}/${e.kind}`;
+		return !n.has(t) && !!n.add(t);
+	}) : [];
+}
+// src/thumbs.ts
+var De = 112, P = /* @__PURE__ */ new Map(), F;
+function Oe() {
+	if (!F) {
+		let e = new Ce({
+			alpha: !0,
+			antialias: !0,
+			preserveDrawingBuffer: !0
+		}), t = new xe(), n = new pe(16777215, 2.3);
+		e.setSize(De, De, !1), n.position.set(-1.5, 3, 2.4), t.add(n, new Te(16777215, 1.5)), F = {
+			renderer: e,
+			scene: t,
+			camera: new me(24, 1, .01, 100)
+		};
+	}
+	return F;
+}
+function ke(e) {
+	if (P.has(e)) return P.get(e) || void 0;
+	let t = h[e], n = "";
+	if (t && e !== "device") try {
+		let { renderer: r, scene: i, camera: a } = Oe(), o = new ye(1), s = [];
+		if (ge(o, {
+			id: "",
+			kind: e,
+			x: 0,
+			y: 0,
+			w: t.w,
+			d: t.d,
+			h: t.h,
+			color: t.color,
+			angle: 0
+		}, 0, 0, 0), (e === "tv" || e === "tablet") && o.at(0, 0, 0, 0, () => o.box(0, t.d / 2 + .004, .02, t.w - .04, .004, t.h - .04, {
+			color: "#6fa3c4",
+			room: 0
+		}, .001)), e === "fan" || e === "ceilingfan") for (let n = 0; n < 5; n++) {
+			let r = n / 5 * Math.PI * 2, i = Math.cos(r), a = Math.sin(r), s = t.w / 2, c = e === "fan" ? t.h - s : .06, l = .07, u = {
+				color: e === "fan" ? "#b9c4cb" : t.color,
+				room: 0
+			};
+			e === "fan" ? o.quad([
+				-a * .05,
+				.02,
+				c + i * .05
+			], [
+				a * .05,
+				.02,
+				c - i * .05
+			], [
+				i * s - a * l,
+				.02,
+				c + a * s + i * l
+			], [
+				i * s + a * l,
+				.02,
+				c + a * s - i * l
+			], [
+				0,
+				1,
+				0
+			], u, 1) : o.at(0, 0, 0, n * 72, () => o.box(s / 2 + .05, 0, c, s - .1, .14, .014, u));
+		}
+		for (let [e, t] of o.parts) {
+			let n = new we(), r = (e) => new Float32Array(e.map((t, n) => e[n % 3 == 0 ? n : n % 3 == 1 ? n + 1 : n - 1]));
+			n.setAttribute("position", new k(r(t.position), 3)), n.setAttribute("normal", new k(r(t.normal), 3)), n.setAttribute("uv", new k(new Float32Array(t.uv), 2)), n.setAttribute("color", new k(new Float32Array(t.color), 3)), n.setIndex(t.index);
+			let a = e === "glass", o = new de(n, new fe({
+				vertexColors: !0,
+				map: ve(e),
+				side: 2,
+				emissive: new ue(e === "leaves" ? 1713172 : 1052688),
+				transparent: a,
+				opacity: a ? .35 : 1
+			}));
+			i.add(o), s.push(o);
+		}
+		let c = [
+			1e9,
+			1e9,
+			1e9
+		], l = [
+			-1e9,
+			-1e9,
+			-1e9
+		];
+		for (let e of o.parts.values()) e.position.forEach((e, t) => {
+			c[t % 3] = Math.min(c[t % 3], e), l[t % 3] = Math.max(l[t % 3], e);
+		});
+		let [u, d, f] = c.map((e, t) => (e + l[t]) / 2), p = Math.hypot(...c.map((e, t) => l[t] - e)) / 2 / Math.sin(12 * Math.PI / 180) * 1, m = t.top ? -.3 : .42;
+		a.position.set(u + p * .5, f + p * m, d + p * .78), a.lookAt(u, f, d), a.near = p / 50, a.far = p * 3, a.updateProjectionMatrix(), r.render(i, a), n = r.domElement.toDataURL("image/png");
+		for (let e of s) e.removeFromParent(), e.geometry.dispose(), e.material.dispose();
+	} catch {}
+	return P.set(e, n), n || void 0;
+}
+function Ae() {
+	F?.renderer.dispose(), F?.renderer.forceContextLoss(), F = void 0;
+}
 // src/house-file.ts
-var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
+var je = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 	throw Error(`${e || "file"}: ${t}`);
 }, L = (e, t) => (n, r) => typeof n == "number" && Number.isFinite(n) && n >= e && n <= t ? n : I(r, `expected a number from ${e} to ${t}`), R = (e) => (t, n) => typeof t == "string" && t.length <= e ? t : I(n, `expected a text of at most ${e} characters`), z = (e, t, n = 1e3) => (r, i) => typeof r == "string" && r.length <= n && e.test(r) ? r : I(i, `expected ${t}`), B = (...e) => (t, n) => e.includes(t) ? t : I(n, `expected one of ${e.join(", ")}`), V = (e, t) => typeof e == "boolean" ? e : I(t, "expected true or false"), H = (e, t, n = 0) => (r, i) => Array.isArray(r) && r.length >= n && r.length <= t ? r.map((t, n) => e(t, `${i}[${n}]`)) : I(i, `expected a list of ${n} to ${t}`), U = (e) => ({ optional: e }), W = (e) => (t, n) => {
 	if (!t || typeof t != "object" || Array.isArray(t)) return I(n, "expected an object");
@@ -12,17 +256,21 @@ var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 		e === void 0 ? typeof a == "function" && I(o, "is missing") : r[i] = (typeof a == "function" ? a : a.optional)(e, o);
 	}
 	return r;
-}, G = z(/^[A-Za-z0-9_-]{1,40}$/, "an id of letters, digits, _ or -"), K = z(/^#[0-9a-fA-F]{6}$/, "a color like #a98577"), q = z(/^([a-z0-9_]+\.[a-z0-9_]+)?$/, "an entity like light.kitchen"), re = z(/^([a-z0-9]+:[a-z0-9-]+)?$/, "an icon like mdi:fan", 80), J = L(-500, 500), Y = L(0, 100), X = L(-3600, 3600), ie = H(J, 2, 2), ae = W({
+}, G = z(/^[A-Za-z0-9_-]{1,40}$/, "an id of letters, digits, _ or -"), K = z(/^#[0-9a-fA-F]{6}$/, "a color like #a98577"), q = z(/^([a-z0-9_]+\.[a-z0-9_]+)?$/, "an entity like light.kitchen"), Me = z(/^([a-z0-9]+:[a-z0-9-]+)?$/, "an icon like mdi:fan", 80), J = L(-500, 500), Y = L(0, 100), X = L(-3600, 3600), Ne = H(J, 2, 2), Pe = W({
 	id: G,
 	name: R(80),
 	floor: B("wood", "tile", "carpet", "concrete", "grass", "paving", "slate", "planks"),
 	wall: K,
-	points: H(ie, 60, 3),
+	points: H(Ne, 60, 3),
 	outdoor: U(V),
 	sensor: U(q)
-}), oe = W({
+}), Fe = W({
+	kind: B(...Object.keys(T)),
+	entity: U(q),
+	invert: U(V)
+}), Ie = W({
 	id: G,
-	kind: B("window", "door", "glassdoor", "gap", "garage"),
+	kind: B(...Object.keys(_)),
 	x: J,
 	y: J,
 	width: Y,
@@ -31,14 +279,12 @@ var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 	entity: U(q),
 	open: U(V),
 	flip: U(V),
-	cover: U(W({
-		kind: B("shutter", "blind", "curtain", "awning"),
-		entity: U(q),
-		invert: U(V)
-	}))
-}), se = W({
+	swing: U(V),
+	cover: U(Fe),
+	cover2: U(Fe)
+}), Le = W({
 	id: G,
-	kind: B("spot", "ceiling", "pendant", "wall", "floor", "table", "strip"),
+	kind: B(...Object.keys(b)),
 	x: J,
 	y: J,
 	z: L(-10, 20),
@@ -47,9 +293,9 @@ var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 	length: Y,
 	lumen: L(0, 5e4),
 	entity: U(q)
-}), ce = W({
+}), Re = W({
 	id: G,
-	kind: B(...Object.keys(x)),
+	kind: B(...Object.keys(h)),
 	x: J,
 	y: J,
 	w: Y,
@@ -58,10 +304,11 @@ var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 	angle: X,
 	color: K,
 	z: U(L(0, 20)),
+	flip: U(V),
 	entity: U(q),
 	name: U(R(80)),
-	icon: U(re)
-}), le = W({
+	icon: U(Me)
+}), ze = W({
 	id: G,
 	kind: B("gable", "hip", "shed", "flat"),
 	x: J,
@@ -72,26 +319,26 @@ var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 	pitch: L(0, 75),
 	color: K,
 	chimney: U(V)
-}), ue = W({
+}), Be = W({
 	src: z(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/, "a JPEG picture inside the file", 15e5),
 	x: J,
 	y: J,
 	width: L(.1, 500),
 	ratio: L(.01, 100)
-}), de = W({
+}), Ve = W({
 	id: G,
 	name: R(80),
 	height: L(1, 10),
-	rooms: H(ae, 80),
-	openings: H(oe, 200),
-	lamps: H(se, 200),
-	items: H(ce, 400),
-	roofs: U(H(le, 20)),
-	underlay: U(ue)
-}), fe = W({
+	rooms: H(Pe, 80),
+	openings: H(Ie, 200),
+	lamps: H(Le, 200),
+	items: H(Re, 400),
+	roofs: U(H(ze, 20)),
+	underlay: U(Be)
+}), He = W({
 	version: B(1),
 	north: L(-360, 360),
-	floors: H(de, 8, 1),
+	floors: H(Ve, 8, 1),
 	outside: W({
 		wall: B("brick", "plaster", "boards"),
 		color: K,
@@ -99,14 +346,14 @@ var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 		door: K
 	})
 });
-function pe(e) {
+function Ue(e) {
 	let t;
 	try {
 		t = JSON.parse(e);
 	} catch {
 		return I("", "is not a house file (no valid JSON)");
 	}
-	let n = fe(t, ""), r = /* @__PURE__ */ new Set();
+	let n = He(t, ""), r = /* @__PURE__ */ new Set();
 	for (let e of n.floors) {
 		e.roofs ??= [], r.has(e.id) && I("floors", `id ${e.id} is used twice`), r.add(e.id);
 		let t = /* @__PURE__ */ new Set();
@@ -123,7 +370,7 @@ function pe(e) {
 // src/house-builder.ts
 var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 	constructor(...e) {
-		super(...e), this.revision = 0, this.states = {}, this.language = "en", this.floorId = "", this.group = "rooms", this.mode = window.innerWidth < 900 ? "plan" : "both", this.view = "cut", this.night = !0, this.lampsOn = !0, this.box = {
+		super(...e), this.revision = 0, this.states = {}, this.language = "en", this.floorId = "", this.group = "rooms", this.search = "", this.mode = window.innerWidth < 900 ? "plan" : "both", this.view = "cut", this.night = !0, this.lampsOn = !0, this.box = {
 			x: -1,
 			y: -1,
 			w: 12
@@ -173,7 +420,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 					index: r
 				};
 			};
-			if (this.tool) this.tool.type === "room" || this.tool.type === "outdoor" ? (a("draw"), this.drawing = [u(this.floor, t)]) : a("pan");
+			if (this.tool) this.tool.type === "room" || this.tool.type === "outdoor" ? (a("draw"), this.drawing = [p(this.floor, t)]) : a("pan");
 			else if (i) {
 				let [e, t] = i.split(":");
 				a(e, Number(t));
@@ -201,7 +448,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				return;
 			}
 			let t = this.at(e);
-			this.tool && (this.pointer = this.tool.type === "shape" || this.tool.type === "room" || this.tool.type === "outdoor" ? u(this.floor, t) : t);
+			this.tool && (this.pointer = this.tool.type === "shape" || this.tool.type === "room" || this.tool.type === "outdoor" ? p(this.floor, t) : t);
 			let n = this.drag;
 			if (!n || n.id !== e.pointerId) return;
 			if (!n.moved) {
@@ -221,7 +468,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				return;
 			}
 			if (n.type === "draw") {
-				this.drawing = [this.drawing[0], u(this.floor, t)];
+				this.drawing = [this.drawing[0], p(this.floor, t)];
 				return;
 			}
 			let r = this.selected;
@@ -230,12 +477,12 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 			let i = t[0] - n.from[0], a = t[1] - n.from[1], o = this.floor;
 			if (r.type === "room") {
 				let e = this.thing("room", r.id);
-				if (n.type === "corner") h(o, e, n.index, u(o, [e.points[n.index][0] + i, e.points[n.index][1] + a], .1, e.id));
+				if (n.type === "corner") le(o, e, n.index, p(o, [e.points[n.index][0] + i, e.points[n.index][1] + a], .1, e.id));
 				else if (n.type === "edge") {
-					let t = e.points[n.index], r = e.points[(n.index + 1) % e.points.length], s = Math.hypot(r[0] - t[0], r[1] - t[1]) || 1, c = [-(r[1] - t[1]) / s, (r[0] - t[0]) / s], l = i * c[0] + a * c[1], d = u(o, [t[0] + c[0] * l, t[1] + c[1] * l], .1, e.id), f = (d[0] - t[0]) * c[0] + (d[1] - t[1]) * c[1];
-					A(o, e, n.index, c[0] * f, c[1] * f);
+					let t = e.points[n.index], r = e.points[(n.index + 1) % e.points.length], s = Math.hypot(r[0] - t[0], r[1] - t[1]) || 1, c = [-(r[1] - t[1]) / s, (r[0] - t[0]) / s], l = i * c[0] + a * c[1], u = p(o, [t[0] + c[0] * l, t[1] + c[1] * l], .1, e.id), d = (u[0] - t[0]) * c[0] + (u[1] - t[1]) * c[1];
+					g(o, e, n.index, c[0] * d, c[1] * d);
 				} else {
-					let t = e.points[0], n = u(o, [t[0] + i, t[1] + a], .1, e.id);
+					let t = e.points[0], n = p(o, [t[0] + i, t[1] + a], .1, e.id);
 					this.shift(n[0] - t[0], n[1] - t[1]);
 				}
 			} else {
@@ -265,7 +512,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				} else this.notice = this.s("Drag from one corner of the room to the opposite one.", "Sleep van de ene hoek van de kamer naar de hoek ertegenover.");
 			} else if (t.moved) t.before && this.changed();
 			else if (this.tool?.type === "shape") {
-				let e = u(this.floor, n), t = this.drawing || [];
+				let e = p(this.floor, n), t = this.drawing || [];
 				t.length > 2 && Math.hypot(e[0] - t[0][0], e[1] - t[0][1]) < Math.max(.25, 14 / this.scale) ? this.close() : (!t.length || Math.hypot(e[0] - t.at(-1)[0], e[1] - t.at(-1)[1]) > .05) && (this.drawing = [...t, e]);
 			} else if (this.tool?.type === "measure") {
 				let e = [...this.drawing || [], n];
@@ -281,7 +528,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 			let t = e.target, n = t.files?.[0];
 			if (t.value = "", n) try {
 				if (n.size > 15e6) throw Error(this.s("the file is too large", "het bestand is te groot"));
-				let e = pe(await n.text());
+				let e = Ue(await n.text());
 				if (!E(this.house) && !confirm(this.s("Replace the house by the one in this file? Nothing is saved until you press Save.", "Het huis vervangen door dat uit dit bestand? Er wordt niets opgeslagen tot je op Opslaan drukt."))) return;
 				this.edit(() => {
 					this.house = e, this.floorId = e.floors[0].id, this.selected = void 0, this.tool = void 0, this.drawing = void 0;
@@ -322,10 +569,10 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		return this.house.floors.find((e) => e.id === this.floorId) || this.house.floors[0];
 	}
 	connectedCallback() {
-		super.connectedCallback(), Z ? ({house: this.house, undo: this.undo, redo: this.redo, revision: this.base} = Z, this.dirty = !0) : (this.house = this.saved ? Q(this.saved) : v(this.s("Ground floor", "Begane grond")), this.base = this.revision), this.floorId = this.house.floors[0].id, window.addEventListener("keydown", this.key), this.fit(), this.hasUpdated && this.start();
+		super.connectedCallback(), Z ? ({house: this.house, undo: this.undo, redo: this.redo, revision: this.base} = Z, this.dirty = !0) : (this.house = this.saved ? Q(this.saved) : te(this.s("Ground floor", "Begane grond")), this.base = this.revision), this.floorId = this.house.floors[0].id, window.addEventListener("keydown", this.key), this.fit(), this.hasUpdated && this.start();
 	}
 	disconnectedCallback() {
-		window.removeEventListener("keydown", this.key), this.watch.disconnect(), this.scene?.dispose(), this.scene = void 0, clearTimeout(this.settle), cancelAnimationFrame(this.queued), super.disconnectedCallback();
+		window.removeEventListener("keydown", this.key), this.watch.disconnect(), this.scene?.dispose(), this.scene = void 0, Ae(), clearTimeout(this.settle), cancelAnimationFrame(this.queued), super.disconnectedCallback();
 	}
 	firstUpdated() {
 		this.start();
@@ -334,7 +581,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		this.plan && this.watch.observe(this.plan.parentElement), this.solid && this.watch.observe(this.solid);
 		try {
 			let e = this.solid.querySelector("canvas"), t = document.createElement("canvas");
-			e.replaceWith(t), this.scene = new ee(t), this.scene.onTap = (e) => this.tapSolid(e), this.scene.onGrab = (e) => this.tool || e.id !== this.selected?.id ? !1 : (this.grabbed = void 0, this.remember(), !0), this.scene.onMove = (e, t) => {
+			e.replaceWith(t), this.scene = new be(t), this.scene.onTap = (e) => this.tapSolid(e), this.scene.onGrab = (e) => this.tool || e.id !== this.selected?.id ? !1 : (this.grabbed = void 0, this.remember(), !0), this.scene.onMove = (e, t) => {
 				let n = this.thing(e.type, e.id);
 				n && (this.grabbed ??= [t[0] - n.x, t[1] - n.y], this.moveTo(e.type, n, [t[0] - this.grabbed[0], t[1] - this.grabbed[1]]), this.changed(!0));
 			}, this.scene.onDrop = () => this.changed(), this.solid.querySelector(".no3d").hidden = !0;
@@ -355,11 +602,12 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		this.scene?.setStates({
 			light: () => ({
 				level: this.lampsOn ? .9 : 0,
-				color: te(2800)
+				color: _e(2800)
 			}),
-			cover: (e) => this.tryout.get(e.id) ?? 0,
+			cover: (e, t) => this.tryout.get(`${e.id}/${t}`) ?? 0,
 			open: (e) => e.kind === "gap" ? 1 : this.tryout.get(`${e.id}/open`) ?? +!!e.open,
 			on: () => this.lampsOn,
+			air: (e) => this.airOf(e),
 			sun: () => this.night ? {
 				elevation: -9,
 				azimuth: 280
@@ -368,6 +616,14 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				azimuth: 200
 			}
 		});
+	}
+	airOf(e) {
+		return [
+			void 0,
+			"heat",
+			"cool",
+			"fan"
+		][this.tryout.get(`${e.id}/air`) ?? (e.kind.includes("airco") ? 2 : e.kind === "fan" ? 3 : 1)];
 	}
 	changed(e = !1) {
 		this.dirty = !0, Z = {
@@ -414,27 +670,30 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 	}
 	moveTo(e, t, [n, r]) {
 		if (e === "opening") {
-			let e = M(f(this.floor), [n, r], t.width, 1.2);
+			let e = u(m(this.floor), [n, r], t.width, 1.2);
 			if (e) {
-				let n = d(e.at, .05);
-				t.x = d(e.run.a[0] + e.run.dir[0] * n, .001), t.y = d(e.run.a[1] + e.run.dir[1] * n, .001);
+				let n = l(e.at, .05);
+				t.x = l(e.run.a[0] + e.run.dir[0] * n, .001), t.y = l(e.run.a[1] + e.run.dir[1] * n, .001);
 			}
-		} else t.x = d(n, .05), t.y = d(r, .05);
+			return;
+		}
+		let i = e === "item" && Math.min(t.w, t.d) < .3 ? .01 : .05;
+		t.x = l(n, i), t.y = l(r, i);
 	}
 	shift(e, t) {
 		let n = this.selected;
 		if (n) {
 			if (n.type === "room") {
-				let r = this.thing("room", n.id), i = p(this.floor, r);
-				for (let n of r.points) n[0] = d(n[0] + e, .001), n[1] = d(n[1] + t, .001);
+				let r = this.thing("room", n.id), i = f(this.floor, r);
+				for (let n of r.points) n[0] = l(n[0] + e, .001), n[1] = l(n[1] + t, .001);
 				for (let n of [
 					...i.lamps,
 					...i.items,
 					...i.openings
-				]) n.x = d(n.x + e, .001), n.y = d(n.y + t, .001);
+				]) n.x = l(n.x + e, .001), n.y = l(n.y + t, .001);
 			} else {
 				let r = this.thing(n.type, n.id);
-				r.x = d(r.x + e, .001), r.y = d(r.y + t, .001);
+				r.x = l(r.x + e, .001), r.y = l(r.y + t, .001);
 			}
 		}
 	}
@@ -449,7 +708,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		let e = this.selected;
 		if (!e || e.type === "room" || e.type === "roof") return;
 		let t = Q(this.thing(e.type, e.id));
-		t.id = _(), this.edit(() => {
+		t.id = D(), this.edit(() => {
 			this.moveTo(e.type, t, [t.x + .6, t.y + (e.type === "opening" ? .6 : 0)]), this.list(e.type).push(t), this.selected = {
 				type: e.type,
 				id: t.id
@@ -459,7 +718,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 	addRoom(e, t = !1) {
 		this.edit(() => {
 			let n = this.floor.rooms.length + 1, r = {
-				id: _(),
+				id: D(),
 				name: t ? this.s("Garden", "Tuin") : `${this.s("Room", "Kamer")} ${n}`,
 				points: e,
 				floor: t ? "paving" : "wood",
@@ -476,20 +735,20 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		let t = this.tool;
 		if (t) {
 			if (t.type === "opening") {
-				let { width: n, height: r, sill: i } = j[t.kind], a = M(f(this.floor), e, n, .8);
+				let { width: n, height: r, sill: i } = _[t.kind], a = u(m(this.floor), e, n, .8);
 				if (!a) {
 					this.notice = this.s("Tap on a wall to place it there.", "Tik op een muur om het daar te plaatsen.");
 					return;
 				}
 				let o = {
-					id: _(),
+					id: D(),
 					kind: t.kind,
 					x: e[0],
 					y: e[1],
 					width: n,
 					height: Math.min(r, this.floor.height - i),
 					sill: i,
-					...t.kind === "door" && !a.run.exterior ? { open: !0 } : {}
+					...v(t.kind) && !a.run.exterior ? { open: !0 } : {}
 				};
 				this.edit(() => {
 					this.moveTo("opening", o, e), this.floor.openings.push(o), this.selected = {
@@ -497,9 +756,18 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 						id: o.id
 					};
 				});
+			} else if (t.type === "cover") {
+				let n = d(this.floor).filter((e) => S(e.opening.kind)).map((t) => {
+					let n = (e[0] - t.x) * t.run.dir[0] + (e[1] - t.y) * t.run.dir[1], r = (e[0] - t.x) * t.run.out[0] + (e[1] - t.y) * t.run.out[1];
+					return {
+						opening: t.opening,
+						gap: Math.hypot(Math.max(Math.abs(n) - (t.to - t.from) / 2, 0), r)
+					};
+				}).sort((e, t) => e.gap - t.gap)[0];
+				n && n.gap < .9 ? this.cover(n.opening, t.kind) : this.notice = this.s("Tap a window or a glass door.", "Tik op een raam of een glazen deur.");
 			} else if (t.type === "lamp") {
 				let { z: n, beam: r, lumen: i, length: a } = b[t.kind], o = {
-					id: _(),
+					id: D(),
 					kind: t.kind,
 					x: e[0],
 					y: e[1],
@@ -509,22 +777,22 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 					length: a,
 					angle: 0
 				};
-				if (t.kind === "wall") {
-					let t = M(f(this.floor), e, 0, 1.5);
+				if (t.kind === "wall" || t.kind === "updown") {
+					let t = u(m(this.floor), e, 0, 1.5);
 					if (t) {
 						let n = Math.sign((e[0] - t.x) * -t.run.dir[1] + (e[1] - t.y) * t.run.dir[0]) || 1, r = [-t.run.dir[1] * n, t.run.dir[0] * n], i = t.run.exterior && r[0] * t.run.out[0] + r[1] * t.run.out[1] > 0 ? .3 : .12;
 						e = [t.x + r[0] * i, t.y + r[1] * i], o.angle = Math.round(Math.atan2(r[1], r[0]) * 180 / Math.PI);
 					}
 				}
 				this.edit(() => {
-					o.x = d(e[0], t.kind === "wall" ? .01 : .05), o.y = d(e[1], t.kind === "wall" ? .01 : .05), this.floor.lamps.push(o), this.selected = {
+					o.x = l(e[0], ["wall", "updown"].includes(t.kind) ? .01 : .05), o.y = l(e[1], ["wall", "updown"].includes(t.kind) ? .01 : .05), this.floor.lamps.push(o), this.selected = {
 						type: "lamp",
 						id: o.id
 					};
 				});
 			} else if (t.type === "item") {
-				let { w: n, d: r, h: i, color: a } = x[t.kind], o = {
-					id: _(),
+				let { w: n, d: r, h: i, color: a } = h[t.kind], o = {
+					id: D(),
 					kind: t.kind,
 					x: e[0],
 					y: e[1],
@@ -534,8 +802,8 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 					color: a,
 					angle: 0
 				};
-				this.edit(() => {
-					this.moveTo("item", o, this.toWall(o, e)), this.floor.items.push(o), this.selected = {
+				t.kind === "solar" && this.onRoof(o, e), this.edit(() => {
+					this.moveTo("item", o, t.kind === "solar" ? e : this.toWall(o, e)), this.floor.items.push(o), this.selected = {
 						type: "item",
 						id: o.id
 					};
@@ -543,28 +811,44 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 			}
 		}
 	}
+	cover(e, t) {
+		this.edit(() => {
+			let n = !!T[t].outside;
+			ie(e, n, t), this.tryout.set(`${e.id}/${+(ee(e, n) === "cover2")}`, .5), this.selected = {
+				type: "opening",
+				id: e.id
+			};
+		}), this.notice = "";
+	}
+	onRoof(e, [t, n]) {
+		let r = this.floor.roofs.find((e) => {
+			let r = -e.angle * Math.PI / 180, i = (t - e.x) * Math.cos(r) - (n - e.y) * Math.sin(r), a = (t - e.x) * Math.sin(r) + (n - e.y) * Math.cos(r);
+			return Math.abs(i) <= e.w / 2 && Math.abs(a) <= e.d / 2;
+		});
+		if (!r) return;
+		if (r.kind === "flat") {
+			e.z = this.floor.height + .23;
+			return;
+		}
+		let i = r.angle * Math.PI / 180, a = -(t - r.x) * Math.sin(i) + (n - r.y) * Math.cos(i), o = Math.tan(r.pitch * Math.PI / 180), s = r.d / 2 + .24, c = r.kind !== "shed" && a < 0, u = r.kind === "shed" ? a : Math.abs(a);
+		e.d = l(e.d * Math.cos(Math.atan(o)), .01), e.h = l(e.d * o + .09, .01), e.angle = r.angle + (c ? 180 : 0), e.z = l(this.floor.height + Math.max((s - u - e.d / 2) * o, 0) + .08, .01);
+	}
 	toWall(e, t) {
-		if ([
-			"table",
-			"coffee",
-			"rug",
-			"island",
-			"plant",
-			"tree",
-			"hedge",
-			"car",
-			"block",
-			"device",
-			"chair"
-		].includes(e.kind)) return t;
-		let n = M(f(this.floor), t, 0, e.d / 2 + .5);
-		if (!n) return t;
-		let r = Math.sign((t[0] - n.x) * -n.run.dir[1] + (t[1] - n.y) * n.run.dir[0]) || 1, i = [-n.run.dir[1] * r, n.run.dir[0] * r], a = e.d / 2 + .08;
-		return e.angle = Math.round(Math.atan2(i[1], i[0]) * 180 / Math.PI - 90), [n.x + i[0] * a, n.y + i[1] * a];
+		let n = h[e.kind];
+		if (!n?.wall) return t;
+		let r = u(m(this.floor), t, 0, e.d / 2 + .5);
+		if (!r) return t;
+		let i = Math.sign((t[0] - r.x) * -r.run.dir[1] + (t[1] - r.y) * r.run.dir[0]) || 1, a = [-r.run.dir[1] * i, r.run.dir[0] * i], o = r.run.exterior && a[0] * r.run.out[0] + a[1] * r.run.out[1] > 0, s = e.d / 2 + (o ? .25 : .065) + (n.z ? 0 : .015);
+		return e.angle = Math.round(Math.atan2(a[1], a[0]) * 180 / Math.PI - 90), [r.x + a[0] * s, r.y + a[1] * s];
 	}
 	tapSolid(e) {
+		if (this.tool?.type === "cover" && e.pick?.type === "opening") {
+			let t = this.floor.openings.find((t) => t.id === e.pick.id);
+			if (t && S(t.kind)) return this.cover(t, this.tool.kind);
+		}
 		if (this.tool) e.point && [
 			"opening",
+			"cover",
 			"lamp",
 			"item"
 		].includes(this.tool.type) ? this.put(e.point) : this.notice = this.s("Draw rooms on the floor plan.", "Kamers teken je op de plattegrond.");
@@ -573,7 +857,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 			id: e.pick.id
 		});
 		else {
-			let t = e.point && this.floor.rooms.find((t) => y(e.point, t.points));
+			let t = e.point && this.floor.rooms.find((t) => re(e.point, t.points));
 			this.select(t ? {
 				type: "room",
 				id: t.id
@@ -587,7 +871,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		return this.planSize[0] / this.box.w;
 	}
 	fit() {
-		let [e, t, n, r] = S(this.floor), i = Math.max(n - e + 1.6, (r - t + 1.6) * this.planSize[0] / this.planSize[1]);
+		let [e, t, n, r] = y(this.floor), i = Math.max(n - e + 1.6, (r - t + 1.6) * this.planSize[0] / this.planSize[1]);
 		this.box = {
 			x: (e + n - i) / 2,
 			y: (t + r) / 2 - i * this.planSize[1] / this.planSize[0] / 2,
@@ -607,7 +891,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		};
 	}
 	under(e) {
-		let t = this.at(e), n = this.floor.rooms.filter((e) => y(t, e.points)).sort((e, t) => Math.abs(D(e.points)) - Math.abs(D(t.points)))[0];
+		let t = this.at(e), n = this.floor.rooms.filter((e) => re(t, e.points)).sort((e, t) => Math.abs(w(e.points)) - Math.abs(w(t.points)))[0];
 		return n ? {
 			type: "room",
 			id: n.id
@@ -621,34 +905,55 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		this.edit(() => {
 			if (n) {
 				let n = e.points[t], r = e.points[(t + 1) % e.points.length];
-				e.points.splice(t + 1, 0, [d((n[0] + r[0]) / 2, .1), d((n[1] + r[1]) / 2, .1)]);
+				e.points.splice(t + 1, 0, [l((n[0] + r[0]) / 2, .1), l((n[1] + r[1]) / 2, .1)]);
 			} else e.points.length > 3 && e.points.splice(t, 1);
 		});
 	}
+	doorLines(e, t, n, i, o) {
+		let s = e.flip ? -1 : 1, c = -n * (e.swing ? -1 : 1), l = (e, t, n) => r`<path d=${`M${e} 0 l0 ${c * t} a${t} ${t} 0 0 ${+(n * c < 0)} ${n * t} ${-c * t}`} fill="none" stroke-width=${o * 1.4}></path>`;
+		if (e.kind === "door" || e.kind === "frontdoor") return l(-s * t / 2, t, s);
+		if (e.kind === "doubledoor" || e.kind === "french") return r`${l(-t / 2, t / 2, 1)}${l(t / 2, t / 2, -1)}`;
+		if (e.kind === "slidingdoor") {
+			let e = c * (i / 2 + .05);
+			return r`<path d=${`M${-t / 2} ${e}H${t / 2}M${s * t / 2} ${e}h${s * t * .6}m${-s * .12} -.08l${s * .12} .08l${-s * .12} .08`} fill="none" stroke-width=${o * 1.8}></path>`;
+		}
+		return e.kind === "glassdoor" ? r`<path d=${`M${-s * t * .4} 0h${s * t * .3}m${-s * .1} -.07l${s * .1} .07l${-s * .1} .07`} fill="none" stroke-width=${o * 1.6}></path>` : a;
+	}
 	drawPlan() {
-		let { x: e, y: n, w: i } = this.box, o = i * this.planSize[1] / this.planSize[0], s = 1 / this.scale, c = this.floor, u = this.selected, d = f(c), p = l(c, d), m = (e) => e.map((e) => e.join(",")).join(" "), h = matchMedia("(pointer:coarse)").matches ? 15 : 9, _ = u?.type === "room" ? c.rooms.find((e) => e.id === u.id) : void 0, v = (e) => e.toLocaleString(this.language, { maximumFractionDigits: 2 }), y = (e, t, n, i = 12) => r`<text class=${n} x=${e[0]} y=${e[1]} font-size=${i * s}>${t}</text>`, b = (e) => x[e]?.icon;
+		let { x: e, y: n, w: i } = this.box, o = i * this.planSize[1] / this.planSize[0], s = 1 / this.scale, c = this.floor, l = this.selected, u = m(c), f = d(c, u), p = (e) => e.map((e) => e.join(",")).join(" "), g = matchMedia("(pointer:coarse)").matches ? 15 : 9, _ = l?.type === "room" ? c.rooms.find((e) => e.id === l.id) : void 0, v = (e) => e.toLocaleString(this.language, { maximumFractionDigits: 2 }), y = (e, t, n, i = 12) => r`<text class=${n} x=${e[0]} y=${e[1]} font-size=${i * s}>${t}</text>`;
 		return t`<svg viewBox=${`${e} ${n} ${i} ${o}`} @pointerdown=${this.planDown} @pointermove=${this.planMove} @pointerup=${this.planUp} @pointercancel=${this.planUp} @wheel=${this.wheel} class=${this.tool ? "plan placing" : "plan"} aria-label=${this.s("Floor plan", "Plattegrond")}>
       <defs><pattern id="fine" width=".5" height=".5" patternUnits="userSpaceOnUse"><path d="M.5 0H0V.5" fill="none" class="grid" stroke-width=${s * .6}></path></pattern><pattern id="coarse" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="url(#fine)"></rect><path d="M5 0H0V5" fill="none" class="grid" stroke-width=${s * 1.6}></path></pattern></defs>
       <rect x=${e} y=${n} width=${i} height=${o} fill="url(#coarse)"></rect>
       ${c.underlay ? r`<image href=${c.underlay.src} x=${c.underlay.x} y=${c.underlay.y} width=${c.underlay.width} height=${c.underlay.width / c.underlay.ratio} opacity=".55" preserveAspectRatio="none"></image>` : a}
-      ${[...c.rooms].sort((e, t) => Number(!!t.outdoor) - Number(!!e.outdoor)).map((e) => r`<polygon class=${`room ${e.outdoor ? "outdoor" : ""} ${u?.id === e.id ? "chosen" : ""}`} data-type="room" data-id=${e.id} points=${m(e.points)} fill=${k[e.floor].color} stroke-width=${s * 1.5}></polygon>`)}
-      ${d.map((e) => r`<line class="wall" x1=${e.a[0]} y1=${e.a[1]} x2=${e.b[0]} y2=${e.b[1]} stroke-width=${e.exterior ? .24 : .12} stroke-linecap="square"></line>`)}
-      ${c.items.map((e) => r`<g data-type="item" data-id=${e.id} class=${`item ${u?.id === e.id ? "chosen" : ""}`} transform=${`translate(${e.x} ${e.y}) rotate(${e.angle})`}><rect x=${-e.w / 2} y=${-e.d / 2} width=${e.w} height=${e.d} rx=".05" fill=${e.color} stroke-width=${s * 1.4}></rect>${b(e.kind) && !["rug", "device"].includes(e.kind) ? r`<line x1=${-e.w / 2 + .06} x2=${e.w / 2 - .06} y1=${-e.d / 2 + .07} y2=${-e.d / 2 + .07} stroke-width=${s * 2}></line>` : a}${e.kind === "device" ? r`<circle r=".2" stroke-width=${s * 1.4} fill="#4f7fb5"></circle>` : a}</g>`)}
-      ${p.map(({ opening: e, run: t, from: n, to: i, x: o, y: c }) => {
-			let l = i - n, d = Math.atan2(t.dir[1], t.dir[0]) * 180 / Math.PI, f = Math.sign(-t.dir[1] * t.out[0] + t.dir[0] * t.out[1]) || 1, p = t.exterior ? .24 : .12;
-			return r`<g data-type="opening" data-id=${e.id} class=${`opening ${u?.id === e.id ? "chosen" : ""}`} transform=${`translate(${o} ${c}) rotate(${d})`}><rect class="touch" x=${-l / 2} y=${-Math.max(.2, 14 * s)} width=${l} height=${Math.max(.4, 28 * s)}></rect><rect class=${e.kind} x=${-l / 2} y=${-p / 2 - .01} width=${l} height=${p + .02} stroke-width=${s * 1.2}></rect>${e.kind === "door" ? r`<path d=${`M${(e.flip ? 1 : -1) * l / 2} 0 l0 ${-f * l} a${l} ${l} 0 0 ${+((e.flip ? 1 : -1) * f < 0)} ${(e.flip ? -1 : 1) * l} ${f * l}`} fill="none" stroke-width=${s * 1.4}></path>` : a}${e.cover ? r`<line class="cover" x1=${-l / 2} x2=${l / 2} y1=${f * (e.cover.kind === "shutter" || e.cover.kind === "awning" ? .2 : -.2)} y2=${f * (e.cover.kind === "shutter" || e.cover.kind === "awning" ? .2 : -.2)} stroke-width=${s * 3}></line>` : a}</g>`;
+      ${[...c.rooms].sort((e, t) => Number(!!t.outdoor) - Number(!!e.outdoor)).map((e) => r`<polygon class=${`room ${e.outdoor ? "outdoor" : ""} ${l?.id === e.id ? "chosen" : ""}`} data-type="room" data-id=${e.id} points=${p(e.points)} fill=${C[e.floor].color} stroke-width=${s * 1.5}></polygon>`)}
+      ${u.map((e) => r`<line class="wall" x1=${e.a[0]} y1=${e.a[1]} x2=${e.b[0]} y2=${e.b[1]} stroke-width=${e.exterior ? .24 : .12} stroke-linecap="square"></line>`)}
+      ${[...c.items].sort((e, t) => x(e, c.height) + e.h * .01 - x(t, c.height) - t.h * .01).filter((e) => e.kind !== "solar" || this.group === "roof" || l?.id === e.id).map((e) => {
+			let { w: t, d: n } = e, i = x(e, c.height) > 1.4 || [
+				"pergola",
+				"parasol",
+				"solar"
+			].includes(e.kind), o = s * 1.4, u = h[e.kind], d = e.kind === "cornersofa" ? Math.min(.95, n * .55) : e.kind === "loungeset" ? .75 : e.kind === "cornerdesk" ? .7 : e.kind === "cornercabinet" ? .6 : e.kind === "cornerstairs" ? .9 : 0, f = (/* @__PURE__ */ "pouf.roundcoffee.sidetable.roundrug.oval.roundtable.barstool.watertank.robotvacuum.spiral.roundcolumn.plant.palm.vase.christmastree.tree.conifer.shrub.parasol.firepit.hottub.pond.trampoline.rainbarrel.smoke.vent.accesspoint.ceilingfan.fan.purifier.smartspeaker.dogbed.laundrybasket.freebath".split(".")).includes(e.kind);
+			return r`<g data-type="item" data-id=${e.id} class=${`item ${i ? "high" : ""} ${l?.id === e.id ? "chosen" : ""}`} transform=${`translate(${e.x} ${e.y}) rotate(${e.angle})${e.flip ? " scale(-1 1)" : ""}`}>${Math.min(t, n) < 24 * s ? r`<rect class="touch" x=${-Math.max(t / 2, 12 * s)} y=${-Math.max(n / 2, 12 * s)} width=${Math.max(t, 24 * s)} height=${Math.max(n, 24 * s)}></rect>` : a}${e.kind === "device" ? r`<circle r=".2" stroke-width=${o} fill="#4f7fb5"></circle>` : d ? r`<path class="shape" d=${`M${-t / 2} ${-n / 2}H${t / 2}V${-n / 2 + d}H${-t / 2 + d}V${n / 2}H${-t / 2}Z`} fill=${e.color} stroke-width=${o}></path>` : f ? r`<ellipse class="shape" rx=${t / 2} ry=${n / 2} fill=${e.color} stroke-width=${o}></ellipse>` : r`<rect x=${-t / 2} y=${-n / 2} width=${t} height=${n} rx=${Math.min(.05, n / 3)} fill=${e.color} stroke-width=${o}></rect>${u?.wall && n > .2 ? r`<line x1=${-t / 2 + .06} x2=${t / 2 - .06} y1=${-n / 2 + .07} y2=${-n / 2 + .07} stroke-width=${s * 2}></line>` : a}`}</g>`;
 		})}
-      ${c.lamps.map((e) => r`<g data-type="lamp" data-id=${e.id} class=${`lamp ${u?.id === e.id ? "chosen" : ""} ${e.entity ? "" : "loose"}`} transform=${`translate(${e.x} ${e.y}) rotate(${e.angle})`}><circle class="touch" r=${Math.max(.2, 15 * s)}></circle>${e.kind === "strip" ? r`<rect x=${-e.length / 2} y="-.05" width=${e.length} height=".1" rx=".05" stroke-width=${s * 1.5}></rect>` : r`<circle r=${Math.max(.1, 6 * s)} stroke-width=${s * 1.8}></circle>`}${e.kind === "wall" ? r`<line x1="0" x2=".35" y1="0" y2="0" stroke-width=${s * 2}></line>` : a}</g>`)}
-      ${u?.type === "roof" || this.group === "roof" ? c.roofs.map((e) => r`<g data-type="roof" data-id=${e.id} class=${`roof ${u?.id === e.id ? "chosen" : ""}`} transform=${`translate(${e.x} ${e.y}) rotate(${e.angle})`}><rect x=${-e.w / 2} y=${-e.d / 2} width=${e.w} height=${e.d} stroke-width=${s * 2}></rect>${e.kind === "gable" || e.kind === "hip" ? r`<line x1=${-e.w / 2} x2=${e.w / 2} y1="0" y2="0" stroke-width=${s * 2}></line>` : a}</g>`) : a}
+      ${f.map(({ opening: e, run: t, from: n, to: i, x: o, y: c }) => {
+			let u = i - n, d = Math.atan2(t.dir[1], t.dir[0]) * 180 / Math.PI, f = Math.sign(-t.dir[1] * t.out[0] + t.dir[0] * t.out[1]) || 1, p = t.exterior ? .24 : .12;
+			return r`<g data-type="opening" data-id=${e.id} class=${`opening ${l?.id === e.id ? "chosen" : ""}`} transform=${`translate(${o} ${c}) rotate(${d})`}><rect class="touch" x=${-u / 2} y=${-Math.max(.2, 14 * s)} width=${u} height=${Math.max(.4, 28 * s)}></rect><rect class=${e.kind} x=${-u / 2} y=${-p / 2 - .01} width=${u} height=${p + .02} stroke-width=${s * 1.2}></rect>${this.doorLines(e, u, f, p, s)}${oe(e).map((e) => {
+				if (!e) return a;
+				let t = f * (T[e.kind].outside ? .2 : -.2);
+				return r`<line class="cover" x1=${-u / 2} x2=${u / 2} y1=${t} y2=${t} stroke-width=${s * 3}></line>`;
+			})}</g>`;
+		})}
+      ${c.lamps.map((e) => r`<g data-type="lamp" data-id=${e.id} class=${`lamp ${l?.id === e.id ? "chosen" : ""} ${e.entity ? "" : "loose"}`} transform=${`translate(${e.x} ${e.y}) rotate(${e.angle})`}><circle class="touch" r=${Math.max(.2, 15 * s)}></circle>${O(e.kind) ? r`<rect x=${-e.length / 2} y="-.05" width=${e.length} height=".1" rx=".05" stroke-width=${s * 1.5}></rect>` : r`<circle r=${Math.max(.1, 6 * s)} stroke-width=${s * 1.8}></circle>`}${e.kind === "wall" || e.kind === "updown" ? r`<line x1="0" x2=".35" y1="0" y2="0" stroke-width=${s * 2}></line>` : a}</g>`)}
+      ${l?.type === "roof" || this.group === "roof" ? c.roofs.map((e) => r`<g data-type="roof" data-id=${e.id} class=${`roof ${l?.id === e.id ? "chosen" : ""}`} transform=${`translate(${e.x} ${e.y}) rotate(${e.angle})`}><rect x=${-e.w / 2} y=${-e.d / 2} width=${e.w} height=${e.d} stroke-width=${s * 2}></rect>${e.kind === "gable" || e.kind === "hip" ? r`<line x1=${-e.w / 2} x2=${e.w / 2} y1="0" y2="0" stroke-width=${s * 2}></line>` : a}</g>`) : a}
       ${c.rooms.map((e) => {
-			let [t, n] = g(e.points);
-			return r`${y([t, n], e.name, "name", 13)}${y([t, n + 15 * s], `${v(Math.abs(D(e.points)))} m²`, "size", 11)}`;
+			let [t, n] = se(e.points);
+			return r`${y([t, n], e.name, "name", 13)}${y([t, n + 15 * s], `${v(Math.abs(w(e.points)))} m²`, "size", 11)}`;
 		})}
       ${_ ? r`${_.points.map((e, t) => {
-			let n = _.points[(t + 1) % _.points.length], i = [(e[0] + n[0]) / 2, (e[1] + n[1]) / 2], a = Math.hypot(n[0] - e[0], n[1] - e[1]), o = Math.sign(D(_.points)) || 1, c = [(n[1] - e[1]) / a * o, -(n[0] - e[0]) / a * o];
-			return r`${y([i[0] + c[0] * 24 * s, i[1] + c[1] * 24 * s + 4 * s], `${v(a)} m`, "size", 12)}<rect class="handle" data-handle=${`edge:${t}`} x=${i[0] - h * s} y=${i[1] - h * s * .55} width=${h * 2 * s} height=${h * 1.1 * s} rx=${4 * s} stroke-width=${s * 2} transform=${`rotate(${Math.atan2(n[1] - e[1], n[0] - e[0]) * 180 / Math.PI} ${i[0]} ${i[1]})`} @dblclick=${() => this.corner(_, t, !0)}></rect>`;
-		})}${_.points.map((e, t) => r`<circle class="handle" data-handle=${`corner:${t}`} cx=${e[0]} cy=${e[1]} r=${h * .8 * s} stroke-width=${s * 2} @dblclick=${() => this.corner(_, t, !1)}></circle>`)}` : a}
-      ${this.drawing?.length ? this.tool?.type === "shape" || this.tool?.type === "measure" ? r`<polyline class="draw" points=${m([...this.drawing, ...this.pointer && !(this.tool.type === "measure" && this.drawing.length > 1) ? [this.pointer] : []])} stroke-width=${s * 2.5}></polyline>${this.drawing.map((e) => r`<circle class="handle" cx=${e[0]} cy=${e[1]} r=${5 * s} stroke-width=${s * 2}></circle>`)}` : this.drawing[1] ? r`<rect class="draw" x=${Math.min(this.drawing[0][0], this.drawing[1][0])} y=${Math.min(this.drawing[0][1], this.drawing[1][1])} width=${Math.abs(this.drawing[0][0] - this.drawing[1][0])} height=${Math.abs(this.drawing[0][1] - this.drawing[1][1])} stroke-width=${s * 2.5}></rect>${y([(this.drawing[0][0] + this.drawing[1][0]) / 2, (this.drawing[0][1] + this.drawing[1][1]) / 2], `${v(Math.abs(this.drawing[0][0] - this.drawing[1][0]))} × ${v(Math.abs(this.drawing[0][1] - this.drawing[1][1]))} m`, "name", 14)}` : a : a}
+			let n = _.points[(t + 1) % _.points.length], i = [(e[0] + n[0]) / 2, (e[1] + n[1]) / 2], a = Math.hypot(n[0] - e[0], n[1] - e[1]), o = Math.sign(w(_.points)) || 1, c = [(n[1] - e[1]) / a * o, -(n[0] - e[0]) / a * o];
+			return r`${y([i[0] + c[0] * 24 * s, i[1] + c[1] * 24 * s + 4 * s], `${v(a)} m`, "size", 12)}<rect class="handle" data-handle=${`edge:${t}`} x=${i[0] - g * s} y=${i[1] - g * s * .55} width=${g * 2 * s} height=${g * 1.1 * s} rx=${4 * s} stroke-width=${s * 2} transform=${`rotate(${Math.atan2(n[1] - e[1], n[0] - e[0]) * 180 / Math.PI} ${i[0]} ${i[1]})`} @dblclick=${() => this.corner(_, t, !0)}></rect>`;
+		})}${_.points.map((e, t) => r`<circle class="handle" data-handle=${`corner:${t}`} cx=${e[0]} cy=${e[1]} r=${g * .8 * s} stroke-width=${s * 2} @dblclick=${() => this.corner(_, t, !1)}></circle>`)}` : a}
+      ${this.drawing?.length ? this.tool?.type === "shape" || this.tool?.type === "measure" ? r`<polyline class="draw" points=${p([...this.drawing, ...this.pointer && !(this.tool.type === "measure" && this.drawing.length > 1) ? [this.pointer] : []])} stroke-width=${s * 2.5}></polyline>${this.drawing.map((e) => r`<circle class="handle" cx=${e[0]} cy=${e[1]} r=${5 * s} stroke-width=${s * 2}></circle>`)}` : this.drawing[1] ? r`<rect class="draw" x=${Math.min(this.drawing[0][0], this.drawing[1][0])} y=${Math.min(this.drawing[0][1], this.drawing[1][1])} width=${Math.abs(this.drawing[0][0] - this.drawing[1][0])} height=${Math.abs(this.drawing[0][1] - this.drawing[1][1])} stroke-width=${s * 2.5}></rect>${y([(this.drawing[0][0] + this.drawing[1][0]) / 2, (this.drawing[0][1] + this.drawing[1][1]) / 2], `${v(Math.abs(this.drawing[0][0] - this.drawing[1][0]))} × ${v(Math.abs(this.drawing[0][1] - this.drawing[1][1]))} m`, "name", 14)}` : a : a}
     </svg>`;
 	}
 	number(e, n, r, { step: i = .1, min: a = .05, max: o = 100, unit: s = "m" } = {}) {
@@ -660,8 +965,8 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 	text(e, n, r, i = 80) {
 		return t`<label class="field"><span>${e}</span><input maxlength=${i} .value=${n} @change=${(e) => this.edit(() => r(e.target.value.trim()))}></label>`;
 	}
-	choose(e, n, r, i) {
-		return t`<label class="field"><span>${e}</span><select @change=${(e) => this.edit(() => i(e.target.value))}>${r.map(([e, r]) => t`<option value=${e} ?selected=${e === n}>${r}</option>`)}</select></label>`;
+	choose(e, n, r, i, a = !1) {
+		return t`<label class=${a ? "field wide" : "field"}><span>${e}</span><select @change=${(e) => this.edit(() => i(e.target.value))}>${r.map(([e, r]) => t`<option value=${e} ?selected=${e === n}>${r}</option>`)}</select></label>`;
 	}
 	color(e, n, r) {
 		return t`<label class="field"><span>${e}</span><input type="color" .value=${n} @change=${(e) => this.edit(() => r(e.target.value))}></label>`;
@@ -672,7 +977,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 	entity(e, n, r, i, o) {
 		let s = this.picker?.key === e, c = (this.picker?.query || "").toLowerCase().split(/\s+/).filter(Boolean), l = s ? Object.values(this.states).filter((e) => e && (!i.length || i.includes(e.entity_id.split(".")[0]))).map((e) => ({
 			id: e.entity_id,
-			name: N(this.states, e.entity_id)
+			name: A(this.states, e.entity_id)
 		})).filter((e) => c.every((t) => `${e.name} ${e.id}`.toLowerCase().includes(t))).sort((e, t) => e.name.localeCompare(t.name, this.language)) : [];
 		return t`<div class="field wide"><span>${n}</span>${s ? t`<input autofocus placeholder=${this.s("Search by name", "Zoek op naam")} .value=${this.picker.query} @input=${(t) => this.picker = {
 			key: e,
@@ -687,7 +992,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				key: e,
 				query: ""
 			}, await this.updateComplete, this.renderRoot.querySelector("input[autofocus]")?.focus();
-		}}><ha-icon icon=${r ? "mdi:link-variant" : "mdi:link-variant-plus"}></ha-icon><span>${r ? this.states[r] ? N(this.states, r) : `${r} (${this.s("not found", "niet gevonden")})` : this.s("Choose a device", "Apparaat kiezen")}</span></button>`}</div>`;
+		}}><ha-icon icon=${r ? "mdi:link-variant" : "mdi:link-variant-plus"}></ha-icon><span>${r ? this.states[r] ? A(this.states, r) : `${r} (${this.s("not found", "niet gevonden")})` : this.s("Choose a device", "Apparaat kiezen")}</span></button>`}</div>`;
 	}
 	tryIt(e, n, r) {
 		return t`<label class="field wide"><span>${e}</span><input type="range" min="0" max="100" .value=${String(Math.round((this.tryout.get(n) ?? r) * 100))} @input=${(e) => {
@@ -701,14 +1006,20 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		if (e.type === "room") {
 			let e = o, r = e.points.length === 4 && [0, 1].every((t) => Math.abs(Math.abs(e.points[t][0] - e.points[t + 1][0]) * Math.abs(e.points[t][1] - e.points[t + 1][1])) < 1e-6), c = e.points.map((e) => e[0]), l = e.points.map((e) => e[1]), u = Math.min(...c), d = Math.max(...c), f = Math.min(...l), p = Math.max(...l), m = (t, n) => e.points.findIndex((r, i) => r[t] === n && e.points[(i + 1) % 4][t] === n);
 			return t`<h3>${e.outdoor ? this.s("Outdoor area", "Buitenruimte") : this.s("Room", "Kamer")}</h3>${this.text(this.s("Name", "Naam"), e.name, (t) => e.name = t || e.name)}
-        ${r ? t`${this.number(this.s("Width", "Breedte"), d - u, (t) => A(n, e, m(0, d), t - (d - u), 0), { min: .5 })}${this.number(this.s("Depth", "Diepte"), p - f, (t) => A(n, e, m(1, p), 0, t - (p - f)), { min: .5 })}` : a}
-        ${this.choose(this.s("Floor", "Vloer"), e.floor, i(k), (t) => e.floor = t)}${e.outdoor ? a : this.color(this.s("Walls", "Muren"), e.wall, (t) => e.wall = t)}
+        ${r ? t`${this.number(this.s("Width", "Breedte"), d - u, (t) => g(n, e, m(0, d), t - (d - u), 0), { min: .5 })}${this.number(this.s("Depth", "Diepte"), p - f, (t) => g(n, e, m(1, p), 0, t - (p - f)), { min: .5 })}` : a}
+        ${this.choose(this.s("Floor", "Vloer"), e.floor, i(C), (t) => e.floor = t)}${e.outdoor ? a : this.color(this.s("Walls", "Muren"), e.wall, (t) => e.wall = t)}
         ${this.entity("sensor", this.s("Temperature", "Temperatuur"), e.sensor, ["sensor", "climate"], (t) => e.sensor = t)}
         <p class="muted wide">${this.s("Drag a side or a corner. Double-click a side to add a corner, and a corner to remove it.", "Sleep aan een zijde of hoek. Dubbelklik op een zijde voor een extra hoek, en op een hoek om die weg te halen.")}</p>${s}`;
 		}
 		if (e.type === "opening") {
-			let e = o, c = e.kind === "window" || e.kind === "glassdoor";
-			return t`<h3>${r(j[e.kind])}</h3>${this.choose(this.s("Kind", "Soort"), e.kind, i(j), (t) => e.kind = t)}${this.number(this.s("Width", "Breedte"), e.width, (t) => e.width = t, {
+			let e = o, c = S(e.kind), l = v(e.kind) || e.kind === "french" || e.kind === "glassdoor", u = l && e.kind !== "slidingdoor" && e.kind !== "glassdoor", d = e.kind === "doubledoor" || e.kind === "french", f = (n, r, i) => t`<button class=${e[i] ? "active" : ""} aria-pressed=${!!e[i]} @click=${() => {
+				this.tryout.set(`${e.id}/open`, 1), this.edit(() => e[i] = !e[i]);
+			}}><ha-icon icon=${n}></ha-icon>${r}</button>`, p = (n) => {
+				let i = ee(e, n), o = i && e[i], s = +(i === "cover2"), c = Object.entries(T).filter(([, e]) => !!e.outside === n).map(([e, t]) => [e, r(t)]);
+				return t`${this.choose(n ? this.s("Outside: shutter or awning", "Buiten: rolluik of zonwering") : this.s("Inside: curtain or blind", "Binnen: gordijn of jaloezie"), o?.kind || "", [["", this.s("None", "Geen")], ...c], (t) => ie(e, n, t), !0)}
+          ${o ? t`${this.entity(i, r(T[o.kind]), o.entity, ["cover"], (e) => o.entity = e)}${this.check(this.s("Open and closed are swapped", "Open en dicht zijn omgedraaid"), !!o.invert, (e) => o.invert = e)}${this.tryIt(this.s("Try out: open to closed", "Uitproberen: open naar dicht"), `${e.id}/${s}`, 0)}` : a}`;
+			};
+			return t`<h3>${r(_[e.kind])}</h3>${this.choose(this.s("Kind", "Soort"), e.kind, i(_), (t) => e.kind = t, !0)}${this.number(this.s("Width", "Breedte"), e.width, (t) => e.width = t, {
 				min: .3,
 				max: 12
 			})}${this.number(this.s("Height", "Hoogte"), e.height, (t) => e.height = Math.min(t, n.height - e.sill), {
@@ -718,15 +1029,13 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				min: 0,
 				max: 6
 			})}
+        ${l ? t`<div class="field wide"><span>${this.s("Mirror", "Spiegelen")}</span><div class="row mirrors">${d ? a : f("mdi:flip-horizontal", u ? this.s("Hinges left/right", "Scharnier links/rechts") : this.s("Slides left/right", "Schuift links/rechts"), "flip")}${e.kind === "glassdoor" ? a : f("mdi:flip-vertical", u ? this.s("Opens in/out", "Opent naar binnen/buiten") : this.s("Other side of the wall", "Andere kant van de muur"), "swing")}</div></div>` : a}
+        ${e.kind === "garage" || l ? this.tryIt(this.s("Try out: closed to open", "Uitproberen: dicht naar open"), `${e.id}/open`, +!!e.open) : a}
         ${e.kind === "gap" ? a : this.entity("contact", e.kind === "garage" ? this.s("Garage door", "Garagedeur") : this.s("Open/closed sensor", "Open/dicht-sensor"), e.entity, e.kind === "garage" ? ["cover"] : ["binary_sensor", "cover"], (t) => e.entity = t)}
-        ${e.kind === "door" ? t`${this.check(this.s("Hinges on the other side", "Scharnieren aan de andere kant"), !!e.flip, (t) => e.flip = t)}${e.entity ? a : this.check(this.s("Usually open", "Staat meestal open"), !!e.open, (t) => e.open = t)}` : a}
-        ${c ? t`${this.choose(this.s("Shutter or curtain", "Rolluik of gordijn"), e.cover?.kind || "", [["", this.s("None", "Geen")], ...i(T)], (t) => {
-				t ? e.cover = {
-					...e.cover,
-					kind: t
-				} : delete e.cover;
-			})}${e.cover ? t`${this.entity("cover", r(T[e.cover.kind]), e.cover.entity, ["cover"], (t) => e.cover.entity = t)}${this.check(this.s("Open and closed are swapped", "Open en dicht zijn omgedraaid"), !!e.cover.invert, (t) => e.cover.invert = t)}${this.tryIt(this.s("Try out: open to closed", "Uitproberen: open naar dicht"), e.id, 0)}` : a}` : a}
-        ${e.kind === "garage" || e.kind === "door" ? this.tryIt(this.s("Try out: closed to open", "Uitproberen: dicht naar open"), `${e.id}/open`, +!!e.open) : a}${s}`;
+        ${l && !e.entity ? this.check(this.s("Usually open", "Staat meestal open"), !!e.open, (t) => {
+				this.tryout.delete(`${e.id}/open`), e.open = t;
+			}) : a}
+        ${c ? t`${p(!0)}${p(!1)}` : a}${s}`;
 		}
 		if (e.type === "lamp") {
 			let e = o, n = e.z < 0;
@@ -761,10 +1070,10 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				min: .01,
 				max: 8
 			})}
-        ${e.kind === "strip" ? this.number(this.s("Length", "Lengte"), e.length, (t) => e.length = t, {
+        ${O(e.kind) ? this.number(this.s("Length", "Lengte"), e.length, (t) => e.length = t, {
 				min: .2,
 				max: 30
-			}) : a}${e.kind === "strip" || e.kind === "wall" ? this.number(this.s("Turned", "Gedraaid"), e.angle, (t) => e.angle = t, {
+			}) : a}${O(e.kind) || e.kind === "wall" || e.kind === "updown" ? this.number(this.s("Turned", "Gedraaid"), e.angle, (t) => e.angle = t, {
 				step: 15,
 				min: -360,
 				max: 360,
@@ -772,11 +1081,33 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 			}) : a}${s}`;
 		}
 		if (e.type === "item") {
-			let e = o, n = x[e.kind];
-			return t`<h3>${n ? r(n) : e.kind}</h3>${e.kind === "device" ? t`${this.text(this.s("Name", "Naam"), e.name || "", (t) => e.name = t)}${this.text(this.s("Icon", "Icoon"), e.icon || "", (t) => {
+			let e = o, i = h[e.kind];
+			return t`<h3>${i ? r(i) : e.kind}</h3>${e.kind === "device" ? t`${this.text(this.s("Name", "Naam"), e.name || "", (t) => e.name = t)}${this.text(this.s("Icon", "Icoon"), e.icon || "", (t) => {
 				!t || /^[a-z0-9]+:[a-z0-9-]+$/.test(t) ? e.icon = t : this.notice = this.s("An icon looks like mdi:fan.", "Een icoon ziet eruit als mdi:fan.");
 			})}` : a}
-        ${n?.device ? this.entity("item", this.s("Device", "Apparaat"), e.entity, [], (t) => e.entity = t) : a}
+        ${i?.device ? this.entity("item", this.s("Device", "Apparaat"), e.entity, Array.isArray(i.device) ? i.device : [], (t) => e.entity = t) : a}
+        ${e.kind.includes("airco") ? t`<div class="field wide"><span>${this.s("Try out", "Uitproberen")}</span><div class="seg" role="group" aria-label=${this.s("Try out", "Uitproberen")}>${[
+				[
+					0,
+					"mdi:power",
+					this.s("Off", "Uit")
+				],
+				[
+					1,
+					"mdi:fire",
+					this.s("Heat", "Warm")
+				],
+				[
+					2,
+					"mdi:snowflake",
+					this.s("Cool", "Koel")
+				]
+			].map(([n, r, i]) => {
+				let a = (this.tryout.get(`${e.id}/air`) ?? 2) === n;
+				return t`<button class=${a ? "active" : ""} aria-pressed=${a} @click=${() => {
+					this.tryout.set(`${e.id}/air`, n), this.light(), this.requestUpdate();
+				}}><ha-icon icon=${r}></ha-icon>${i}</button>`;
+			})}</div></div>` : a}
         ${e.kind === "device" ? a : t`${this.number(this.s("Width", "Breedte"), e.w, (t) => e.w = t, {
 				step: .05,
 				max: 40
@@ -788,7 +1119,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				step: .05,
 				min: .01,
 				max: 12
-			})}${this.number(this.s("Above the floor", "Boven de vloer"), e.z ?? w[e.kind] ?? 0, (t) => e.z = t, {
+			})}${this.number(this.s("Above the floor", "Boven de vloer"), x(e, n.height), (t) => e.z = t, {
 				step: .05,
 				min: 0,
 				max: 10
@@ -799,7 +1130,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 				max: 360,
 				unit: "°"
 			})}${this.color(this.s("Color", "Kleur"), e.color, (t) => e.color = t)}`}
-        <div class="row"><button @click=${() => this.edit(() => e.angle = (e.angle + 90) % 360)}><ha-icon icon="mdi:rotate-right"></ha-icon>90°</button></div>${s}`;
+        <div class="row"><button @click=${() => this.edit(() => e.angle = (e.angle + 90) % 360)}><ha-icon icon="mdi:rotate-right"></ha-icon>90°</button>${e.kind === "device" ? a : t`<button class=${e.flip ? "active" : ""} aria-pressed=${!!e.flip} @click=${() => this.edit(() => e.flip = !e.flip)}><ha-icon icon="mdi:flip-horizontal"></ha-icon>${this.s("Mirror", "Spiegelen")}</button>`}</div>${s}`;
 		}
 		let c = o;
 		return t`<h3>${this.s("Roof", "Dak")}</h3>${this.choose(this.s("Kind", "Soort"), c.kind, [
@@ -850,12 +1181,12 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		}}><ha-icon icon="mdi:delete-outline"></ha-icon>${this.s("Delete this floor", "Deze verdieping verwijderen")}</button>` : a}${this.fileSection()}`;
 	}
 	fileSection() {
-		return t`<h3>${this.s("House file", "Huisbestand")}</h3><div class="row wide"><label class="filebtn"><ha-icon icon="mdi:file-import-outline"></ha-icon>${this.s("Import", "Importeren")}<input type="file" accept=".json,application/json" @change=${this.importHouse}></label><button ?disabled=${E(this.house)} @click=${() => this.download(new Blob([F(this.house)], { type: "application/json" }), "family-home.json")}><ha-icon icon="mdi:file-export-outline"></ha-icon>${this.s("Export", "Exporteren")}</button><button ?disabled=${this.busy || E(this.house)} @click=${() => this.download3d()}><ha-icon icon="mdi:cube-send"></ha-icon>${this.s("Download 3D", "3D downloaden")}</button></div>`;
+		return t`<h3>${this.s("House file", "Huisbestand")}</h3><div class="row wide"><label class="filebtn"><ha-icon icon="mdi:file-import-outline"></ha-icon>${this.s("Import", "Importeren")}<input type="file" accept=".json,application/json" @change=${this.importHouse}></label><button ?disabled=${E(this.house)} @click=${() => this.download(new Blob([je(this.house)], { type: "application/json" }), "family-home.json")}><ha-icon icon="mdi:file-export-outline"></ha-icon>${this.s("Export", "Exporteren")}</button><button ?disabled=${this.busy || E(this.house)} @click=${() => this.download3d()}><ha-icon icon="mdi:cube-send"></ha-icon>${this.s("Download 3D", "3D downloaden")}</button></div>`;
 	}
 	async download3d() {
 		this.busy = !0;
 		try {
-			let { houseGlb: e } = await import("./family-home-export-3d-BeFLMMGz.js");
+			let { houseGlb: e } = await import("./family-home-export-3d-DVz2hyqU.js");
 			this.download(new Blob([await e(this.house)], { type: "model/gltf-binary" }), "family-home.glb");
 		} catch (e) {
 			console.error(e), this.notice = this.s("The 3D file could not be made.", "Het 3D-bestand kon niet worden gemaakt.");
@@ -873,7 +1204,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		if (!t || !n || !i || !(r > 0)) return;
 		let a = r / Math.max(Math.hypot(n[0] - t[0], n[1] - t[1]), .01);
 		this.edit(() => {
-			i.x = d(t[0] - (t[0] - i.x) * a, .001), i.y = d(t[1] - (t[1] - i.y) * a, .001), i.width = Math.min(Math.max(i.width * a, .1), 500);
+			i.x = l(t[0] - (t[0] - i.x) * a, .001), i.y = l(t[1] - (t[1] - i.y) * a, .001), i.width = Math.min(Math.max(i.width * a, .1), 500);
 		}), this.tool = void 0, this.drawing = void 0;
 	}
 	openFloor(e) {
@@ -881,11 +1212,11 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 	}
 	addFloor() {
 		this.edit(() => {
-			let e = this.floor, t = O(this.s(`Floor ${this.house.floors.length}`, `Verdieping ${this.house.floors.length}`));
+			let e = this.floor, t = ce(this.s(`Floor ${this.house.floors.length}`, `Verdieping ${this.house.floors.length}`));
 			if (confirm(this.s(`Start with the outline of ${e.name}?`, `Beginnen met de omtrek van ${e.name}?`))) {
-				let [n, r, i, a] = S({ rooms: e.rooms.filter((e) => !e.outdoor) });
+				let [n, r, i, a] = y({ rooms: e.rooms.filter((e) => !e.outdoor) });
 				t.rooms.push({
-					id: _(),
+					id: D(),
 					name: this.s("Room", "Kamer"),
 					points: [
 						[n, r],
@@ -910,7 +1241,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		}
 	}
 	discard() {
-		confirm(this.s("Go back to the saved house? Your changes are lost.", "Terug naar het opgeslagen huis? Je wijzigingen gaan verloren.")) && (Z = void 0, this.undo = [], this.redo = [], this.house = this.saved ? Q(this.saved) : v(this.s("Ground floor", "Begane grond")), this.base = this.revision, this.floorId = this.house.floors[0].id, this.selected = void 0, this.conflict = !1, this.scene?.setHouse(this.house), this.light(), this.fit(), this.dirty = !1);
+		confirm(this.s("Go back to the saved house? Your changes are lost.", "Terug naar het opgeslagen huis? Je wijzigingen gaan verloren.")) && (Z = void 0, this.undo = [], this.redo = [], this.house = this.saved ? Q(this.saved) : te(this.s("Ground floor", "Begane grond")), this.base = this.revision, this.floorId = this.house.floors[0].id, this.selected = void 0, this.conflict = !1, this.scene?.setHouse(this.house), this.light(), this.fit(), this.dirty = !1);
 	}
 	take(e) {
 		let t = JSON.stringify(e) === JSON.stringify(this.tool);
@@ -921,47 +1252,29 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		].includes(e.type) && this.mode === "solid" && (this.mode = "plan");
 	}
 	palette() {
-		let e = (e) => this.nl ? e.nl : e.en, n = (e) => JSON.stringify(e) === JSON.stringify(this.tool), r = (e, r, i) => t`<button class=${n(e) ? "tool active" : "tool"} aria-pressed=${n(e)} @click=${() => this.take(e)}><ha-icon icon=${r}></ha-icon><span>${i}</span></button>`, i = [
+		let e = (e) => JSON.stringify(e) === JSON.stringify(this.tool), n = window.innerWidth <= 900, r = (n, r, i, a) => t`<button class=${e(n) ? "tool active" : "tool"} aria-pressed=${e(n)} title=${i} @click=${() => this.take(n)}>${a ? t`<img src=${a} alt="" draggable="false">` : t`<ha-icon icon=${r}></ha-icon>`}<span>${i}</span></button>`, i = (e) => r(e.tool, e.icon, this.nl ? e.nl : e.en, e.tool.type === "item" ? ke(e.tool.kind) : void 0), o = t`<label class="search"><ha-icon icon="mdi:magnify"></ha-icon><input type="search" placeholder=${this.s("Search everything", "Zoek in alles")} aria-label=${this.s("Search everything", "Zoek in alles")} .value=${this.search} @input=${(e) => this.search = e.target.value}></label>`;
+		if (this.search.trim()) {
+			let e = Ee(this.search).slice(0, 40);
+			return t`${o}<div class="tools">${e.map(i)}</div>${e.length ? a : t`<p class="muted">${this.s("Nothing found. Try another word, or use Block or Device button.", "Niets gevonden. Probeer een ander woord, of gebruik Blok of Apparaatknop.")}</p>`}`;
+		}
+		let s = [
 			[
 				"rooms",
 				"mdi:floor-plan",
 				this.s("Rooms", "Kamers")
 			],
-			[
-				"openings",
-				"mdi:window-closed-variant",
-				this.s("Doors & windows", "Deuren & ramen")
-			],
-			[
-				"lamps",
-				"mdi:lightbulb-outline",
-				this.s("Lamps", "Lampen")
-			],
-			[
-				"items",
-				"mdi:sofa-outline",
-				this.s("Furniture & devices", "Meubels & apparaten")
-			],
+			...N.map(({ id: e, icon: t, en: n, nl: r }) => [
+				e,
+				t,
+				this.nl ? r : n
+			]),
 			[
 				"roof",
 				"mdi:home-roof",
 				this.s("Roof", "Dak")
 			]
-		];
-		return t`<div class="groups" role="tablist">${i.map(([e, n, r]) => t`<button role="tab" aria-selected=${this.group === e} class=${this.group === e ? "active" : ""} @click=${() => {
-			this.group = e, this.tool = void 0, this.drawing = void 0, e !== "roof" && this.selected?.type === "roof" && this.select();
-		}}><ha-icon icon=${n}></ha-icon><span>${r}</span></button>`)}</div>
-      <div class="tools">${this.group === "rooms" ? t`${r({ type: "room" }, "mdi:vector-square", this.s("Rectangular room", "Rechte kamer"))}${r({ type: "shape" }, "mdi:vector-polygon", this.s("Room with more corners", "Kamer met meer hoeken"))}${r({ type: "outdoor" }, "mdi:pine-tree", this.s("Garden or terrace", "Tuin of terras"))}` : this.group === "openings" ? Object.entries(j).map(([t, n]) => r({
-			type: "opening",
-			kind: t
-		}, n.icon, e(n))) : this.group === "lamps" ? Object.entries(b).map(([t, n]) => r({
-			type: "lamp",
-			kind: t
-		}, n.icon, e(n))) : this.group === "items" ? Object.entries(x).map(([t, n]) => r({
-			type: "item",
-			kind: t
-		}, n.icon, e(n))) : t`<button class="tool" ?disabled=${!this.floor.rooms.length} @click=${() => this.edit(() => {
-			let e = m(this.floor);
+		], c = () => t`<div class="tools">${this.group === "rooms" ? t`${r({ type: "room" }, "mdi:vector-square", this.s("Rectangular room", "Rechte kamer"))}${r({ type: "shape" }, "mdi:vector-polygon", this.s("Room with more corners", "Kamer met meer hoeken"))}${r({ type: "outdoor" }, "mdi:pine-tree", this.s("Garden or terrace", "Tuin of terras"))}` : this.group === "roof" ? t`<button class="tool" ?disabled=${!this.floor.rooms.length} @click=${() => this.edit(() => {
+			let e = ae(this.floor);
 			this.floor.roofs.push(e), this.selected = {
 				type: "roof",
 				id: e.id
@@ -969,11 +1282,17 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		})}><ha-icon icon="mdi:home-roof"></ha-icon><span>${this.s("Roof on this floor", "Dak op deze verdieping")}</span></button>${this.floor.roofs.map((e, n) => t`<button class=${this.selected?.id === e.id ? "tool active" : "tool"} @click=${() => this.select({
 			type: "roof",
 			id: e.id
-		})}><ha-icon icon="mdi:pencil"></ha-icon><span>${this.s("Roof", "Dak")} ${n + 1}</span></button>`)}`}</div>`;
+		})}><ha-icon icon="mdi:pencil"></ha-icon><span>${this.s("Roof", "Dak")} ${n + 1}</span></button>`)}${r({
+			type: "item",
+			kind: "solar"
+		}, h.solar.icon, this.nl ? h.solar.nl : h.solar.en, ke("solar"))}` : N.find(({ id: e }) => e === this.group)?.entries.map(i)}</div>`;
+		return t`${o}<div class="groups" role="tablist">${s.map(([e, r, i]) => t`<button role="tab" aria-selected=${this.group === e} class=${this.group === e ? "active" : ""} @click=${() => {
+			this.group = e, this.tool = void 0, this.drawing = void 0, e !== "roof" && this.selected?.type === "roof" && this.select();
+		}}><ha-icon icon=${r}></ha-icon><span>${i}</span></button>${!n && this.group === e ? c() : a}`)}</div>${n ? c() : a}`;
 	}
 	hint() {
 		let e = this.tool;
-		return e ? e.type === "room" || e.type === "outdoor" ? this.s("Drag from corner to corner on the floor plan.", "Sleep op de plattegrond van hoek naar hoek.") : e.type === "shape" ? this.s("Tap every corner; end at the first one.", "Tik elke hoek aan; eindig bij de eerste.") : e.type === "measure" ? this.drawing?.length === 2 ? this.s("How long is this in real life?", "Hoe lang is dit in het echt?") : this.s("Tap both ends of something you know the length of.", "Tik de twee uiteinden aan van iets waarvan je de maat weet.") : this.notice || (e.type === "opening" ? this.s("Tap a wall. Tap again for another one.", "Tik op een muur. Tik nog eens voor de volgende.") : this.s("Tap where it goes, on the plan or in 3D.", "Tik waar het moet komen, op de plattegrond of in 3D.")) : this.notice;
+		return e ? e.type === "room" || e.type === "outdoor" ? this.s("Drag from corner to corner on the floor plan.", "Sleep op de plattegrond van hoek naar hoek.") : e.type === "shape" ? this.s("Tap every corner; end at the first one.", "Tik elke hoek aan; eindig bij de eerste.") : e.type === "measure" ? this.drawing?.length === 2 ? this.s("How long is this in real life?", "Hoe lang is dit in het echt?") : this.s("Tap both ends of something you know the length of.", "Tik de twee uiteinden aan van iets waarvan je de maat weet.") : this.notice || (e.type === "cover" ? this.s("Tap a window or a glass door. Tap again for another one.", "Tik op een raam of glazen deur. Tik nog eens voor de volgende.") : e.type === "opening" ? this.s("Tap a wall. Tap again for another one.", "Tik op een muur. Tik nog eens voor de volgende.") : this.s("Tap where it goes, on the plan or in 3D.", "Tik waar het moet komen, op de plattegrond of in 3D.")) : this.notice;
 	}
 	render() {
 		let e = E(this.house), n = this.hint(), r = [
@@ -1004,7 +1323,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 			this.group = "rooms", this.take({ type: "room" });
 		}}>${this.s("Draw the first room", "Eerste kamer tekenen")}</button><button @click=${() => {
 			this.edit(() => {
-				this.house = C(this.nl), this.floorId = this.house.floors[0].id;
+				this.house = ne(this.nl), this.floorId = this.house.floors[0].id;
 			}), this.scene?.setHouse(this.house), this.light(), this.fit();
 		}}>${this.s("Try an example house", "Voorbeeldhuis proberen")}</button></div></div>` : a}</div>
           <div class="pane solid"><canvas></canvas><p class="no3d">${this.s("This device cannot show 3D pictures.", "Dit apparaat kan geen 3D tonen.")}</p><div class="corner"><div class="seg">${[
@@ -1040,13 +1359,14 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 		return this.scene;
 	}
 	static {
-		this.styles = [ne, c`
+		this.styles = [Se, c`
     :host { display:flex; flex-direction:column; gap:10px; height:100%; min-height:0; }
     .top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .end { display:flex; gap:8px; margin-left:auto; } .floors { overflow-x:auto; max-width:100%; } .floors button { flex:none; }
-    .work { flex:1; min-height:0; display:grid; grid-template-columns:208px minmax(0,1fr) 268px; gap:10px; }
+    .work { flex:1; min-height:0; display:grid; grid-template-columns:232px minmax(0,1fr) 276px; gap:10px; }
     .left,.right { overflow-y:auto; padding:12px; min-height:0; }
-    .groups { display:grid; gap:4px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--line); } .groups button { justify-content:flex-start; text-align:left; line-height:1.2; min-height:40px; border-color:transparent; background:transparent; color:var(--muted); } .groups button.active { color:var(--orange); background:var(--orange-soft); }
-    .tools { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .tool { flex-direction:column; gap:4px; min-height:66px; padding:7px 4px; font-size:12px; line-height:1.2; text-align:center; } .tool ha-icon { --mdc-icon-size:23px; }
+    .search { position:relative; display:block; margin-bottom:8px; } .search ha-icon { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; } .search input { padding-left:38px; }
+    .groups { display:grid; gap:2px; } .groups>button { justify-content:flex-start; text-align:left; line-height:1.2; min-height:40px; border-color:transparent; background:transparent; color:var(--muted); } .groups>button.active { color:var(--orange); background:var(--orange-soft); }
+    .tools { display:grid; grid-template-columns:repeat(auto-fill,minmax(82px,1fr)); gap:6px; } .groups .tools { padding:6px 0 12px; } .tool { flex-direction:column; justify-content:flex-start; gap:4px; min-height:66px; min-width:0; padding:7px 4px; font-size:12px; line-height:1.2; text-align:center; } .tool ha-icon { --mdc-icon-size:23px; margin:auto 0 2px; } .tool span { overflow-wrap:anywhere; hyphens:auto; margin-bottom:auto; } .tool img { width:100%; max-width:72px; height:56px; object-fit:contain; border-radius:10px; background:#b9c4ce; }
     .views { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:10px; min-height:0; min-width:0; } .pane { position:relative; overflow:hidden; min-height:0; border:1px solid var(--line); border-radius:20px; background:color-mix(in srgb,var(--surface) 92%,transparent); } .solid { background:linear-gradient(180deg,#1b2434,#0d121d); }
     .work[data-mode=plan] .views,.work[data-mode=solid] .views { grid-template-columns:1fr; } .work[data-mode=plan] .solid,.work[data-mode=solid] .planpane { display:none; }
     .corner { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; } .no3d { position:absolute; inset:0; display:grid; place-items:center; color:#fff; } .no3d[hidden] { display:none; }
@@ -1055,10 +1375,11 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
     svg.plan { display:block; width:100%; height:100%; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; } svg.placing { cursor:crosshair; }
     .grid { stroke:var(--line); } .room { stroke:transparent; fill-opacity:.5; cursor:pointer; } .room.outdoor { fill-opacity:.35; stroke:var(--muted); stroke-dasharray:.15 .1; } .room.chosen { fill-opacity:.75; stroke:var(--orange); }
     .wall { stroke:var(--text); pointer-events:none; } .touch { fill:transparent; stroke:none; } g { cursor:pointer; }
-    .item rect,.item circle { stroke:var(--text); stroke-opacity:.5; fill-opacity:.85; } .item line { stroke:var(--text); stroke-opacity:.45; }
-    .opening rect:not(.touch) { fill:var(--surface); stroke:var(--text); } .opening .window,.opening .glassdoor { fill:#9fd0ea !important; } .opening .garage { fill:#9aa0a6 !important; } .opening path { stroke:var(--text); } .cover { stroke:var(--violet); }
+    .high { opacity:.55; } .right .seg { box-shadow:none; } .right .seg button { flex:1; padding:0 6px; font-size:13px; } .mirrors button { flex:1 1 100%; justify-content:flex-start; text-align:left; font-size:13px; line-height:1.2; padding:7px 11px; }
+    .item rect:not(.touch),.item circle,.item .shape { stroke:var(--text); stroke-opacity:.5; fill-opacity:.85; } .item line { stroke:var(--text); stroke-opacity:.45; }
+    .opening rect:not(.touch) { fill:var(--surface); stroke:var(--text); } .opening .window,.opening .glassdoor,.opening .french { fill:#9fd0ea !important; } .opening .garage { fill:#9aa0a6 !important; } .opening path { stroke:var(--text); } .cover { stroke:var(--violet); }
     .lamp circle:not(.touch),.lamp rect { fill:#ffd25e; stroke:#7a5200; } .lamp line { stroke:#c98a00; } .lamp.loose circle:not(.touch),.lamp.loose rect { fill:var(--surface); }
-    .chosen>rect:not(.touch),.chosen>circle:not(.touch) { stroke:var(--orange) !important; stroke-opacity:1 !important; stroke-width:.05; } .roof rect { fill:var(--violet); fill-opacity:.12; stroke:var(--violet); } .roof line { stroke:var(--violet); }
+    .chosen>rect:not(.touch),.chosen>circle:not(.touch),.chosen>.shape { stroke:var(--orange) !important; stroke-opacity:1 !important; stroke-width:.05; } .roof rect { fill:var(--violet); fill-opacity:.12; stroke:var(--violet); } .roof line { stroke:var(--violet); }
     text { text-anchor:middle; fill:var(--text); pointer-events:none; paint-order:stroke; stroke:var(--surface); stroke-width:.05; stroke-linejoin:round; } .name { font-weight:700; } .size { fill:var(--text); }
     .handle { fill:var(--surface); stroke:var(--orange); cursor:move; } .draw { fill:var(--orange); fill-opacity:.15; stroke:var(--orange); }
     .right { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-content:start; } h3 { grid-column:1/-1; font-size:16px; } h3:not(:first-child) { margin-top:10px; padding-top:14px; border-top:1px solid var(--line); }
@@ -1067,14 +1388,14 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
     .tick { grid-column:1/-1; display:flex; align-items:center; gap:10px; min-height:36px; font-size:13px; font-weight:600; } .row { display:flex; flex-wrap:wrap; gap:8px; }
     .pickbtn { justify-content:flex-start; text-align:left; font-size:13px; padding:7px 11px; } .pickbtn span { overflow-wrap:anywhere; } .found { display:grid; gap:4px; max-height:260px; overflow-y:auto; } .found button { justify-content:flex-start; text-align:left; min-height:42px; padding:6px 10px; } .found small { display:block; color:var(--muted); font-weight:500; overflow-wrap:anywhere; }
     .filebtn { position:relative; display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 13px; border:1px solid var(--line); border-radius:14px; background:var(--surface); cursor:pointer; } .filebtn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
-    @media(max-width:1250px) { .work { grid-template-columns:172px minmax(0,1fr) 236px; } }
+    @media(max-width:1250px) { .work { grid-template-columns:200px minmax(0,1fr) 244px; } }
     @media(max-width:1650px) { .views { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } .work[data-mode=plan] .views,.work[data-mode=solid] .views { grid-template-rows:1fr; } }
     @media(max-width:900px) {
       :host { height:auto; min-height:100%; } .work { display:flex; flex-direction:column; } .views { height:max(340px,54vh); order:0; } .views,.left,.right { flex:none; } .left { order:1; } .right { order:2; }
-      .groups { display:flex; overflow-x:auto; } .groups button { flex:none; } .tools { display:flex; overflow-x:auto; } .tool { flex:none; width:88px; } .top .seg button span { display:none; } .top .floors { order:3; } .top .seg button { padding:0 11px; } .top,.end { gap:6px; }
+      .groups { display:flex; overflow-x:auto; padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid var(--line); } .groups>button { flex:none; } .tools { display:flex; overflow-x:auto; } .tool { flex:none; width:92px; } .top .seg button span { display:none; } .top .floors { order:3; } .top .seg button { padding:0 11px; } .top,.end { gap:6px; }
     }
   `];
 	}
 };
-s([o({ attribute: !1 })], $.prototype, "saved", void 0), s([o({ type: Number })], $.prototype, "revision", void 0), s([o({ attribute: !1 })], $.prototype, "states", void 0), s([o()], $.prototype, "language", void 0), s([o({ attribute: !1 })], $.prototype, "save", void 0), s([i()], $.prototype, "house", void 0), s([i()], $.prototype, "floorId", void 0), s([i()], $.prototype, "tool", void 0), s([i()], $.prototype, "selected", void 0), s([i()], $.prototype, "group", void 0), s([i()], $.prototype, "mode", void 0), s([i()], $.prototype, "view", void 0), s([i()], $.prototype, "night", void 0), s([i()], $.prototype, "lampsOn", void 0), s([i()], $.prototype, "box", void 0), s([i()], $.prototype, "planSize", void 0), s([i()], $.prototype, "drawing", void 0), s([i()], $.prototype, "pointer", void 0), s([i()], $.prototype, "picker", void 0), s([i()], $.prototype, "notice", void 0), s([i()], $.prototype, "conflict", void 0), s([i()], $.prototype, "busy", void 0), s([i()], $.prototype, "dirty", void 0), s([P(".solid")], $.prototype, "solid", void 0), s([P("svg.plan")], $.prototype, "plan", void 0), $ = s([n("family-home-builder")], $);
+s([o({ attribute: !1 })], $.prototype, "saved", void 0), s([o({ type: Number })], $.prototype, "revision", void 0), s([o({ attribute: !1 })], $.prototype, "states", void 0), s([o()], $.prototype, "language", void 0), s([o({ attribute: !1 })], $.prototype, "save", void 0), s([i()], $.prototype, "house", void 0), s([i()], $.prototype, "floorId", void 0), s([i()], $.prototype, "tool", void 0), s([i()], $.prototype, "selected", void 0), s([i()], $.prototype, "group", void 0), s([i()], $.prototype, "search", void 0), s([i()], $.prototype, "mode", void 0), s([i()], $.prototype, "view", void 0), s([i()], $.prototype, "night", void 0), s([i()], $.prototype, "lampsOn", void 0), s([i()], $.prototype, "box", void 0), s([i()], $.prototype, "planSize", void 0), s([i()], $.prototype, "drawing", void 0), s([i()], $.prototype, "pointer", void 0), s([i()], $.prototype, "picker", void 0), s([i()], $.prototype, "notice", void 0), s([i()], $.prototype, "conflict", void 0), s([i()], $.prototype, "busy", void 0), s([i()], $.prototype, "dirty", void 0), s([he(".solid")], $.prototype, "solid", void 0), s([he("svg.plan")], $.prototype, "plan", void 0), $ = s([n("family-home-builder")], $);
 export { $ as FamilyHomeBuilder };
