@@ -1,0 +1,8 @@
+Glass canopies, and garden doors with small panes.
+
+- Glass canopy: a sloping glass roof between two walls, or a veranda on posts. In the categories Garden and Roof. You can tap what is below it.
+- Small panes for garden doors, front doors and windows. Garden doors with small panes have a closed panel at the bottom.
+- A single glass garden or kitchen door.
+- A second door or window can no longer be put on top of another one by accident.
+
+Restart Home Assistant after the update.

@@ -1,6 +1,6 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { HALF, OUTER, area, baseOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
+import { HALF, OUTER, area, baseOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, itemKinds, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
 import { bounce, coverLight, coverPass, openness, reach, sky, sources, sunColor, sunReach, type Block, type Hole, type Points, type Reach, type Wall } from "./light";
 import { blocksOf, drawItem } from "./furniture";
 import { MeshBuilder, linear, type P3, type Paint } from "./mesh";
@@ -10,7 +10,7 @@ import type { Air, Light, Rgb } from "./devices";
 
 /** Where the picture gets the state of the devices from: Home Assistant, or the tryout in the configurator. */
 export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; sun(): { elevation: number; azimuth: number } };
-export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean };
+export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean; /** Hangs over other things: those go first when tapped. */ over?: boolean };
 type Moving = { material: MeshBasicMaterial; color: Rgb; at: P3; room: number };
 type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; moving: Moving };
 type OpeningState = { placed: Placed; closed: number; closedAim: number; closed2: number; closed2Aim: number; open: number; openAim: number; show: () => void };
@@ -140,7 +140,7 @@ export class FloorModel {
       if (o.kind === "slidingdoor") m.box(flip * w / 2, at(swing < 0 ? outer + 0.045 : -HALF - 0.045), top + 0.02, w * 2 + 0.05, 0.05, 0.05, { color: "#3a3b3e", room: swing < 0 ? (run.exterior ? -1 : beyond) : room }, 0.008, 0.4);
       if (glass) {
         m.box(0, t, low, w, 0.09, f, dark, 0.006, 0.4);
-        const n = o.kind === "french" ? 1 : o.kind === "glassdoor" ? Math.max(2, Math.round(w / 1.2)) : Math.max(1, Math.round(w / 0.95)); for (let i = 1; i < n; i++) m.box(i / n * w - w / 2, t, low, f, 0.075, h, dark, 0.006, 0.4);
+        const n = o.kind === "french" || o.kind === "gardendoor" ? 1 : o.kind === "glassdoor" ? Math.max(2, Math.round(w / 1.2)) : Math.max(1, Math.round(w / 0.95)); for (let i = 1; i < n; i++) m.box(i / n * w - w / 2, t, low, f, 0.075, h, dark, 0.006, 0.4);
         if (run.exterior && low > 0.1) { m.box(0, at(outer + 0.02), low - 0.05, w + 0.1, 0.14, 0.05, { color: "#b9b7b1", room: -1 }, 0.008, 0.4); m.box(0, at(-HALF - 0.05), low - 0.02, w + 0.08, 0.17, 0.03, { color: "#f4f2ed", room }, 0.008, 0.2); }
       }
       if (run.exterior && low < 0.05) m.box(0, at(outer + 0.12), -0.1, w + 0.2, 0.36, 0.09, { color: "#a7a5a0", room: -1, mat: "concrete" }, 0.01, 0.4);
@@ -151,25 +151,28 @@ export class FloorModel {
     const depth = at(run.exterior ? 0.08 : 0), clear = (wide: number, tall: number) => new Mesh(new PlaneGeometry(wide, tall), new MeshBasicMaterial({ color: "#a9c4d2", transparent: true, opacity: 0.13, side: DoubleSide, depthWrite: false }));
     const front: [P3, number] = [place(side * 0.14), side > 0 ? beyond : room], back: [P3, number] = [place(-side * 0.14), side > 0 ? room : beyond];
     /** A frame of four bars with glass in it, from x = 0 to its width. */
-    const glazed = (parent: Group, wide: number, tall: number, way: number, bar: number, color: string, from = 0) => {
+    const glazed = (parent: Group, wide: number, tall: number, way: number, bar: number, color: string, from = 0, panes?: [number, number]) => {
+      // Small panes: upright and level bars on both sides of the glass.
+      if (panes) { const [across, up] = panes, iw = wide - bar * 2, ih = tall - bar * 2; for (let i = 1; i < across; i++) add(this.leaf(0.024, ih, 0.034, color, front, back), way * (bar + iw * i / across), 0, from + tall / 2, parent); for (let j = 1; j < up; j++) add(this.leaf(iw, 0.024, 0.033, color, front, back), way * wide / 2, 0, from + bar + ih * j / up, parent); }
       for (const [px, pz, bw, bh] of [[bar / 2, tall / 2, bar, tall], [wide - bar / 2, tall / 2, bar, tall], [wide / 2, bar / 2, wide - bar * 2, bar], [wide / 2, tall - bar / 2, wide - bar * 2, bar]]) add(this.leaf(bw, bh, 0.045, color, front, back), way * px, 0, from + pz, parent);
       add(clear(wide - bar * 2, tall - bar * 2), way * wide / 2, 0, from + tall / 2, parent);
     };
     const handle = (parent: Group, px: number) => { for (const s of [-1, 1]) add(this.mesh(new BoxGeometry(0.13, 0.022, 0.022), "#8e9194", place(-0.1), room), px, s * 0.05, h * 0.49, parent); };
     /** A leaf on hinges: `way` is the side it reaches to. */
     const hinged = (way: number, wide: number) => {
-      const hinge = new Group(), tall = h - 0.06, color = o.kind === "french" ? frame : run.exterior ? this.house.outside.door : "#f4f2ec"; add(hinge, -way * (w / 2 - 0.055), depth, low);
-      if (o.kind === "french") glazed(hinge, wide, tall, way, 0.075, color);
-      else if (o.kind === "frontdoor") { const split = h * 0.36; add(this.leaf(wide, split, 0.045, color, front, back), way * wide / 2, 0, split / 2, hinge); glazed(hinge, wide, tall - split, way, 0.13, color, split); }
+      const hinge = new Group(), tall = h - 0.06, garden = o.kind === "french" || o.kind === "gardendoor", panes: [number, number] | undefined = o.bars ? [Math.max(2, Math.round(wide / 0.42)), 3] : undefined, color = garden ? frame : run.exterior ? this.house.outside.door : "#f4f2ec"; add(hinge, -way * (w / 2 - 0.055), depth, low);
+      if (garden && panes) { const split = tall * 0.2; add(this.leaf(wide, split, 0.045, color, front, back), way * wide / 2, 0, split / 2, hinge); add(this.leaf(wide - 0.24, split - 0.16, 0.056, color, front, back), way * wide / 2, 0, split / 2 + 0.03, hinge); glazed(hinge, wide, tall - split, way, 0.1, color, split, panes); }
+      else if (garden) glazed(hinge, wide, tall, way, 0.075, color);
+      else if (o.kind === "frontdoor") { const split = h * 0.36; add(this.leaf(wide, split, 0.045, color, front, back), way * wide / 2, 0, split / 2, hinge); glazed(hinge, wide, tall - split, way, 0.13, color, split, panes); }
       else { add(this.leaf(wide, tall, 0.045, color, front, back), way * wide / 2, 0, tall / 2, hinge); for (const [pz, ph] of [[h * 0.28, h * 0.36], [h * 0.72, h * 0.38]]) add(this.leaf(wide * 0.68, ph, 0.054, run.exterior ? color : "#e9e6df", front, back), way * wide / 2, 0, pz, hinge); }
       handle(hinge, way * (wide - 0.12)); moves.push(() => { hinge.rotation.y = side * way * swing * state.open * 1.4; });
     };
     if (o.kind === "window" || o.kind === "glassdoor") {
       const pane = new Group(), n = Math.max(2, Math.round(w / 1.2)), one = w / n; add(pane, 0, depth, low);
-      if (o.kind === "window") { add(clear(w - 0.1, h - 0.1), 0, 0, h / 2, pane); if (o.entity) for (const [px, pz, bw, bh] of [[-w / 2 + 0.08, h / 2, 0.04, h - 0.12], [w / 2 - 0.08, h / 2, 0.04, h - 0.12], [0, 0.08, w - 0.12, 0.04], [0, h - 0.08, w - 0.12, 0.04]]) add(this.mesh(new BoxGeometry(bw, bh, 0.05), frame, place(0), room), px, 0, pz, pane); moves.push(() => { pane.rotation.x = -side * state.open * 0.24; }); }
+      if (o.kind === "window") { add(clear(w - 0.1, h - 0.1), 0, 0, h / 2, pane); if (o.bars) { const across = Math.max(2, Math.round(w / 0.42)), up = Math.max(2, Math.round(h / 0.45)); for (let i = 1; i < across; i++) add(this.leaf(0.024, h - 0.11, 0.034, frame, front, back), (i / across - 0.5) * (w - 0.11), 0, h / 2, pane); for (let j = 1; j < up; j++) add(this.leaf(w - 0.11, 0.024, 0.033, frame, front, back), 0, 0, 0.055 + (h - 0.11) * j / up, pane); } if (o.entity) for (const [px, pz, bw, bh] of [[-w / 2 + 0.08, h / 2, 0.04, h - 0.12], [w / 2 - 0.08, h / 2, 0.04, h - 0.12], [0, 0.08, w - 0.12, 0.04], [0, h - 0.08, w - 0.12, 0.04]]) add(this.mesh(new BoxGeometry(bw, bh, 0.05), frame, place(0), room), px, 0, pz, pane); moves.push(() => { pane.rotation.x = -side * state.open * 0.24; }); }
       else { for (let i = 0; i < n; i++) if (i !== (flip > 0 ? 0 : n - 1)) add(clear(one - 0.05, h - 0.1), (i + 0.5) * one - w / 2, 0, h / 2, pane); const slide = new Group(); add(slide, 0, at(-0.045), 0.03, pane); glazed(slide, one, h - 0.07, flip, 0.06, frame); moves.push(() => { slide.position.x = flip * (-w / 2 + state.open * (one - 0.06)); }); }
     }
-    if (o.kind === "door" || o.kind === "frontdoor") hinged(flip, w - 0.11);
+    if (o.kind === "door" || o.kind === "frontdoor" || o.kind === "gardendoor") hinged(flip, w - 0.11);
     if (o.kind === "doubledoor" || o.kind === "french") for (const way of [-1, 1]) hinged(way, (w - 0.115) / 2);
     if (o.kind === "slidingdoor") {
       const slide = new Group(), wide = w + 0.04, color = run.exterior ? this.house.outside.door : "#f4f2ec"; add(slide, 0, at(swing < 0 ? outer + 0.04 : -HALF - 0.04), low);
@@ -215,6 +218,7 @@ export class FloorModel {
       if (o.kind === "slidingdoor") return (flip > 0 ? u < state.open : u > 1 - state.open) ? 1 : 0;
       if (o.kind === "frontdoor" && state.open <= 0.4) return u > 0.18 && u < 0.82 && v > 0.42 && v < 0.92 ? 0.75 : 0;
       if (door) return state.open > 0.4 ? 1 : 0;
+      if (o.bars && (o.kind === "french" || o.kind === "gardendoor") && state.open <= 0.4 && v < 0.2) return 0;
       if (o.kind === "garage") return v < state.open ? 1 : 0;
       return coverPass(all[0]?.kind, state.closed, u, v) * coverPass(all[1]?.kind, state.closed2, u, v);
     } };
@@ -264,12 +268,13 @@ export class FloorModel {
       put(blades, 0, high ? 0.02 : 0, high ? item.h - r : 0.06); this.spinners.push({ item, group: blades, on: false, speed: high ? 14 : 5, axis: high ? "z" : "y" });
     }
     if (holder.children.length) this.group.add(holder);
-    this.pick("item", item.id, item.w, Math.max(item.h, 0.1), Math.max(item.d, 0.15), item.x, item.y, z + item.h / 2, a, item.kind === "solar");
+    this.pick("item", item.id, item.w, Math.max(item.h, 0.1), Math.max(item.d, 0.15), item.x, item.y, z + item.h / 2, a, item.kind === "solar"); this.picks[this.picks.length - 1].userData.over = !!itemKinds[item.kind]?.over;
   }
 
   private roofs(m: MeshBuilder) {
     const out = this.house.outside;
-    for (const roof of this.floor.roofs) m.at(roof.x, roof.y, this.floor.height, roof.angle, () => {
+    // Roofs that overlap lie a hair above each other, so they do not flicker.
+    this.floor.roofs.forEach((roof, index) => m.at(roof.x, roof.y, this.floor.height + index * 0.004, roof.angle, () => {
       const w = roof.w / 2 + WALL, d = roof.d / 2 + WALL, over = 0.32, t = Math.tan(roof.pitch * Math.PI / 180), tile: Paint = { mat: "roof@roof", color: roof.color, room: -1 }, under: Paint = { mat: "plain@roof", color: "#e9e7e1", room: -1 }, brick: Paint = { mat: `${out.wall === "plaster" ? "plain" : out.wall}@roof`, color: out.color, room: -1 }, edge: Paint = { mat: "plain@roof", color: "#dcdad4", room: -1 };
       const slab = (a: P3, b: P3, c: P3, e: P3, n: P3) => { m.quad(a, b, c, e, n, tile, 0.4); const low = (p: P3): P3 => [p[0], p[1], p[2] - 0.07]; m.quad(low(a), low(b), low(c), low(e), [-n[0], -n[1], -n[2]], under, 0.8); };
       let ridge = d * t;
@@ -287,7 +292,7 @@ export class FloorModel {
         for (const s of [-1, 1]) m.box(0, s * (y0 + 0.05), z0 - 0.12, x0 * 2, 0.12, 0.12, { mat: "plain@roof", color: "#8d9194", room: -1 }, 0.03, 0.8);
       }
       if (roof.chimney) { const cx = w * 0.42; m.box(cx, 0, ridge * 0.5, 0.62, 0.5, ridge * 0.5 + 0.75, { mat: "brick@roof", color: "#a98577", room: -1 }, 0.01, 0.3); m.box(cx, 0, ridge + 0.75, 0.74, 0.62, 0.08, { mat: "concrete@roof", color: "#b9b6af", room: -1 }, 0.01, 0.4); m.lathe(cx, 0, ridge + 0.83, [[0.1, 0], [0.09, 0.22], [0.07, 0.22], [0.07, 0.05]], { mat: "plain@roof", color: "#8a5442", room: -1 }, 12); }
-    });
+    }));
   }
   private ground(m: MeshBuilder) {
     const all = this.floor.rooms.flatMap(room => room.points), xs = all.map(p => p[0]), ys = all.map(p => p[1]), a = (all.length ? Math.min(...xs) : 0) - 7, b = (all.length ? Math.min(...ys) : 0) - 7, c = (all.length ? Math.max(...xs) : 8) + 7, d = (all.length ? Math.max(...ys) : 6) + 7;

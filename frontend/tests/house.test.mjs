@@ -9,7 +9,7 @@ const { houseFile, parseHouseFile } = await import("../src/house-file.ts");
 const { categories, findEntries } = await import("../src/catalog.ts");
 const { itemKinds } = await import("../src/items.ts");
 const { moreKinds } = await import("../src/furniture-more.ts");
-const { baseOf, coverKinds, covers, coverSlot, itemHeights, lampKinds, openingKinds, setCover } = await import("../src/house.ts");
+const { baseOf, inTheWay, coverKinds, covers, coverSlot, itemHeights, lampKinds, openingKinds, setCover } = await import("../src/house.ts");
 const { airOf, closedOf, lightOf, openOf, sunOf, tapToggles } = await import("../src/devices.ts");
 const { coverPass, lightAt, openness, reach, sky, sources, sunReach, through } = await import("../src/light.ts");
 
@@ -140,6 +140,11 @@ test("what hangs from the ceiling goes along with it", () => {
 });
 
 test("a mirrored door, mirrored furniture and two covers stay in the house file", () => {
-  const house = exampleHouse(false), floor = house.floors[0]; Object.assign(floor.openings.find(o => o.kind === "door"), { flip: true, swing: true }); floor.items[0].flip = true;
+  const house = exampleHouse(false), floor = house.floors[0]; Object.assign(floor.openings.find(o => o.kind === "door"), { flip: true, swing: true, bars: true }); floor.items[0].flip = true;
   assert.deepEqual(parseHouseFile(houseFile(house)), house);
+});
+
+test("no second window in the same place, but one above a door is fine", () => {
+  const o = (id, x, more = {}) => ({ id, kind: "window", x, y: 0, width: 1.4, height: 1.3, sill: 0.9, ...more }), floor = { ...floorOf(room("a", 0, 0, 6, 4)), openings: [o("one", 2)] };
+  assert.equal(inTheWay(floor, o("two", 2.05))?.id, "one"); assert.equal(inTheWay(floor, o("two", 4.5)), undefined); assert.equal(inTheWay(floor, o("two", 2, { sill: 2.2, height: 0.3 })), undefined); assert.equal(inTheWay(floor, o("two", 2, { y: 4 })), undefined);
 });

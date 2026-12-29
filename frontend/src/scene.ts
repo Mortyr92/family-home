@@ -113,7 +113,7 @@ export class HouseScene {
 
   private ray(x: number, y: number) { const r = this.canvas.getBoundingClientRect(), ray = new Raycaster(); ray.setFromCamera(new Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), this.camera); return ray; }
   hit(x: number, y: number): Hit {
-    const ray = this.ray(x, y), shown = [...this.models.entries()].filter(([, model]) => model.group.visible), found = ray.intersectObjects(shown.flatMap(([, model]) => model.picks.filter(pick => this.view !== "cut" || !pick.userData.roof)), false);
+    const ray = this.ray(x, y), shown = [...this.models.entries()].filter(([, model]) => model.group.visible), all = ray.intersectObjects(shown.flatMap(([, model]) => model.picks.filter(pick => this.view !== "cut" || !pick.userData.roof)), false), under = all.filter(f => !f.object.userData.over), found = under.length ? under : all;
     // A lamp or window goes before the table around it; of those, the closest.
     const first = found.find(f => f.object.userData.type === "lamp" && f.distance < found[0].distance + 1.2) || found[0], level = this.view === "cut" ? 0 : this.levels.get(this.active) || 0, spot = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -level), new Vector3());
     const owner = first && shown.find(([, model]) => model.picks.includes(first.object as Mesh));

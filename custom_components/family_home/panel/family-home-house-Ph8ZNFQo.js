@@ -610,7 +610,21 @@ var e = (e, t, n, r, i, a, o, s = {}) => ({
 	greenhouse: e("Greenhouse", "Kas", "greenhouse", 2.4, 1.9, 2.2, "#9aa3a6", { open: n }),
 	pergola: e("Pergola", "Overkapping", "home-roof", 4, 3, 2.5, "#4a4d52", {
 		open: n,
+		over: !0,
 		find: "veranda terrasoverkapping"
+	}),
+	glassroof: e("Glass canopy", "Glazen overkapping", "home-roof", 3, 2.5, .4, "#ece6cf", {
+		wall: t,
+		open: n,
+		over: !0,
+		z: 2.1,
+		find: "glasdak afdak luifel dak carport"
+	}),
+	glassveranda: e("Glass veranda on posts", "Glazen veranda met palen", "home-roof", 4, 3, 2.6, "#4a4d52", {
+		wall: t,
+		open: n,
+		over: !0,
+		find: "glasdak terrasoverkapping dak serre"
 	}),
 	fence: e("Fence", "Schutting", "fence", 3, .08, 1.8, "#8a6f55", { find: "omheining" }),
 	lowfence: e("Low fence", "Laag hek", "fence", 2, .06, .9, "#e4e2dc", { open: n }),
@@ -726,6 +740,14 @@ var e = (e, t, n, r, i, a, o, s = {}) => ({
 		height: 2.2,
 		sill: 0
 	},
+	gardendoor: {
+		en: "Glass garden door (single)",
+		nl: "Tuindeur / keukendeur (enkel)",
+		icon: "mdi:door",
+		width: .95,
+		height: 2.15,
+		sill: 0
+	},
 	glassdoor: {
 		en: "Sliding glass door",
 		nl: "Glazen pui / schuifpui",
@@ -807,15 +829,21 @@ var e = (e, t, n, r, i, a, o, s = {}) => ({
 		icon: "mdi:blinds-vertical",
 		find: "lamelgordijn"
 	}
-}, b = (e) => e === "window" || e === "glassdoor" || e === "french", x = (e) => e === "door" || e === "frontdoor" || e === "doubledoor" || e === "slidingdoor", S = (e) => b(e.kind) ? [e.cover, e.cover2] : [], C = (e, t) => ["cover", "cover2"].find((n) => e[n] && !!y[e[n].kind].outside === t);
-function w(e, t, n) {
-	let r = C(e, t) || (e.cover ? "cover2" : "cover");
+}, b = (e) => e === "window" || e === "glassdoor" || e === "french" || e === "gardendoor", x = (e) => e === "window" || e === "french" || e === "gardendoor" || e === "frontdoor", S = (e) => e === "door" || e === "frontdoor" || e === "doubledoor" || e === "slidingdoor", C = (e) => b(e.kind) ? [e.cover, e.cover2] : [], w = (e, t) => ["cover", "cover2"].find((n) => e[n] && !!y[e[n].kind].outside === t), T = (e, t) => {
+	let n = I({
+		...e,
+		openings: [...e.openings, t]
+	}), r = n.find((e) => e.opening === t);
+	return r && n.find((e) => e !== r && e.run === r.run && Math.min(e.to, r.to) - Math.max(e.from, r.from) > .1 && Math.min(e.opening.sill + e.opening.height, t.sill + t.height) - Math.max(e.opening.sill, t.sill) > .1)?.opening;
+};
+function E(e, t, n) {
+	let r = w(e, t) || (e.cover ? "cover2" : "cover");
 	n ? e[r] = {
-		...C(e, t) ? e[r] : {},
+		...w(e, t) ? e[r] : {},
 		kind: n
 	} : delete e[r];
 }
-var T = {
+var D = {
 	spot: {
 		en: "Ceiling spot",
 		nl: "Inbouwspot",
@@ -933,7 +961,7 @@ var T = {
 		lumen: 350,
 		length: 4
 	}
-}, E = (e, t) => e.z ?? (s[e.kind]?.top ? Math.max(t - e.h, 0) : c[e.kind] ?? 0), D = (e) => e === "strip" || e === "track" || e === "tube" || e === "string", O = {
+}, O = (e, t) => e.z ?? (s[e.kind]?.top ? Math.max(t - e.h, 0) : c[e.kind] ?? 0), k = (e) => e === "strip" || e === "track" || e === "tube" || e === "string", A = {
 	planks: {
 		en: "Parquet, top to bottom",
 		nl: "Parket, van boven naar onder",
@@ -974,11 +1002,11 @@ var T = {
 		nl: "Bestrating",
 		color: "#a19a90"
 	}
-}, k = (e) => e.reduce((t, [n, r], i) => {
+}, j = (e) => e.reduce((t, [n, r], i) => {
 	let [a, o] = e[(i + 1) % e.length];
 	return t + n * o - a * r;
 }, 0) / 2;
-function A([e, t], n) {
+function M([e, t], n) {
 	let r = !1;
 	for (let i = 0, a = n.length - 1; i < n.length; a = i++) {
 		let [o, s] = n[i], [c, l] = n[a];
@@ -986,8 +1014,8 @@ function A([e, t], n) {
 	}
 	return r;
 }
-function j(e) {
-	let t = k(e);
+function N(e) {
+	let t = j(e);
 	if (Math.abs(t) < 1e-6) return e[0] || [0, 0];
 	let n = 0, r = 0;
 	e.forEach(([t, i], a) => {
@@ -995,13 +1023,13 @@ function j(e) {
 		n += (t + o) * c, r += (i + s) * c;
 	});
 	let i = [n / (6 * t), r / (6 * t)];
-	return A(i, e) ? i : [(e[0][0] + e[1][0] + e[2][0]) / 3, (e[0][1] + e[1][1] + e[2][1]) / 3];
+	return M(i, e) ? i : [(e[0][0] + e[1][0] + e[2][0]) / 3, (e[0][1] + e[1][1] + e[2][1]) / 3];
 }
-function M(e) {
+function P(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.rooms) {
 		if (n.outdoor) continue;
-		let e = Math.sign(k(n.points)) || 1;
+		let e = Math.sign(j(n.points)) || 1;
 		n.points.forEach((r, i) => {
 			let a = n.points[(i + 1) % n.points.length], o = Math.hypot(a[0] - r[0], a[1] - r[1]);
 			if (o < .02) return;
@@ -1053,7 +1081,7 @@ function M(e) {
 	}
 	return n;
 }
-function N(e, [t, n], r = 0, i = .45) {
+function F(e, [t, n], r = 0, i = .45) {
 	let a;
 	for (let o of e) {
 		let e = (t - o.a[0]) * o.dir[0] + (n - o.a[1]) * o.dir[1], s = Math.min(r, o.length) / 2;
@@ -1069,9 +1097,9 @@ function N(e, [t, n], r = 0, i = .45) {
 	}
 	return a;
 }
-function P(e, t = M(e)) {
+function I(e, t = P(e)) {
 	return e.openings.flatMap((e) => {
-		let n = N(t, [e.x, e.y], e.width);
+		let n = F(t, [e.x, e.y], e.width);
 		if (!n) return [];
 		let r = Math.min(e.width, n.run.length - .04) / 2;
 		return [{
@@ -1084,8 +1112,8 @@ function P(e, t = M(e)) {
 		}];
 	});
 }
-function F(e, t = l) {
-	let n = Math.sign(k(e)) || 1, r = e.length;
+function L(e, t = l) {
+	let n = Math.sign(j(e)) || 1, r = e.length;
 	return e.map((i, a) => {
 		let o = e[(a + r - 1) % r], s = e[(a + 1) % r], c = (e, t) => {
 			let r = Math.hypot(t[0] - e[0], t[1] - e[1]) || 1;
@@ -1094,7 +1122,7 @@ function F(e, t = l) {
 		return [i[0] + (l[0] + u[0]) * f, i[1] + (l[1] + u[1]) * f];
 	});
 }
-function I(e) {
+function R(e) {
 	let t = e.rooms.flatMap((e) => e.points);
 	return t.length ? [
 		Math.min(...t.map((e) => e[0])),
@@ -1108,8 +1136,8 @@ function I(e) {
 		6
 	];
 }
-function L(e) {
-	let [t, n, r, i] = I({ rooms: e.rooms.filter((e) => !e.outdoor) }), a = r - t >= i - n;
+function z(e) {
+	let [t, n, r, i] = R({ rooms: e.rooms.filter((e) => !e.outdoor) }), a = r - t >= i - n;
 	return {
 		id: d(),
 		kind: "gable",
@@ -1122,7 +1150,7 @@ function L(e) {
 		color: "#5a5d64"
 	};
 }
-function R(e, [t, n], r = .1, i) {
+function B(e, [t, n], r = .1, i) {
 	let a = e.rooms.filter((e) => e.id !== i).flatMap((e) => e.points), o = (e, t) => {
 		let n = f(e, r), i = .12;
 		for (let r of a) Math.abs(r[t] - e) < i && (i = Math.abs(r[t] - e), n = r[t]);
@@ -1130,28 +1158,28 @@ function R(e, [t, n], r = .1, i) {
 	};
 	return [o(t, 0), o(n, 1)];
 }
-var z = (e, t, n, r) => {
+var V = (e, t, n, r) => {
 	let i = Math.hypot(r[0] - n[0], r[1] - n[1]) || 1, a = (r[0] - n[0]) / i, o = (r[1] - n[1]) / i, s = (e - n[0]) * a + (t - n[1]) * o;
 	return s > -.05 && s < i + .05 && Math.abs(-(e - n[0]) * o + (t - n[1]) * a) < .1;
 };
-function B(e, t) {
-	let n = (e) => A([e.x, e.y], t.points);
+function H(e, t) {
+	let n = (e) => M([e.x, e.y], t.points);
 	return {
 		lamps: e.lamps.filter(n),
 		items: e.items.filter(n),
-		openings: e.openings.filter((e) => t.points.some((n, r) => z(e.x, e.y, n, t.points[(r + 1) % t.points.length])))
+		openings: e.openings.filter((e) => t.points.some((n, r) => V(e.x, e.y, n, t.points[(r + 1) % t.points.length])))
 	};
 }
-function V(e, t, n, r, i) {
+function U(e, t, n, r, i) {
 	let a = t.points[n], o = t.points[(n + 1) % t.points.length], s = [[...a], [...o]];
-	for (let t of e.openings) z(t.x, t.y, ...s) && (t.x = p(t.x + r), t.y = p(t.y + i));
-	for (let t of e.rooms) for (let e of t.points) z(e[0], e[1], ...s) && (e[0] = p(e[0] + r), e[1] = p(e[1] + i));
+	for (let t of e.openings) V(t.x, t.y, ...s) && (t.x = p(t.x + r), t.y = p(t.y + i));
+	for (let t of e.rooms) for (let e of t.points) V(e[0], e[1], ...s) && (e[0] = p(e[0] + r), e[1] = p(e[1] + i));
 }
-function H(e, t, n, r) {
+function W(e, t, n, r) {
 	let [i, a] = t.points[n];
 	for (let t of e.rooms) for (let e of t.points) Math.hypot(e[0] - i, e[1] - a) < .02 && (e[0] = p(r[0]), e[1] = p(r[1]));
 }
-function U(e) {
+function G(e) {
 	let t = (t, n) => e ? n : t, n = (e, t, n, r, i, a, o = "#ece7de", s = !1) => ({
 		id: d(),
 		name: e,
@@ -1177,7 +1205,7 @@ function U(e) {
 			...r
 		};
 	}, i = (e, t, n, r = {}) => {
-		let { z: i, beam: a, lumen: o, length: s } = T[e];
+		let { z: i, beam: a, lumen: o, length: s } = D[e];
 		return {
 			id: d(),
 			kind: e,
@@ -1296,7 +1324,7 @@ function U(e) {
 		floors: [o]
 	};
 }
-function W(e) {
+function K(e) {
 	let t = e;
 	if (t && Array.isArray(t.floors) && t.floors.length) return {
 		version: 1,
@@ -1316,4 +1344,4 @@ function W(e) {
 		}))
 	};
 }
-export { f as A, N as C, P as D, B as E, R as M, M as N, W as O, s as P, V as S, v as T, x as _, I as a, T as b, C as c, g as d, U as f, A as g, F as h, E as i, w as j, L as k, S as l, b as m, u as n, j as o, O as p, k as r, y as s, l as t, m as u, _ as v, d as w, H as x, D as y };
+export { K as A, W as C, v as D, d as E, P as F, s as I, f as M, E as N, H as O, B as P, D as S, F as T, L as _, R as a, _ as b, y as c, m as d, g as f, T as g, b as h, O as i, z as j, I as k, w as l, A as m, u as n, x as o, G as p, j as r, N as s, l as t, C as u, M as v, U as w, k as x, S as y };

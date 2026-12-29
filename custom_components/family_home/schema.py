@@ -44,10 +44,10 @@ COVER = shape({
     vol.Optional("entity"): ENTITY, vol.Optional("invert"): bool,
 })
 OPENING = shape({
-    vol.Required("id"): ID, vol.Required("kind"): vol.In(["window", "door", "frontdoor", "doubledoor", "slidingdoor", "glassdoor", "french", "gap", "garage"]),
+    vol.Required("id"): ID, vol.Required("kind"): vol.In(["window", "door", "frontdoor", "doubledoor", "slidingdoor", "glassdoor", "french", "gardendoor", "gap", "garage"]),
     vol.Required("x"): PLACE, vol.Required("y"): PLACE, vol.Required("width"): SIZE, vol.Required("height"): SIZE, vol.Required("sill"): SIZE,
     vol.Optional("entity"): ENTITY, vol.Optional("open"): bool, vol.Optional("flip"): bool,
-    vol.Optional("swing"): bool, vol.Optional("cover"): COVER, vol.Optional("cover2"): COVER,
+    vol.Optional("swing"): bool, vol.Optional("bars"): bool, vol.Optional("cover"): COVER, vol.Optional("cover2"): COVER,
 })
 LAMP = shape({
     vol.Required("id"): ID, vol.Required("kind"): vol.In([

@@ -8,6 +8,7 @@ export type ItemKind = {
   /** The height of its underside above the floor. */ z?: number;
   /** Hangs from the ceiling. */ top?: true;
   /** Light goes through or around it. */ open?: true;
+  /** Hangs over other things. */ over?: true;
   /** Is different when mirrored. */ mirror?: true;
   /** Other words to find it by. */ find?: string;
 };
@@ -194,7 +195,9 @@ export const itemKinds: Record<string, ItemKind> = {
   sandbox: item("Sandbox", "Zandbak", "bucket-outline", 1.5, 1.5, 0.25, "#d9c08c", { open }),
   shed: item("Shed", "Tuinhuis", "home-variant-outline", 3, 2.4, 2.4, "#8a6f55", { find: "schuur berging" }),
   greenhouse: item("Greenhouse", "Kas", "greenhouse", 2.4, 1.9, 2.2, "#9aa3a6", { open }),
-  pergola: item("Pergola", "Overkapping", "home-roof", 4, 3, 2.5, "#4a4d52", { open, find: "veranda terrasoverkapping" }),
+  pergola: item("Pergola", "Overkapping", "home-roof", 4, 3, 2.5, "#4a4d52", { open, over: true, find: "veranda terrasoverkapping" }),
+  glassroof: item("Glass canopy", "Glazen overkapping", "home-roof", 3, 2.5, 0.4, "#ece6cf", { wall, open, over: true, z: 2.1, find: "glasdak afdak luifel dak carport" }),
+  glassveranda: item("Glass veranda on posts", "Glazen veranda met palen", "home-roof", 4, 3, 2.6, "#4a4d52", { wall, open, over: true, find: "glasdak terrasoverkapping dak serre" }),
   fence: item("Fence", "Schutting", "fence", 3, 0.08, 1.8, "#8a6f55", { find: "omheining" }),
   lowfence: item("Low fence", "Laag hek", "fence", 2, 0.06, 0.9, "#e4e2dc", { open }),
   gate: item("Gate", "Poort", "gate", 1.1, 0.08, 1.8, "#6a5542", { device: ["cover", "binary_sensor", "lock"], find: "tuinpoort" }),

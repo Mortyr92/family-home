@@ -7,7 +7,7 @@ export { itemHeights, itemKinds } from "./items";
 export type Vec = [number, number];
 export type RoomFloor = "wood" | "tile" | "carpet" | "concrete" | "grass" | "paving" | "slate" | "planks";
 export type Room = { id: string; name: string; points: Vec[]; outdoor?: boolean; floor: RoomFloor; wall: string; sensor?: string };
-export type OpeningKind = "window" | "door" | "frontdoor" | "doubledoor" | "slidingdoor" | "glassdoor" | "french" | "gap" | "garage";
+export type OpeningKind = "window" | "door" | "frontdoor" | "doubledoor" | "slidingdoor" | "glassdoor" | "french" | "gardendoor" | "gap" | "garage";
 export type CoverKind = "shutter" | "screen" | "awning" | "curtain" | "sheer" | "blind" | "pleated" | "venetian" | "vertical";
 export type Cover = { kind: CoverKind; entity?: string; invert?: boolean };
 export type Opening = {
@@ -16,6 +16,7 @@ export type Opening = {
   entity?: string; open?: boolean;
   /** Mirrored: hinges, or slides, to the other side. */ flip?: boolean;
   /** Opens to the other side of the wall. */ swing?: boolean;
+  /** Small panes with bars between them; a garden door then has a closed panel at the bottom. */ bars?: boolean;
   /** A window can have one on the outside and one on the inside. */ cover?: Cover; cover2?: Cover;
 };
 export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip" | "chandelier" | "track" | "tube" | "updown" | "bollard" | "string";
@@ -50,6 +51,7 @@ export const openingKinds: Record<OpeningKind, Named & { width: number; height: 
   doubledoor: { en: "Double door", nl: "Dubbele deur", icon: "mdi:door-open", width: 1.6, height: 2.1, sill: 0 },
   slidingdoor: { en: "Sliding door", nl: "Schuifdeur", icon: "mdi:door-sliding", width: 0.95, height: 2.1, sill: 0 },
   french: { en: "French doors", nl: "Openslaande tuindeuren", icon: "mdi:door-sliding-open", width: 1.8, height: 2.2, sill: 0 },
+  gardendoor: { en: "Glass garden door (single)", nl: "Tuindeur / keukendeur (enkel)", icon: "mdi:door", width: 0.95, height: 2.15, sill: 0 },
   glassdoor: { en: "Sliding glass door", nl: "Glazen pui / schuifpui", icon: "mdi:window-closed", width: 2.4, height: 2.2, sill: 0 },
   gap: { en: "Open passage", nl: "Open doorgang", icon: "mdi:arch", width: 1.2, height: 2.2, sill: 0 },
   garage: { en: "Garage door", nl: "Garagedeur", icon: "mdi:garage", width: 2.4, height: 2.1, sill: 0 },
@@ -66,11 +68,15 @@ export const coverKinds: Record<CoverKind, Named & { outside?: true; find?: stri
   vertical: { en: "Vertical blind", nl: "Verticale lamellen", icon: "mdi:blinds-vertical", find: "lamelgordijn" },
 };
 /** Windows and glass doors can have shutters and curtains. */
-export const hasGlass = (kind: OpeningKind) => kind === "window" || kind === "glassdoor" || kind === "french";
+export const hasGlass = (kind: OpeningKind) => kind === "window" || kind === "glassdoor" || kind === "french" || kind === "gardendoor";
+/** Glass that can be divided into small panes. */
+export const canHaveBars = (kind: OpeningKind) => kind === "window" || kind === "french" || kind === "gardendoor" || kind === "frontdoor";
 export const isDoor = (kind: OpeningKind) => kind === "door" || kind === "frontdoor" || kind === "doubledoor" || kind === "slidingdoor";
 export const covers = (opening: Opening): (Cover | undefined)[] => hasGlass(opening.kind) ? [opening.cover, opening.cover2] : [];
 /** Which of the two places holds the cover on the outside, or on the inside. */
 export const coverSlot = (opening: Opening, outside: boolean) => (["cover", "cover2"] as const).find(slot => opening[slot] && !!coverKinds[opening[slot]!.kind].outside === outside);
+/** The door or window that is already in this place; one above the other is fine. */
+export const inTheWay = (floor: Floor, opening: Opening) => { const all = placeOpenings({ ...floor, openings: [...floor.openings, opening] }), own = all.find(p => p.opening === opening); return own && all.find(p => p !== own && p.run === own.run && Math.min(p.to, own.to) - Math.max(p.from, own.from) > 0.1 && Math.min(p.opening.sill + p.opening.height, opening.sill + opening.height) - Math.max(p.opening.sill, opening.sill) > 0.1)?.opening; };
 /** Put a cover on its side of the window; the one that was there keeps its device. */
 export function setCover(opening: Opening, outside: boolean, kind: CoverKind | "") {
   const slot = coverSlot(opening, outside) || (opening.cover ? "cover2" : "cover");
