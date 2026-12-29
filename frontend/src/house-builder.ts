@@ -4,6 +4,7 @@ import { area, bounds, center, coverKinds, emptyFloor, emptyHouse, exampleHouse,
 import { kelvin, nameOf, type States } from "./devices";
 import { HouseScene, type Hit, type View } from "./scene";
 import { controlStyles } from "./controls";
+import { houseFile, parseHouseFile } from "./house-file";
 
 type Kind = "room" | "opening" | "lamp" | "item" | "roof";
 type Selection = { type: Kind; id: string };
@@ -303,7 +304,31 @@ export class FamilyHomeBuilder extends LitElement {
       ${under ? html`${this.number(this.s("Width of the picture", "Breedte van de foto"), under.width, v => under.width = v, { min: 1, max: 300 })}<button class="wide" @click=${() => { this.tool = { type: "measure" }; this.drawing = []; }}><ha-icon icon="mdi:tape-measure"></ha-icon>${this.s("Set to scale with a known length", "Op schaal zetten met een bekende maat")}</button>` : nothing}
       <h3>${this.s("Outside of the house", "Buitenkant van het huis")}</h3>${this.choose<House["outside"]["wall"]>(this.s("Walls", "Gevel"), house.outside.wall, [["brick", this.s("Brick", "Baksteen")], ["plaster", this.s("Plaster", "Stucwerk")], ["boards", this.s("Boards", "Hout")]], v => { house.outside.wall = v as House["outside"]["wall"]; })}${this.color(this.s("Color of the walls", "Kleur van de gevel"), house.outside.color, v => house.outside.color = v)}${this.color(this.s("Window frames", "Kozijnen"), house.outside.frame, v => house.outside.frame = v)}${this.color(this.s("Outer doors", "Buitendeuren"), house.outside.door, v => house.outside.door = v)}
       ${this.number(this.s("Direction of the top of the plan", "Richting van de bovenkant van de plattegrond"), house.north, v => house.north = v, { step: 5, min: 0, max: 359, unit: "°" })}<p class="muted wide">${this.s("0 is north, 90 east, 180 south. This is how the sun gets into the right rooms.", "0 is noord, 90 oost, 180 zuid. Zo schijnt de zon in de goede kamers.")}</p>
-      ${house.floors.length > 1 ? html`<button class="danger wide" @click=${() => { if (confirm(this.s(`Delete ${floor.name} with everything on it?`, `${floor.name} verwijderen, met alles erop?`))) this.edit(() => { house.floors = house.floors.filter(f => f !== floor); this.openFloor(house.floors[0].id); this.scene?.setHouse(house); }); }}><ha-icon icon="mdi:delete-outline"></ha-icon>${this.s("Delete this floor", "Deze verdieping verwijderen")}</button>` : nothing}`;
+      ${house.floors.length > 1 ? html`<button class="danger wide" @click=${() => { if (confirm(this.s(`Delete ${floor.name} with everything on it?`, `${floor.name} verwijderen, met alles erop?`))) this.edit(() => { house.floors = house.floors.filter(f => f !== floor); this.openFloor(house.floors[0].id); this.scene?.setHouse(house); }); }}><ha-icon icon="mdi:delete-outline"></ha-icon>${this.s("Delete this floor", "Deze verdieping verwijderen")}</button>` : nothing}${this.fileSection()}`;
+  }
+  private fileSection() {
+    return html`<h3>${this.s("House file", "Huisbestand")}</h3><div class="row wide"><label class="filebtn"><ha-icon icon="mdi:file-import-outline"></ha-icon>${this.s("Import", "Importeren")}<input type="file" accept=".json,application/json" @change=${this.importHouse}></label><button ?disabled=${isEmpty(this.house)} @click=${() => this.download(new Blob([houseFile(this.house)], { type: "application/json" }), "family-home.json")}><ha-icon icon="mdi:file-export-outline"></ha-icon>${this.s("Export", "Exporteren")}</button><button ?disabled=${this.busy || isEmpty(this.house)} @click=${() => this.download3d()}><ha-icon icon="mdi:cube-send"></ha-icon>${this.s("Download 3D", "3D downloaden")}</button></div>`;
+  }
+  private importHouse = async (event: Event) => {
+    const input = event.target as HTMLInputElement, file = input.files?.[0]; input.value = ""; if (!file) return;
+    try {
+      if (file.size > 15_000_000) throw new Error(this.s("the file is too large", "het bestand is te groot"));
+      const house = parseHouseFile(await file.text());
+      if (!isEmpty(this.house) && !confirm(this.s("Replace the house by the one in this file? Nothing is saved until you press Save.", "Het huis vervangen door dat uit dit bestand? Er wordt niets opgeslagen tot je op Opslaan drukt."))) return;
+      this.edit(() => { this.house = house; this.floorId = house.floors[0].id; this.selected = undefined; this.tool = undefined; this.drawing = undefined; });
+      this.scene?.setHouse(this.house); this.light(); this.fit();
+      this.notice = this.s("Imported. Check the house and press Save.", "Geïmporteerd. Controleer het huis en druk op Opslaan.");
+    } catch (error) { this.notice = `${this.s("This file cannot be imported", "Dit bestand kan niet worden geïmporteerd")}: ${(error as Error).message}`; }
+  };
+  private async download3d() {
+    this.busy = true;
+    try { const { houseGlb } = await import("./export-3d"); this.download(new Blob([await houseGlb(this.house)], { type: "model/gltf-binary" }), "family-home.glb"); }
+    catch (error) { console.error(error); this.notice = this.s("The 3D file could not be made.", "Het 3D-bestand kon niet worden gemaakt."); }
+    finally { this.busy = false; }
+  }
+  private download(blob: Blob, name: string) {
+    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = name; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }
   private picture = async (event: Event) => {
     const input = event.target as HTMLInputElement, file = input.files?.[0]; input.value = ""; if (!file) return;
