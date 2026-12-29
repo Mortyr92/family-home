@@ -5,7 +5,7 @@ import pytest
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 
-DOMAIN = "family_house"
+DOMAIN = "family_home"
 PICTURE = {"src": "data:image/jpeg;base64,AAAA", "x": 0, "y": 0, "width": 8, "ratio": 1.4}
 HOUSE = {
     "version": 1, "north": 0, "outside": {"wall": "brick", "color": "#a67466", "frame": "#2c2e33", "door": "#2f4f49"},
@@ -86,3 +86,21 @@ async def test_menu_and_other_devices_hear_of_it(hass, hass_ws_client, admin):
     assert (await admin.call("get"))["result"]["menu"] == menu
     for path in ("https://example.test", "//example.test", "javascript:alert(1)"):
         assert (await admin.call("save_menu", menu=[{"id": "x", "path": path}]))["error"]["code"] == "invalid_format"
+
+
+async def test_the_house_of_family_house_comes_along_once(hass, enable_custom_integrations, hass_storage, hass_ws_client):
+    menu = [{"id": "settings"}]
+    hass_storage["family_house"] = {"version": 1, "minor_version": 1, "key": "family_house", "data": {"house": HOUSE, "menu": menu, "revision": 4}}
+    hass.config.components.update({"frontend", "panel_custom"})
+    for component in ("http", "websocket_api"):
+        assert await async_setup_component(hass, component, {})
+    entry = MockConfigEntry(domain=DOMAIN, data={}, unique_id=DOMAIN)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    client = Client(await hass_ws_client(hass))
+    assert (await client.call("get", edit=True))["result"] == {"house": HOUSE, "menu": menu, "revision": 4}
+    # From then on Family Home has its own, and the old one is left as it was.
+    assert (await client.call("save_menu", menu=[]))["success"]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert (await client.call("get"))["result"]["menu"] == []
+    assert hass_storage["family_house"]["data"]["menu"] == menu

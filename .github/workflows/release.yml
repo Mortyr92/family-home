@@ -23,24 +23,24 @@ jobs:
           import json
           import os
           from pathlib import Path
-          version = json.loads(Path("custom_components/family_house/manifest.json").read_text())["version"]
+          version = json.loads(Path("custom_components/family_home/manifest.json").read_text())["version"]
           expected = "main" if os.environ["GITHUB_REF_TYPE"] == "branch" else f"v{version}"
           assert os.environ["GITHUB_REF_NAME"] == expected, "Release from main, or push a tag that matches the integration version"
           assert json.loads(Path("frontend/package.json").read_text())["version"] == version
           lock = json.loads(Path("frontend/package-lock.json").read_text())
           assert lock["version"] == lock["packages"][""]["version"] == version
-          assert Path("custom_components/family_house/panel/family-house-panel.js").stat().st_size > 0
+          assert Path("custom_components/family_home/panel/family-home-panel.js").stat().st_size > 0
           assert Path(f"docs/release-{version}.txt").is_file(), "Release notes are required"
           PY
-          test -z "$(git status --porcelain -- custom_components/family_house/panel)"
+          test -z "$(git status --porcelain -- custom_components/family_home/panel)"
       - name: Package integration
         run: |
-          cd custom_components/family_house
-          zip -r ../../family_house.zip . -x '__pycache__/*' '*.pyc'
-          unzip -l ../../family_house.zip panel/family-house-panel.js manifest.json
+          cd custom_components/family_home
+          zip -r ../../family_home.zip . -x '__pycache__/*' '*.pyc'
+          unzip -l ../../family_home.zip panel/family-home-panel.js manifest.json
       - name: Publish
         run: |
-          version=$(python -c 'import json; print(json.load(open("custom_components/family_house/manifest.json"))["version"])')
-          gh release create "v$version" family_house.zip --target "$GITHUB_SHA" --title "v$version" --notes-file "docs/release-$version.txt"
+          version=$(python -c 'import json; print(json.load(open("custom_components/family_home/manifest.json"))["version"])')
+          gh release create "v$version" family_home.zip --target "$GITHUB_SHA" --title "v$version" --notes-file "docs/release-$version.txt"
         env:
           GH_TOKEN: ${{ github.token }}

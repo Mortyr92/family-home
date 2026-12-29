@@ -1,4 +1,4 @@
-import { A as e, I as t, M as n, N as r, P as i, R as a, T as o, m as s, t as c } from "./family-house-decorate-N3Rgwk0p.js";
+import { A as e, I as t, M as n, N as r, P as i, R as a, T as o, m as s, t as c } from "./family-home-decorate-N3Rgwk0p.js";
 // src/look.ts
 var l = [
 	{
@@ -334,7 +334,7 @@ var j = class extends r {
 		super(...e), this.look = x(), this.page = "", this.admin = !1, this.menu = [], this.revision = 0, this.loaded = !1, this.ready = !1, this.problem = "", this.now = /* @__PURE__ */ new Date(), this.defaults = {}, this.saveHouse = async (e, t) => {
 			try {
 				let n = await this._hass.callWS({
-					type: "family_house/save_house",
+					type: "family_home/save_house",
 					house: e,
 					...t === void 0 ? {} : { revision: t }
 				});
@@ -342,7 +342,7 @@ var j = class extends r {
 			} catch (e) {
 				if (e?.code === "changed") {
 					let e = await this._hass.callWS({
-						type: "family_house/get",
+						type: "family_home/get",
 						edit: !0
 					});
 					return this.edited = o(e.house), this.revision = e.revision, { error: "changed" };
@@ -368,7 +368,7 @@ var j = class extends r {
 	}
 	async load() {
 		try {
-			let e = await this._hass.callWS({ type: "family_house/get" }), t = o(e.house);
+			let e = await this._hass.callWS({ type: "family_home/get" }), t = o(e.house);
 			JSON.stringify(t) !== JSON.stringify(this.house) && (this.house = t), this.menu = e.menu || [], this.revision = e.revision, this.problem = "";
 		} catch {
 			this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op.");
@@ -376,7 +376,7 @@ var j = class extends r {
 		if (this.loaded = !0, !this.unsubscribe && this.isConnected && this._hass?.connection) {
 			this.unsubscribe = () => {};
 			try {
-				let e = await this._hass.connection.subscribeMessage(() => void this.load(), { type: "family_house/subscribe" });
+				let e = await this._hass.connection.subscribeMessage(() => void this.load(), { type: "family_home/subscribe" });
 				this.isConnected ? this.unsubscribe = e : e();
 			} catch {
 				this.unsubscribe = void 0;
@@ -384,8 +384,8 @@ var j = class extends r {
 		}
 	}
 	need(e) {
-		let t = e === "view" ? "family-house-view" : "family-house-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-house-house-view-CqnzWGaW.js") : import("./family-house-house-builder-DVL7Oft3.js")).then(() => this.requestUpdate(), () => {
+		let t = e === "view" ? "family-home-view" : "family-home-builder";
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-CmWLnYZ_.js") : import("./family-home-house-builder-BoaxZUFx.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}
@@ -403,7 +403,7 @@ var j = class extends r {
 			this.ready = !1, this.page = e;
 			try {
 				let e = await this._hass.callWS({
-					type: "family_house/get",
+					type: "family_home/get",
 					edit: !0
 				});
 				this.edited = o(e.house), this.revision = e.revision, this.ready = !0;
@@ -496,7 +496,7 @@ var j = class extends r {
 	renderPage() {
 		switch (this.current) {
 			case "house": return this.housePage();
-			case "build": return this.isAdmin && this.ready && this.need("build") ? t`<family-house-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass.states} .language=${this.language} .save=${this.saveHouse}></family-house-builder>` : this.waiting();
+			case "build": return this.isAdmin && this.ready && this.need("build") ? t`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass.states} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
 			case "menu": return this.menuPage();
 			default: return this.settings();
 		}
@@ -507,7 +507,7 @@ var j = class extends r {
 	housePage() {
 		return this.loaded ? s(this.house) ? t`<div class="middle"><section class="surface start"><span class="title-icon" style="--c:var(--orange)"><ha-icon icon="mdi:home-edit-outline"></ha-icon></span><h2>${this.s("There is no house yet", "Er is nog geen huis")}</h2><p class="muted">${this.isAdmin ? this.s("Build it in the 3D configurator: draw the rooms, put in the lamps and link them to your devices.", "Bouw het in de 3D-configurator: teken de kamers, zet de lampen erin en koppel ze aan je apparaten.") : this.s("An administrator of Home Assistant can build it, under Settings.", "Een beheerder van Home Assistant kan het bouwen, onder Instellingen.")}</p>${this.isAdmin ? t`<button type="button" class="primary" @click=${() => {
 			this.admin = !0, this.go("build");
-		}}>${this.s("Build the house", "Huis bouwen")}</button>` : i}</section></div>` : this.need("view") ? t`<family-house-view .hass=${this._hass} .house=${this.house} .language=${this.language}></family-house-view>` : this.waiting() : this.waiting();
+		}}>${this.s("Build the house", "Huis bouwen")}</button>` : i}</section></div>` : this.need("view") ? t`<family-home-view .hass=${this._hass} .house=${this.house} .language=${this.language}></family-home-view>` : this.waiting() : this.waiting();
 	}
 	menuPage() {
 		let e = this.draft || [], n = this.language.startsWith("nl"), r = (t, n) => this.draft = e.map((e, r) => r === t ? {
@@ -544,7 +544,7 @@ var j = class extends r {
 		}));
 		try {
 			await this._hass.callWS({
-				type: "family_house/save_menu",
+				type: "family_home/save_menu",
 				menu: e
 			}), this.menu = e, this.problem = "", this.page = "settings";
 		} catch {
@@ -577,5 +577,5 @@ var j = class extends r {
 		this.styles = [T, w];
 	}
 };
-c([e()], j.prototype, "look", void 0), c([e()], j.prototype, "page", void 0), c([e()], j.prototype, "admin", void 0), c([e()], j.prototype, "house", void 0), c([e()], j.prototype, "edited", void 0), c([e()], j.prototype, "menu", void 0), c([e()], j.prototype, "draft", void 0), c([e()], j.prototype, "revision", void 0), c([e()], j.prototype, "loaded", void 0), c([e()], j.prototype, "ready", void 0), c([e()], j.prototype, "problem", void 0), c([e()], j.prototype, "now", void 0), j = c([n("family-house-panel")], j);
-export { j as FamilyHousePanel, k as menuEntries };
+c([e()], j.prototype, "look", void 0), c([e()], j.prototype, "page", void 0), c([e()], j.prototype, "admin", void 0), c([e()], j.prototype, "house", void 0), c([e()], j.prototype, "edited", void 0), c([e()], j.prototype, "menu", void 0), c([e()], j.prototype, "draft", void 0), c([e()], j.prototype, "revision", void 0), c([e()], j.prototype, "loaded", void 0), c([e()], j.prototype, "ready", void 0), c([e()], j.prototype, "problem", void 0), c([e()], j.prototype, "now", void 0), j = c([n("family-home-panel")], j);
+export { j as FamilyHomePanel, k as menuEntries };

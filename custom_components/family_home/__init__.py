@@ -8,7 +8,7 @@ from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN, PANEL_ICON, PANEL_NAME, PANEL_TITLE, STORE_VERSION
+from .const import DOMAIN, OLD_DOMAIN, PANEL_ICON, PANEL_NAME, PANEL_TITLE, STORE_VERSION
 from .websocket_api import async_register as async_register_websocket
 
 STATIC_URL = f"/{DOMAIN}/panel"
@@ -18,11 +18,16 @@ class HouseStore:
     """The house and the menu, the same for every device."""
 
     def __init__(self, hass) -> None:
+        self._hass = hass
         self._store = Store(hass, STORE_VERSION, DOMAIN)
         self.data: dict = {}
 
     async def async_load(self) -> None:
-        self.data = await self._store.async_load() or {}
+        data = await self._store.async_load()
+        if data is None and (data := await Store(self._hass, STORE_VERSION, OLD_DOMAIN).async_load()):
+            # Copied, not moved: the old integration may still be there.
+            await self._store.async_save(data)
+        self.data = data or {}
 
     async def async_save(self) -> None:
         await self._store.async_save(self.data)
@@ -45,10 +50,10 @@ async def async_setup_entry(hass, entry):
         data["registered"] = True
     await panel_custom.async_register_panel(
         hass,
-        webcomponent_name="family-house-panel",
+        webcomponent_name="family-home-panel",
         frontend_url_path=PANEL_NAME,
         # The version makes browsers fetch the page again after an update.
-        module_url=f"{STATIC_URL}/family-house-panel.js?v={json.loads(manifest)['version']}",
+        module_url=f"{STATIC_URL}/family-home-panel.js?v={json.loads(manifest)['version']}",
         sidebar_title=PANEL_TITLE,
         sidebar_icon=PANEL_ICON,
         require_admin=False,

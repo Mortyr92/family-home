@@ -46,8 +46,8 @@ function openPath(path: string) {
   window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
 }
 
-@customElement("family-house-panel")
-export class FamilyHousePanel extends LitElement {
+@customElement("family-home-panel")
+export class FamilyHomePanel extends LitElement {
   @state() private look: Look = readLook();
   @state() private page = "";
   @state() private admin = false;
@@ -93,16 +93,16 @@ export class FamilyHousePanel extends LitElement {
   /** The house and the menu, and from then on every change that is saved on another device. */
   private async load() {
     try {
-      const data = await this._hass!.callWS<{ house?: unknown; menu: MenuEntry[]; revision: number }>({ type: "family_house/get" });
+      const data = await this._hass!.callWS<{ house?: unknown; menu: MenuEntry[]; revision: number }>({ type: "family_home/get" });
       const house = readHouse(data.house); if (JSON.stringify(house) !== JSON.stringify(this.house)) this.house = house;
       this.menu = data.menu || []; this.revision = data.revision; this.problem = "";
     } catch { this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op."); }
     this.loaded = true;
-    if (!this.unsubscribe && this.isConnected && this._hass?.connection) { this.unsubscribe = () => {}; try { const stop = await this._hass.connection.subscribeMessage(() => void this.load(), { type: "family_house/subscribe" }); if (this.isConnected) this.unsubscribe = stop; else stop(); } catch { this.unsubscribe = undefined; } }
+    if (!this.unsubscribe && this.isConnected && this._hass?.connection) { this.unsubscribe = () => {}; try { const stop = await this._hass.connection.subscribeMessage(() => void this.load(), { type: "family_home/subscribe" }); if (this.isConnected) this.unsubscribe = stop; else stop(); } catch { this.unsubscribe = undefined; } }
   }
   /** The 3D part is large, so it is only fetched when it is needed. */
   private need(part: "view" | "build") {
-    const name = part === "view" ? "family-house-view" : "family-house-builder"; if (customElements.get(name)) return true;
+    const name = part === "view" ? "family-home-view" : "family-home-builder"; if (customElements.get(name)) return true;
     (part === "view" ? import("./house-view") : import("./house-builder")).then(() => this.requestUpdate(), () => { this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina."); });
     return false;
   }
@@ -110,13 +110,13 @@ export class FamilyHousePanel extends LitElement {
   private get entries() { return menuEntries(this.menu, this.language.startsWith("nl")); }
   private get current() { return this.page || this.entries.find(entry => !entry.hidden && !entry.path)?.id || "settings"; }
   private async go(id: string) {
-    if (id === "build") { this.ready = false; this.page = id; try { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_house/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; this.ready = true; } catch { this.problem = this.s("The house could not be loaded.", "Het huis kon niet worden geladen."); } return; }
+    if (id === "build") { this.ready = false; this.page = id; try { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_home/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; this.ready = true; } catch { this.problem = this.s("The house could not be loaded.", "Het huis kon niet worden geladen."); } return; }
     if (id === "menu") this.draft = this.entries.map(({ id, path, hidden }) => { const own = this.menu.find(entry => entry.id === id); return { id, name: own?.name || "", icon: own?.icon || "", hidden, ...(path ? { path } : {}) }; });
     this.page = id;
   }
   private saveHouse = async (house: House, revision?: number): Promise<SaveResult> => {
-    try { const result = await this._hass!.callWS<{ revision: number }>({ type: "family_house/save_house", house, ...(revision === undefined ? {} : { revision }) }); this.edited = JSON.parse(JSON.stringify(house)); this.revision = result.revision; return result; }
-    catch (error) { const code = (error as { code?: string })?.code; if (code === "changed") { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_house/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; return { error: "changed" }; } console.warn("Family Home:", error); return { error: "failed" }; }
+    try { const result = await this._hass!.callWS<{ revision: number }>({ type: "family_home/save_house", house, ...(revision === undefined ? {} : { revision }) }); this.edited = JSON.parse(JSON.stringify(house)); this.revision = result.revision; return result; }
+    catch (error) { const code = (error as { code?: string })?.code; if (code === "changed") { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_home/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; return { error: "changed" }; } console.warn("Family Home:", error); return { error: "failed" }; }
   };
   private closeAdmin() { this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "settings"; }
   private syncLook = () => { this.look = readLook(this.defaults); };
@@ -176,7 +176,7 @@ export class FamilyHousePanel extends LitElement {
   private renderPage() {
     switch (this.current) {
       case "house": return this.housePage();
-      case "build": return this.isAdmin && this.ready && this.need("build") ? html`<family-house-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass!.states} .language=${this.language} .save=${this.saveHouse}></family-house-builder>` : this.waiting();
+      case "build": return this.isAdmin && this.ready && this.need("build") ? html`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass!.states} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
       case "menu": return this.menuPage();
       default: return this.settings();
     }
@@ -185,7 +185,7 @@ export class FamilyHousePanel extends LitElement {
   private housePage() {
     if (!this.loaded) return this.waiting();
     if (isEmpty(this.house)) return html`<div class="middle"><section class="surface start"><span class="title-icon" style="--c:var(--orange)"><ha-icon icon="mdi:home-edit-outline"></ha-icon></span><h2>${this.s("There is no house yet", "Er is nog geen huis")}</h2><p class="muted">${this.isAdmin ? this.s("Build it in the 3D configurator: draw the rooms, put in the lamps and link them to your devices.", "Bouw het in de 3D-configurator: teken de kamers, zet de lampen erin en koppel ze aan je apparaten.") : this.s("An administrator of Home Assistant can build it, under Settings.", "Een beheerder van Home Assistant kan het bouwen, onder Instellingen.")}</p>${this.isAdmin ? html`<button type="button" class="primary" @click=${() => { this.admin = true; void this.go("build"); }}>${this.s("Build the house", "Huis bouwen")}</button>` : nothing}</section></div>`;
-    return this.need("view") ? html`<family-house-view .hass=${this._hass} .house=${this.house} .language=${this.language}></family-house-view>` : this.waiting();
+    return this.need("view") ? html`<family-home-view .hass=${this._hass} .house=${this.house} .language=${this.language}></family-home-view>` : this.waiting();
   }
   private menuPage() {
     const draft = this.draft || [], nl = this.language.startsWith("nl"), set = (index: number, change: Partial<MenuEntry>) => this.draft = draft.map((entry, i) => i === index ? { ...entry, ...change } : entry), move = (index: number, by: number) => { const list = [...draft], [entry] = list.splice(index, 1); list.splice(index + by, 0, entry); this.draft = list; };
@@ -201,7 +201,7 @@ export class FamilyHousePanel extends LitElement {
   }
   private async saveMenu() {
     const menu = this.draft!.map(({ id, name, icon, hidden, path }) => ({ id, ...(name ? { name } : {}), ...(icon ? { icon } : {}), ...(hidden ? { hidden } : {}), ...(path ? { path } : {}) }));
-    try { await this._hass!.callWS({ type: "family_house/save_menu", menu }); this.menu = menu; this.problem = ""; this.page = "settings"; } catch { this.problem = this.s("The menu could not be saved.", "Het menu kon niet worden opgeslagen."); }
+    try { await this._hass!.callWS({ type: "family_home/save_menu", menu }); this.menu = menu; this.problem = ""; this.page = "settings"; } catch { this.problem = this.s("The menu could not be saved.", "Het menu kon niet worden opgeslagen."); }
   }
 
   private icon(icon: string, color: string) {
@@ -232,4 +232,4 @@ export class FamilyHousePanel extends LitElement {
   static styles = [houseStyles, paletteStyles];
 }
 
-declare global { interface HTMLElementTagNameMap { "family-house-panel": FamilyHousePanel } }
+declare global { interface HTMLElementTagNameMap { "family-home-panel": FamilyHomePanel } }

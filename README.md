@@ -34,20 +34,20 @@ pages of Home Assistant.
 ## Look
 
 - Light, dark or the same as Home Assistant, six color themes, and the menu at the left, right, top or bottom
-- When Family Organizer (0.16.0 or newer) is installed too, those choices are the same in both, and each has a button to
+- When Family Organizer (0.16.1 or newer) is installed too, those choices are the same in both, and each has a button to
   the other. Without it Family Home works on its own
 - English and Dutch, on a computer, a tablet and a phone
 
 ## Install
 
-1. Copy `custom_components/family_house` to the `custom_components` folder of Home Assistant, or add this repository to HACS
+1. Copy `custom_components/family_home` to the `custom_components` folder of Home Assistant, or add this repository to HACS
    as a custom repository of the type integration. HACS can only do that while the repository is public.
 2. Restart Home Assistant.
 3. Go to **Settings > Devices & services > Add integration** and choose **Family Home**.
 
 ## Develop
 
-`scripts/build_frontend.sh` checks, tests and builds the page. Commit the result in `custom_components/family_house/panel`.
+`scripts/build_frontend.sh` checks, tests and builds the page. Commit the result in `custom_components/family_home/panel`.
 
 `frontend/src/look.ts` and `frontend/src/palette-styles.ts` are the same files as in Family Organizer. Change them in both
 projects, so the two keep the same look.

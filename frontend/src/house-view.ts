@@ -10,8 +10,8 @@ import { controlStyles } from "./controls";
 type Hass = { states: States; callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown> };
 
 /** The house, live: every lamp, shutter and door is as it is right now, and works with a tap. */
-@customElement("family-house-view")
-export class FamilyHouseView extends LitElement {
+@customElement("family-home-view")
+export class FamilyHomeView extends LitElement {
   @property({ attribute: false }) hass?: Hass;
   @property({ attribute: false }) house?: House;
   @property() language = "en";
@@ -19,7 +19,7 @@ export class FamilyHouseView extends LitElement {
   @state() private floorId = "";
   @state() private chosen?: string;
   @state() private failed = false;
-  @state() private labels = localStorage.getItem("family-house-labels") !== "off";
+  @state() private labels = localStorage.getItem("family-home-labels") !== "off";
   @state() private spots: { key: string; x: number; y: number; name: string; icon?: string; value?: string; entity?: string; on?: boolean }[] = [];
   @query("canvas") private canvas!: HTMLCanvasElement;
   private scene?: HouseScene;
@@ -87,7 +87,7 @@ export class FamilyHouseView extends LitElement {
         : html`<span class="label" style=${at}>${spot.name}${spot.value ? html` <b>${spot.value}</b>` : nothing}</span>`; })}</div>
       <div class="bar"><div class="seg" role="group" aria-label=${this.s("View", "Weergave")}>${views.map(([id, icon, name]) => html`<button class=${this.view === id ? "active" : ""} aria-pressed=${this.view === id} title=${name} aria-label=${name} @click=${() => this.choose(id)}><ha-icon icon=${icon}></ha-icon><span>${name}</span></button>`)}</div>
         ${floors.length > 1 && this.view !== "outside" ? html`<div class="seg" role="group" aria-label=${this.s("Floor", "Verdieping")}>${floors.map(floor => html`<button class=${this.floorId === floor.id ? "active" : ""} aria-pressed=${this.floorId === floor.id} @click=${() => { this.floorId = floor.id; this.scene?.setFloor(floor.id); if (this.view === "inside") this.scene?.setView("inside"); }}>${floor.name}</button>`)}</div>` : nothing}
-        <div class="seg">${this.view === "cut" ? html`<button class=${`round ${this.labels ? "active" : ""}`} aria-pressed=${this.labels} title=${this.s("Names", "Namen")} aria-label=${this.s("Names", "Namen")} @click=${() => { this.labels = !this.labels; localStorage.setItem("family-house-labels", this.labels ? "on" : "off"); this.place(); }}><ha-icon icon="mdi:label-outline"></ha-icon></button>` : nothing}<button class="round" title=${this.s("Whole house in view", "Hele huis in beeld")} aria-label=${this.s("Whole house in view", "Hele huis in beeld")} @click=${() => this.choose(this.view)}><ha-icon icon="mdi:fit-to-screen-outline"></ha-icon></button></div></div>
+        <div class="seg">${this.view === "cut" ? html`<button class=${`round ${this.labels ? "active" : ""}`} aria-pressed=${this.labels} title=${this.s("Names", "Namen")} aria-label=${this.s("Names", "Namen")} @click=${() => { this.labels = !this.labels; localStorage.setItem("family-home-labels", this.labels ? "on" : "off"); this.place(); }}><ha-icon icon="mdi:label-outline"></ha-icon></button>` : nothing}<button class="round" title=${this.s("Whole house in view", "Hele huis in beeld")} aria-label=${this.s("Whole house in view", "Hele huis in beeld")} @click=${() => this.choose(this.view)}><ha-icon icon="mdi:fit-to-screen-outline"></ha-icon></button></div></div>
       ${this.view === "inside" && !this.chosen ? html`<div class="hint">${this.s("Drag to look around, tap the floor to walk there", "Sleep om rond te kijken, tik op de vloer om erheen te lopen")}</div>` : nothing}
       ${this.chosen ? this.device(this.chosen) : nothing}`;
   }
@@ -122,4 +122,4 @@ export class FamilyHouseView extends LitElement {
     @media(max-width:700px) { .bar { left:10px; right:10px; top:10px; } .bar .seg:first-child button:not(.active) span { display:none; } .bar button { padding:0 11px; } }
   `];
 }
-declare global { interface HTMLElementTagNameMap { "family-house-view": FamilyHouseView } }
+declare global { interface HTMLElementTagNameMap { "family-home-view": FamilyHomeView } }

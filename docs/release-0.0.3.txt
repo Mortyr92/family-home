@@ -1,0 +1,9 @@
+Family House is now Family Home everywhere: also the address (/family-home), the folder and the name of the integration (family_home).
+
+This is a new integration for Home Assistant, so it has to be installed once more. A house and menu that were saved in 0.0.2 come along by themselves.
+
+1. In HACS, remove Family House, and download Family Home from https://github.com/Mortyr92/family-home.
+2. Under Settings > Devices & services, delete the old Family House.
+3. Restart Home Assistant and add the integration Family Home.
+
+Update Family Organizer to 0.16.1 as well: its House button opens the new address.

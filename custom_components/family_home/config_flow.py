@@ -6,7 +6,7 @@ from homeassistant import config_entries
 from .const import DOMAIN, PANEL_TITLE
 
 
-class FamilyHouseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class FamilyHomeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
