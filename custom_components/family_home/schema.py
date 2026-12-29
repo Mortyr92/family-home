@@ -37,7 +37,8 @@ def shape(fields: dict):
 ROOM = shape({
     vol.Required("id"): ID, vol.Required("name"): text(80), vol.Required("floor"): text(20), vol.Required("wall"): COLOR,
     vol.Required("points"): vol.All([vol.All([PLACE], vol.Length(min=2, max=2))], vol.Length(min=3, max=60)),
-    vol.Optional("outdoor"): bool, vol.Optional("sensor"): ENTITY,
+    vol.Optional("outdoor"): bool, vol.Optional("sensor"): ENTITY, vol.Optional("area"): text(100), vol.Optional("hidden"): bool,
+    vol.Optional("lights"): vol.All([vol.All(str, vol.Match(r"^(group:[A-Za-z0-9_-]{1,40}|[a-z0-9_]+\.[a-z0-9_]+)$"))], vol.Length(max=60)),
 })
 COVER = shape({
     vol.Required("kind"): vol.In(["shutter", "screen", "awning", "curtain", "sheer", "blind", "pleated", "venetian", "vertical"]),
@@ -78,11 +79,13 @@ FLOOR = shape({
     vol.Required("lamps"): vol.All([LAMP], vol.Length(max=200)), vol.Required("items"): vol.All([ITEM], vol.Length(max=400)),
     vol.Optional("roofs", default=list): vol.All([ROOF], vol.Length(max=20)), vol.Optional("underlay"): UNDERLAY,
 })
+GROUP = shape({vol.Required("id"): ID, vol.Required("name"): text(80), vol.Required("entities"): vol.All([ENTITY], vol.Length(max=100))})
 HOUSE = shape({
     vol.Required("version"): 1, vol.Required("north"): number(-360, 360), vol.Required("floors"): vol.All([FLOOR], vol.Length(min=1, max=8)),
     vol.Required("outside"): shape({
         vol.Required("wall"): vol.In(["brick", "plaster", "boards"]), vol.Required("color"): COLOR, vol.Required("frame"): COLOR, vol.Required("door"): COLOR,
     }),
+    vol.Optional("groups"): vol.All([GROUP], vol.Length(max=60)), vol.Optional("names"): bool,
 })
 # A page of Family Home, or a link to another page of Home Assistant.
 MENU = vol.All([shape({

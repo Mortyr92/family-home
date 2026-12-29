@@ -16,6 +16,9 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
 - **A large catalogue.** More than 160 pieces of furniture, devices and garden things in 15 categories, with a picture and a
   search field; nine kinds of shutters, blinds and curtains (one outside and one inside per window), and nine kinds of
   doors and windows. Doors can be mirrored both ways: hinges left or right, and opening in or out.
+- **Rooms and groups.** A room can be linked to an area of Home Assistant and then has its name. Tap a room for its lamps; in
+  the configurator you choose which lamps and groups that are. Groups come from Home Assistant or are made here. Names of rooms
+  can be hidden, one by one or all together.
 - **Works with a tap.** Tap a lamp to switch it; tap a window for its shutter or curtains. Shutters, locks and garage doors
   never move from a single tap.
 - **Three views:** from above, from the outside with the roof on, and inside, where you walk around at eye height.

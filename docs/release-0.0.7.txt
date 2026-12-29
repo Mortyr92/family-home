@@ -1,0 +1,8 @@
+Rooms that know their lamps.
+
+- Tap a room (seen from above) for its lamps: on or off, brightness, and all at once. Without settings it shows the lamps drawn in the room and those of its area. In Build house you can choose the lamps and groups yourself.
+- Groups of lamps: make your own by tapping lamps on the plan or in 3D, or use the groups that Home Assistant already has.
+- Link a room to an area of Home Assistant: the name comes from there and changes along.
+- Hide the names of rooms, one by one or all together. A temperature stays visible.
+
+Restart Home Assistant after the update.

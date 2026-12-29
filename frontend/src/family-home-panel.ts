@@ -176,7 +176,7 @@ export class FamilyHomePanel extends LitElement {
   private renderPage() {
     switch (this.current) {
       case "house": return this.housePage();
-      case "build": return this.isAdmin && this.ready && this.need("build") ? html`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass!.states} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
+      case "build": return this.isAdmin && this.ready && this.need("build") ? html`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass!.states} .registry=${this._hass!} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
       case "menu": return this.menuPage();
       default: return this.settings();
     }

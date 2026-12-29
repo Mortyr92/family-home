@@ -1350,6 +1350,8 @@ function J(e) {
 	if (t && Array.isArray(t.floors) && t.floors.length) return {
 		version: 1,
 		north: t.north || 0,
+		...t.groups?.length ? { groups: t.groups } : {},
+		...t.names === !1 ? { names: !1 } : {},
 		outside: {
 			...h,
 			...t.outside

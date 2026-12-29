@@ -1,5 +1,5 @@
 import { a as e, c as t, i as n, n as r, o as i, t as a, u as o } from "./family-home-decorate-CNNUJrGC.js";
-import { M as s, x as c } from "./family-home-house-JalfYD2o.js";
+import { M as s, x as c } from "./family-home-house-BmxO3a_8.js";
 // src/look.ts
 var l = [
 	{
@@ -386,7 +386,7 @@ var j = class extends e {
 	}
 	need(e) {
 		let t = e === "view" ? "family-home-view" : "family-home-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-G3xObhU4.js") : import("./family-home-house-builder-xQOErcto.js")).then(() => this.requestUpdate(), () => {
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-DZ3tq_3q.js") : import("./family-home-house-builder-CiVnqot2.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}
@@ -497,7 +497,7 @@ var j = class extends e {
 	renderPage() {
 		switch (this.current) {
 			case "house": return this.housePage();
-			case "build": return this.isAdmin && this.ready && this.need("build") ? t`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass.states} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
+			case "build": return this.isAdmin && this.ready && this.need("build") ? t`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass.states} .registry=${this._hass} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
 			case "menu": return this.menuPage();
 			default: return this.settings();
 		}
