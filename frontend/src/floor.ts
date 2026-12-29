@@ -224,7 +224,7 @@ export class FloorModel {
       const w = roof.w / 2 + WALL, d = roof.d / 2 + WALL, over = 0.32, t = Math.tan(roof.pitch * Math.PI / 180), tile: Paint = { mat: "roof@roof", color: roof.color, room: -1 }, under: Paint = { mat: "plain@roof", color: "#e9e7e1", room: -1 }, brick: Paint = { mat: `${out.wall === "plaster" ? "plain" : out.wall}@roof`, color: out.color, room: -1 }, edge: Paint = { mat: "plain@roof", color: "#dcdad4", room: -1 };
       const slab = (a: P3, b: P3, c: P3, e: P3, n: P3) => { m.quad(a, b, c, e, n, tile, 0.4); const low = (p: P3): P3 => [p[0], p[1], p[2] - 0.07]; m.quad(low(a), low(b), low(c), low(e), [-n[0], -n[1], -n[2]], under, 0.8); };
       let ridge = d * t;
-      if (roof.kind === "flat") { ridge = 0.1; m.box(0, 0, 0, w * 2 + 0.3, d * 2 + 0.3, 0.2, edge, 0.01, 0.6); m.box(0, 0, 0.2, w * 2 + 0.1, d * 2 + 0.1, 0.015, { mat: "concrete@roof", color: roof.color, room: -1 }, 0.005, 0.6); }
+      if (roof.kind === "flat") { ridge = 0.1; m.box(0, 0, 0.01, w * 2 + 0.3, d * 2 + 0.3, 0.2, edge, 0.01, 0.6); m.box(0, 0, 0.2, w * 2 + 0.1, d * 2 + 0.1, 0.015, { mat: "concrete@roof", color: roof.color, room: -1 }, 0.005, 0.6); }
       else if (roof.kind === "shed") {
         const s = d * 2 * t; slab([-w - over, d + over, -over * t + 0.06], [w + over, d + over, -over * t + 0.06], [-w - over, -d - over, s + over * t + 0.06], [w + over, -d - over, s + over * t + 0.06], [0, t, 1]);
         m.quad([-w, -d, 0], [w, -d, 0], [-w, -d, s], [w, -d, s], [0, -1, 0], brick, 0.3); for (const i of [-1, 1]) m.quad([i * w, d, 0], [i * w, -d, 0], [i * w, d, 0], [i * w, -d, s], [i, 0, 0], brick, 0.3); ridge = s * 0.5;

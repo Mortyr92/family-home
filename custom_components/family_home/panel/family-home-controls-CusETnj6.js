@@ -13283,7 +13283,7 @@ var hd = (e) => io.triangulateShape(e.map(([e, t]) => new K(e, t)), []), gd = cl
 					-a[2]
 				], c, .8);
 			}, f = i * o;
-			if (n.kind === "flat") f = .1, e.box(0, 0, 0, r * 2 + .3, i * 2 + .3, .2, u, .01, .6), e.box(0, 0, .2, r * 2 + .1, i * 2 + .1, .015, {
+			if (n.kind === "flat") f = .1, e.box(0, 0, .01, r * 2 + .3, i * 2 + .3, .2, u, .01, .6), e.box(0, 0, .2, r * 2 + .1, i * 2 + .1, .015, {
 				mat: "concrete@roof",
 				color: n.color,
 				room: -1
