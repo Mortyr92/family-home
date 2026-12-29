@@ -1,5 +1,5 @@
 import { u as e } from "./family-home-decorate-CNNUJrGC.js";
-import { C as t, O as n, a as r, d as i, f as a, i as o, m as s, n as c, r as l, t as u, u as d } from "./family-home-house-BU2cNCJs.js";
+import { C as t, O as n, a as r, d as i, f as a, i as o, m as s, n as c, r as l, t as u, u as d } from "./family-home-house-rFlFIaVS.js";
 // node_modules/@lit/reactive-element/decorators/base.js
 var f = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 // node_modules/@lit/reactive-element/decorators/query.js
@@ -12499,7 +12499,9 @@ var ed = (e, t = 1) => `rgba(${e | 0},${e | 0},${e | 0},${t})`, td = (e, t, n, r
 		}
 	}]
 };
-Object.keys(rd);
+rd.planks = [rd.wood[0], (e, t, n) => {
+	e.translate(t, 0), e.rotate(Math.PI / 2), rd.wood[1](e, t, n), e.setTransform(1, 0, 0, 1, 0, 0);
+}], Object.keys(rd);
 var id = (e) => rd[e.split("@")[0]]?.[0] ?? 1, ad = /* @__PURE__ */ new Map();
 function od(e) {
 	e = e.split("@")[0];

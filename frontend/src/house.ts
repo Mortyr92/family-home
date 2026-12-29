@@ -2,7 +2,7 @@
 // Only rooms are drawn; the walls follow from their edges, so two rooms next to each other share one wall.
 
 export type Vec = [number, number];
-export type RoomFloor = "wood" | "tile" | "carpet" | "concrete" | "grass" | "paving" | "slate";
+export type RoomFloor = "wood" | "tile" | "carpet" | "concrete" | "grass" | "paving" | "slate" | "planks";
 export type Room = { id: string; name: string; points: Vec[]; outdoor?: boolean; floor: RoomFloor; wall: string; sensor?: string };
 export type OpeningKind = "window" | "door" | "glassdoor" | "gap" | "garage";
 export type CoverKind = "shutter" | "blind" | "curtain" | "awning";
@@ -95,6 +95,7 @@ export const itemKinds: Record<string, ItemKind> = {
   device: { en: "Device button", nl: "Apparaatknop", icon: "mdi:gesture-tap-button", w: 0.3, d: 0.3, h: 1.3, color: "#4f7fb5", device: true },
 };
 export const floorKinds: Record<RoomFloor, { en: string; nl: string; color: string }> = {
+  planks: { en: "Parquet, top to bottom", nl: "Parket, van boven naar onder", color: "#a2745a" },
   slate: { en: "Dark tiles", nl: "Donkere tegels", color: "#4b4c50" },
   wood: { en: "Wood", nl: "Hout", color: "#b59a7a" }, tile: { en: "Tiles", nl: "Tegels", color: "#c4c4c1" }, carpet: { en: "Carpet", nl: "Tapijt", color: "#a39c92" },
   concrete: { en: "Concrete", nl: "Beton", color: "#a9a8a4" }, grass: { en: "Grass", nl: "Gras", color: "#84966f" }, paving: { en: "Paving", nl: "Bestrating", color: "#a19a90" },

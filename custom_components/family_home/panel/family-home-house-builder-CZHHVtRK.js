@@ -1,6 +1,6 @@
 import { a as e, c as t, i as n, l as r, n as i, o as a, r as o, t as s, u as c } from "./family-home-decorate-CNNUJrGC.js";
-import { C as l, D as u, E as d, O as f, S as p, T as m, _ as h, a as g, b as _, c as v, f as y, g as b, h as x, i as S, l as C, m as w, o as T, p as E, r as D, s as O, u as k, v as A, x as j, y as M } from "./family-home-house-BU2cNCJs.js";
-import { l as N, n as ee, s as te, t as ne, z as P } from "./family-home-controls-BJCI1lXi.js";
+import { C as l, D as u, E as d, O as f, S as p, T as m, _ as h, a as g, b as _, c as v, f as y, g as b, h as x, i as S, l as C, m as w, o as T, p as E, r as D, s as O, u as k, v as A, x as j, y as M } from "./family-home-house-rFlFIaVS.js";
+import { l as N, n as ee, s as te, t as ne, z as P } from "./family-home-controls-BkQcDNF9.js";
 // src/house-file.ts
 var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 	throw Error(`${e || "file"}: ${t}`);
@@ -15,7 +15,7 @@ var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 }, G = z(/^[A-Za-z0-9_-]{1,40}$/, "an id of letters, digits, _ or -"), K = z(/^#[0-9a-fA-F]{6}$/, "a color like #a98577"), q = z(/^([a-z0-9_]+\.[a-z0-9_]+)?$/, "an entity like light.kitchen"), re = z(/^([a-z0-9]+:[a-z0-9-]+)?$/, "an icon like mdi:fan", 80), J = L(-500, 500), Y = L(0, 100), X = L(-3600, 3600), ie = H(J, 2, 2), ae = W({
 	id: G,
 	name: R(80),
-	floor: B("wood", "tile", "carpet", "concrete", "grass", "paving", "slate"),
+	floor: B("wood", "tile", "carpet", "concrete", "grass", "paving", "slate", "planks"),
 	wall: K,
 	points: H(ie, 60, 3),
 	outdoor: U(V),
@@ -855,7 +855,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 	async download3d() {
 		this.busy = !0;
 		try {
-			let { houseGlb: e } = await import("./family-home-export-3d-Cz8u3VYL.js");
+			let { houseGlb: e } = await import("./family-home-export-3d-BeFLMMGz.js");
 			this.download(new Blob([await e(this.house)], { type: "model/gltf-binary" }), "family-home.glb");
 		} catch (e) {
 			console.error(e), this.notice = this.s("The 3D file could not be made.", "Het 3D-bestand kon niet worden gemaakt.");

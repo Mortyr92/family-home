@@ -32,6 +32,8 @@ const kinds: Record<string, [number, Draw]> = {
   marble: [1.6, (c, size, random) => { c.fillStyle = "#f4f3f1"; c.fillRect(0, 0, size, size); for (let i = 0; i < 26; i++) { c.strokeStyle = grey(130 + random() * 70, 0.12 + random() * 0.2); c.lineWidth = 0.5 + random() * 2.5; c.beginPath(); let x = random() * size, y = random() * size; c.moveTo(x, y); for (let k = 0; k < 6; k++) c.lineTo(x += random() * 70 - 20, y += random() * 60 - 30); c.stroke(); } }],
   slats: [0.4, (c, size) => { const n = 8, h = size / n; for (let i = 0; i < n; i++) { const g = c.createLinearGradient(0, i * h, 0, (i + 1) * h); g.addColorStop(0, "#777"); g.addColorStop(0.25, "#fff"); g.addColorStop(0.8, "#d8d8d8"); g.addColorStop(1, "#555"); c.fillStyle = g; c.fillRect(0, i * h, size, h); } }],
 };
+// The same planks, running from the top to the bottom of the floor plan.
+kinds.planks = [kinds.wood[0], (c, size, random) => { c.translate(size, 0); c.rotate(Math.PI / 2); kinds.wood[1](c, size, random); c.setTransform(1, 0, 0, 1, 0, 0); }];
 export const textureNames = Object.keys(kinds);
 export const textureSize = (name: string) => kinds[name.split("@")[0]]?.[0] ?? 1;
 const made = new Map<string, Texture>();

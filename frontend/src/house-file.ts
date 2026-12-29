@@ -32,7 +32,7 @@ const icon = match(/^([a-z0-9]+:[a-z0-9-]+)?$/, "an icon like mdi:fan", 80);
 const place = number(-500, 500), size = number(0, 100), angle = number(-3600, 3600);
 const point: Check = list(place, 2, 2);
 
-const room = shape({ id, name: text(80), floor: oneOf("wood", "tile", "carpet", "concrete", "grass", "paving", "slate"), wall: color, points: list(point, 60, 3), outdoor: optional(bool), sensor: optional(entity) });
+const room = shape({ id, name: text(80), floor: oneOf("wood", "tile", "carpet", "concrete", "grass", "paving", "slate", "planks"), wall: color, points: list(point, 60, 3), outdoor: optional(bool), sensor: optional(entity) });
 const opening = shape({ id, kind: oneOf("window", "door", "glassdoor", "gap", "garage"), x: place, y: place, width: size, height: size, sill: size, entity: optional(entity), open: optional(bool), flip: optional(bool),
   cover: optional(shape({ kind: oneOf("shutter", "blind", "curtain", "awning"), entity: optional(entity), invert: optional(bool) })) });
 const lamp = shape({ id, kind: oneOf("spot", "ceiling", "pendant", "wall", "floor", "table", "strip"), x: place, y: place, z: number(-10, 20), beam: number(5, 360), angle, length: size, lumen: number(0, 50000), entity: optional(entity) });
