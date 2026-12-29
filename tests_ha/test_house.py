@@ -8,10 +8,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUs
 DOMAIN = "family_home"
 PICTURE = {"src": "data:image/jpeg;base64,AAAA", "x": 0, "y": 0, "width": 8, "ratio": 1.4}
 HOUSE = {
-    "version": 1, "north": 0, "outside": {"wall": "brick", "color": "#a67466", "frame": "#2c2e33", "door": "#2f4f49"},
+    "version": 1, "north": 0, "names": False, "groups": [{"id": "g", "name": "Sfeer", "entities": ["light.a", "switch.b"]}], "outside": {"wall": "brick", "color": "#a67466", "frame": "#2c2e33", "door": "#2f4f49"},
     "floors": [{
         "id": "f", "name": "Begane grond", "height": 2.6, "underlay": PICTURE, "roofs": [],
-        "rooms": [{"id": "r", "name": "Woonkamer", "points": [[0, 0], [5, 0], [5, 4], [0, 4]], "floor": "wood", "wall": "#ffffff"}],
+        "rooms": [{"id": "r", "name": "Woonkamer", "points": [[0, 0], [5, 0], [5, 4], [0, 4]], "floor": "wood", "wall": "#ffffff",
+                   "area": "woonkamer", "hidden": True, "lights": ["group:g", "light.living"]}],
         "openings": [{"id": "o", "kind": "window", "x": 2, "y": 0, "width": 1.4, "height": 1.3, "sill": 0.9, "swing": True, "bars": True, "flip": True, "cover": {"kind": "shutter", "entity": "cover.living"}, "cover2": {"kind": "sheer"}}],
         "lamps": [{"id": "l", "kind": "spot", "x": 2, "y": 2, "z": -0.02, "beam": 120, "angle": 0, "length": 0, "lumen": 450, "entity": "light.living"},
                   {"id": "c", "kind": "column", "x": 1, "y": 1, "z": 1.25, "beam": 360, "angle": 0, "length": 0, "lumen": 1200, "parts": ["light.a", "", "light.b"]}],
@@ -69,7 +70,7 @@ async def test_only_an_administrator_can_change_it(hass, hass_ws_client, admin):
 
 @pytest.mark.parametrize("change", [
     lambda f: f["rooms"][0].update(points=[[0, 0], [1, 1]]), lambda f: f["lamps"][0].update(x="2"), lambda f: f["lamps"][0].update(x=float(10**9)),
-    lambda f: f["underlay"].update(src="https://example.test/plan.jpg"), lambda f: f["rooms"][0].update(wall="red"), lambda f: f["openings"][0]["cover"].update(entity="not an entity"),
+    lambda f: f["underlay"].update(src="https://example.test/plan.jpg"), lambda f: f["rooms"][0].update(wall="red"), lambda f: f["rooms"][0].update(lights=["group:"]), lambda f: f["openings"][0]["cover"].update(entity="not an entity"),
 ])
 async def test_a_broken_house_is_refused(admin, change):
     house = deepcopy(HOUSE)

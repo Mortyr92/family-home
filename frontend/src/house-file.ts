@@ -32,7 +32,8 @@ const icon = match(/^([a-z0-9]+:[a-z0-9-]+)?$/, "an icon like mdi:fan", 80);
 const place = number(-500, 500), size = number(0, 100), angle = number(-3600, 3600);
 const point: Check = list(place, 2, 2);
 
-const room = shape({ id, name: text(80), floor: oneOf("wood", "tile", "carpet", "concrete", "grass", "paving", "slate", "planks"), wall: color, points: list(point, 60, 3), outdoor: optional(bool), sensor: optional(entity) });
+const room = shape({ id, name: text(80), floor: oneOf("wood", "tile", "carpet", "concrete", "grass", "paving", "slate", "planks"), wall: color, points: list(point, 60, 3), outdoor: optional(bool), sensor: optional(entity), area: optional(text(100)), hidden: optional(bool), lights: optional(list(match(/^(group:[A-Za-z0-9_-]{1,40}|[a-z0-9_]+\.[a-z0-9_]+)$/, "a lamp like light.kitchen or a group"), 60)) });
+const group = shape({ id, name: text(80), entities: list(entity, 100) });
 const cover = shape({ kind: oneOf(...Object.keys(coverKinds)), entity: optional(entity), invert: optional(bool) });
 const opening = shape({ id, kind: oneOf(...Object.keys(openingKinds)), x: place, y: place, width: size, height: size, sill: size, entity: optional(entity), open: optional(bool), flip: optional(bool), swing: optional(bool), bars: optional(bool), cover: optional(cover), cover2: optional(cover) });
 const lamp = shape({ id, kind: oneOf(...Object.keys(lampKinds)), x: place, y: place, z: number(-10, 20), beam: number(5, 360), angle, length: size, lumen: number(0, 50000), entity: optional(entity), parts: optional(list(entity, 6)) });
@@ -41,7 +42,7 @@ const roof = shape({ id, kind: oneOf("gable", "hip", "shed", "flat"), x: place, 
 // Only a picture that is in the file itself; never an address that would be loaded from somewhere else.
 const underlay = shape({ src: match(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/, "a JPEG picture inside the file", 1_500_000), x: place, y: place, width: number(0.1, 500), ratio: number(0.01, 100) });
 const floor = shape({ id, name: text(80), height: number(1, 10), rooms: list(room, 80), openings: list(opening, 200), lamps: list(lamp, 200), items: list(item, 400), roofs: optional(list(roof, 20)), underlay: optional(underlay) });
-const house = shape({ version: oneOf(1), north: number(-360, 360), floors: list(floor, 8, 1), outside: shape({ wall: oneOf("brick", "plaster", "boards"), color, frame: color, door: color }) });
+const house = shape({ version: oneOf(1), north: number(-360, 360), floors: list(floor, 8, 1), outside: shape({ wall: oneOf("brick", "plaster", "boards"), color, frame: color, door: color }), groups: optional(list(group, 60)), names: optional(bool) });
 
 /** Read a house file. Throws an error that says which part is wrong. */
 export function parseHouseFile(content: string): House {

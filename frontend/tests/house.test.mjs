@@ -7,6 +7,7 @@ registerHooks({ resolve: (name, context, next) => next(/^\.\.?\//.test(name) && 
 const { emptyFloor, exampleHouse, inset, moveEdge, partsOf, placeOpenings, readHouse, roofFor, snap, wallRuns } = await import("../src/house.ts");
 const { houseFile, parseHouseFile } = await import("../src/house-file.ts");
 const { categories, findEntries } = await import("../src/catalog.ts");
+const { automatic, homeGroups, roomAt, roomName, roomRows, rowState } = await import("../src/rooms.ts");
 const { itemKinds } = await import("../src/items.ts");
 const { moreKinds } = await import("../src/furniture-more.ts");
 const { baseOf, bulbsOf, lampEntities, inTheWay, coverKinds, covers, coverSlot, itemHeights, lampKinds, openingKinds, setCover } = await import("../src/house.ts");
@@ -156,4 +157,40 @@ test("a column lamp is six lamps above each other, each with its own device", ()
   assert.deepEqual(bulbsOf({ ...lamp, kind: "spot" }).length, 1); assert.equal(bulbsOf({ ...lamp, parts: undefined }).length, 1);
   const house = exampleHouse(false); house.floors[0].lamps.push(lamp); assert.deepEqual(parseHouseFile(houseFile(house)), house);
   house.floors[0].lamps.at(-1).parts = Array(7).fill(""); assert.throws(() => parseHouseFile(houseFile(house)), /parts/);
+});
+
+const lampState = (id, state = "off", attributes = {}) => [id, { entity_id: id, state, attributes: { friendly_name: id.split(".")[1], ...attributes } }];
+const drawn = (id, x, y, entity) => ({ id, kind: "spot", x, y, z: -0.02, beam: 120, angle: 0, length: 0, lumen: 350, entity });
+
+test("a room shows its own lamps, those of its area, and groups instead of their members", () => {
+  const living = room("living", 0, 0, 4, 4, { area: "woonkamer" }), other = room("other", 4, 0, 4, 4), floor = { ...floorOf(living, other), lamps: [drawn("1", 1, 1, "light.group"), drawn("2", 2, 1, "light.group"), drawn("3", 3, 1, "light.c"), drawn("4", 6, 1, "light.d"), drawn("5", 1, 3)] }, house = { floors: [floor] };
+  const states = Object.fromEntries([lampState("light.group", "on", { entity_id: ["light.a", "light.b"] }), lampState("light.a", "on"), lampState("light.b"), lampState("light.c"), lampState("light.d"), lampState("light.e"), lampState("light.hidden"), lampState("switch.plug")]);
+  const registry = { areas: { woonkamer: { area_id: "woonkamer", name: "Woonkamer" } }, devices: { dev: { area_id: "woonkamer" } }, entities: { "light.a": { area_id: "woonkamer" }, "light.e": { device_id: "dev" }, "light.hidden": { area_id: "woonkamer", hidden: true }, "switch.plug": { area_id: "woonkamer" }, "light.d": { area_id: "keuken", device_id: "dev" } } };
+  assert.deepEqual(automatic(living, floor, house, states, registry), ["light.group", "light.c", "light.e"]);
+  assert.deepEqual(automatic(other, floor, house, states, registry), ["light.d"]);
+  assert.deepEqual(automatic(living, floor, house, states, undefined), ["light.group", "light.c"]);
+  // An own group takes the place of its lamps, but only when all of them are there.
+  house.groups = [{ id: "g", name: "Sfeer", entities: ["light.c", "light.e"] }, { id: "h", name: "Half", entities: ["light.group", "light.d"] }];
+  assert.deepEqual(automatic(living, floor, house, states, registry), ["light.group", "group:g"]);
+  // What was chosen counts; a group that is gone is left out.
+  living.lights = ["light.d", "group:h", "group:gone"]; assert.deepEqual(roomRows(living, floor, house, states, registry).map(row => [row.name, row.entities.length, row.group]), [["d", 1, false], ["Half", 2, true]]);
+  living.lights = []; assert.deepEqual(roomRows(living, floor, house, states, registry), []);
+  assert.deepEqual(homeGroups(states).map(state => state.entity_id), ["light.group"]);
+});
+
+test("a room has the name of its area, and its own when that is gone", () => {
+  const areas = { a: { area_id: "a", name: "Zitkamer" } }; assert.equal(roomName({ name: "Kamer 1", area: "a" }, { areas }), "Zitkamer"); assert.equal(roomName({ name: "Kamer 1", area: "b" }, { areas }), "Kamer 1"); assert.equal(roomName({ name: "Kamer 1" }, { areas }), "Kamer 1"); assert.equal(roomName({ name: "Kamer 1", area: "a" }), "Kamer 1");
+  const big = room("big", 0, 0, 9, 9), small = room("small", 1, 1, 2, 2); assert.equal(roomAt(floorOf(big, small), [2, 2]).id, "small"); assert.equal(roomAt(floorOf(big, small), [20, 2]), undefined);
+});
+
+test("a group is on when one lamp is on, with the brightness of the lamps that are on", () => {
+  const dim = { supported_color_modes: ["brightness"] }, states = Object.fromEntries([lampState("light.a", "on", { ...dim, brightness: 255 }), lampState("light.b", "on", { ...dim, brightness: 127.5 }), lampState("light.c", "off", dim), lampState("switch.d", "unavailable")]), row = (...entities) => ({ entities });
+  assert.deepEqual(rowState(row("light.a", "light.b", "light.c", "switch.d"), states), { on: true, gone: false, dimmable: ["light.a", "light.b", "light.c"], level: 75 });
+  assert.deepEqual(rowState(row("light.c"), states), { on: false, gone: false, dimmable: ["light.c"], level: 0 }); assert.equal(rowState(row("switch.d", "light.weg"), states).gone, true);
+});
+
+test("groups, areas and hidden names stay in the house file", () => {
+  const house = exampleHouse(false); house.groups = [{ id: "g", name: "Sfeer", entities: ["light.a", "switch.b"] }]; house.names = false; Object.assign(house.floors[0].rooms[0], { area: "woonkamer", hidden: true, lights: ["group:g", "light.a"] });
+  assert.deepEqual(parseHouseFile(houseFile(house)), house); const again = readHouse(house); assert.deepEqual([again.groups, again.names], [house.groups, false]);
+  house.floors[0].rooms[0].lights = ["group:g; drop"]; assert.throws(() => parseHouseFile(houseFile(house)), /lights/);
 });
