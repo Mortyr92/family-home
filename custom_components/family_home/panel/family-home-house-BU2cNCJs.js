@@ -429,6 +429,11 @@ var e = .06, t = .18, n = () => Math.random().toString(36).slice(2, 10), r = (e,
 		device: !0
 	}
 }, p = {
+	slate: {
+		en: "Dark tiles",
+		nl: "Donkere tegels",
+		color: "#4b4c50"
+	},
 	wood: {
 		en: "Wood",
 		nl: "Hout",

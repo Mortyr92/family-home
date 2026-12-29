@@ -1,5 +1,5 @@
 import { u as e } from "./family-home-decorate-CNNUJrGC.js";
-import { C as t, O as n, a as r, d as i, f as a, i as o, m as s, n as c, r as l, t as u, u as d } from "./family-home-house-BdEibu3R.js";
+import { C as t, O as n, a as r, d as i, f as a, i as o, m as s, n as c, r as l, t as u, u as d } from "./family-home-house-BU2cNCJs.js";
 // node_modules/@lit/reactive-element/decorators/base.js
 var f = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 // node_modules/@lit/reactive-element/decorators/query.js
@@ -12434,6 +12434,12 @@ var ed = (e, t = 1) => `rgba(${e | 0},${e | 0},${e | 0},${t})`, td = (e, t, n, r
 		}
 	}],
 	tile: [1.2, (e, t, n) => {
+		let r = t / 2;
+		for (let t = 0; t < 2; t++) for (let i = 0; i < 2; i++) e.fillStyle = ed(222 + n() * 22), e.fillRect(t * r, i * r, r, r);
+		td(2600, 170, 250, 2)(e, t, n), e.fillStyle = "rgba(90,90,90,.55)";
+		for (let n = 0; n < 2; n++) e.fillRect(n * r, 0, 2, t), e.fillRect(0, n * r, t, 2);
+	}],
+	slate: [1.2, (e, t, n) => {
 		let r = t / 2;
 		for (let t = 0; t < 2; t++) for (let i = 0; i < 2; i++) e.fillStyle = ed(222 + n() * 22), e.fillRect(t * r, i * r, r, r);
 		td(2600, 170, 250, 2)(e, t, n), e.fillStyle = "rgba(90,90,90,.55)";
