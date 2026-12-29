@@ -1,8 +1,8 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { center, type House, type Vec } from "./house";
-import { closedOf, coverOf, isGone, itemOn, lightOf, nameOf, openOf, sunOf, tapToggles, type States } from "./devices";
+import { center, covers, type House, type Opening, type Vec } from "./house";
+import { airOf, closedOf, coverOf, isGone, itemOn, lightOf, nameOf, openOf, sunOf, tapToggles, type States } from "./devices";
 import type { Pick, Source } from "./floor";
 import { HouseScene, type Hit, type View } from "./scene";
 import { controlStyles } from "./controls";
@@ -49,18 +49,20 @@ export class FamilyHomeView extends LitElement {
   /** Home Assistant sends every change of every device; only those in the house count. */
   private changed() {
     const before = this.seen, now = this.hass!.states; if (!before) return true;
-    const used = new Set(["sun.sun"]); for (const floor of this.house!.floors) { for (const thing of [...floor.lamps, ...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity); for (const opening of floor.openings) if (opening.cover?.entity) used.add(opening.cover.entity); for (const room of floor.rooms) if (room.sensor) used.add(room.sensor); }
+    const used = new Set(["sun.sun"]); for (const floor of this.house!.floors) { for (const thing of [...floor.lamps, ...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity); for (const opening of floor.openings) for (const cover of [opening.cover, opening.cover2]) if (cover?.entity) used.add(cover.entity); for (const room of floor.rooms) if (room.sensor) used.add(room.sensor); }
     return [...used].some(id => before[id] !== now[id]);
   }
-  private get source(): Source { const get = () => this.hass!.states; return { light: lamp => lightOf(get(), lamp), cover: opening => coverOf(get(), opening), open: opening => openOf(get(), opening), on: item => itemOn(get(), item), sun: () => sunOf(get()) }; }
+  private get source(): Source { const get = () => this.hass!.states; return { light: lamp => lightOf(get(), lamp), cover: (opening, index) => coverOf(get(), opening, index), open: opening => openOf(get(), opening), on: item => itemOn(get(), item), air: item => airOf(get(), item.entity), sun: () => sunOf(get()) }; }
   private get floor() { return this.house?.floors.find(floor => floor.id === this.floorId); }
 
   private entityOf(pick: Pick, floorId: string) {
     const floor = this.house?.floors.find(f => f.id === floorId); if (!floor) return undefined;
     if (pick.type === "lamp") return floor.lamps.find(lamp => lamp.id === pick.id)?.entity;
     if (pick.type === "item") return floor.items.find(item => item.id === pick.id)?.entity;
-    const opening = floor.openings.find(o => o.id === pick.id); return opening?.cover?.entity || opening?.entity;
+    const opening = floor.openings.find(o => o.id === pick.id); return opening && this.together(opening)[0];
   }
+  /** Everything a window or door has: what is outside, what is inside, and its sensor. */
+  private together(opening: Opening) { return [...covers(opening).map(cover => cover?.entity), opening.entity].filter((id): id is string => !!id); }
   private tap(hit: Hit) {
     const entity = hit.pick && this.entityOf(hit.pick, hit.floor);
     if (entity) { this.chosen = entity; if (tapToggles(entity)) this.call("homeassistant", "toggle", { entity_id: entity }); } else this.chosen = undefined;
@@ -92,6 +94,11 @@ export class FamilyHomeView extends LitElement {
       ${this.chosen ? this.device(this.chosen) : nothing}`;
   }
 
+  /** A window with a shutter and curtains: choose which one to use. */
+  private siblings(entity: string) {
+    const all = this.house!.floors.flatMap(floor => floor.openings).map(opening => this.together(opening)).find(list => list.length > 1 && list.includes(entity)); if (!all) return nothing;
+    return html`<div class="acts others">${all.map(id => html`<button class=${id === entity ? "active" : ""} aria-pressed=${id === entity} @click=${() => this.chosen = id}>${nameOf(this.hass!.states, id)}</button>`)}</div>`;
+  }
   private device(entity: string) {
     const states = this.hass!.states, item = states[entity], domain = entity.split(".")[0], features = Number(item?.attributes.supported_features) || 0, gone = isGone(states, entity), closed = Math.round(closedOf(states, entity) * 100), on = item?.state === "on";
     const dims = domain === "light" && ((item?.attributes.supported_color_modes as string[] | undefined) || []).some(mode => mode !== "onoff"), level = Math.round((Number(item?.attributes.brightness) || 0) / 2.55);
@@ -99,7 +106,7 @@ export class FamilyHomeView extends LitElement {
     const slider = (value: number, name: string, done: (value: number) => void) => html`<label class="slide"><input type="range" min="0" max="100" .value=${String(value)} aria-label=${name} ?disabled=${gone} @change=${(e: Event) => done(Number((e.target as HTMLInputElement).value))}><b>${value}%</b></label>`;
     return html`<section class="card panel" aria-label=${nameOf(states, entity)}><div class="head"><strong>${nameOf(states, entity)}</strong><span class="muted">${gone ? this.s("Not available", "Niet beschikbaar") : domain === "cover" ? closed === 0 ? this.s("Open", "Open") : closed === 100 ? this.s("Closed", "Dicht") : this.s(`${closed}% closed`, `${closed}% dicht`) : domain === "light" || tapToggles(entity) ? on ? this.s("On", "Aan") : this.s("Off", "Uit") : `${item?.state} ${item?.attributes.unit_of_measurement || ""}`}</span>
         <button class="round" title=${this.s("Close", "Sluiten")} aria-label=${this.s("Close", "Sluiten")} @click=${() => this.chosen = undefined}><ha-icon icon="mdi:close"></ha-icon></button></div>
-      <div class="acts">${tapToggles(entity) ? html`<button class=${on ? "active" : ""} ?disabled=${gone} @click=${() => this.call("homeassistant", "toggle", { entity_id: entity })}><ha-icon icon="mdi:power"></ha-icon>${on ? this.s("Turn off", "Uitzetten") : this.s("Turn on", "Aanzetten")}</button>` : nothing}
+      ${this.siblings(entity)}<div class="acts">${tapToggles(entity) ? html`<button class=${on ? "active" : ""} ?disabled=${gone} @click=${() => this.call("homeassistant", "toggle", { entity_id: entity })}><ha-icon icon="mdi:power"></ha-icon>${on ? this.s("Turn off", "Uitzetten") : this.s("Turn on", "Aanzetten")}</button>` : nothing}
         ${dims ? slider(on ? level : 0, this.s("Brightness", "Helderheid"), value => value ? this.call("light", "turn_on", { entity_id: entity, brightness_pct: value }) : this.call("light", "turn_off", { entity_id: entity })) : nothing}
         ${domain === "cover" ? html`${button("mdi:arrow-up", this.s("Open", "Openen"), "open_cover")}${button("mdi:stop", this.s("Stop", "Stoppen"), "stop_cover")}${button("mdi:arrow-down", this.s("Close", "Sluiten"), "close_cover")}${features & 4 ? slider(closed, this.s("Closed", "Dicht"), value => this.call("cover", "set_cover_position", { entity_id: entity, position: 100 - value })) : nothing}` : nothing}
         <button @click=${() => this.more(entity)}><ha-icon icon="mdi:dots-horizontal"></ha-icon>${this.s("More", "Meer")}</button></div></section>`;
@@ -118,7 +125,7 @@ export class FamilyHomeView extends LitElement {
     .hint { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 28px); padding:7px 14px; border-radius:999px; background:rgba(16,20,30,.66); color:#fff; font-size:13px; text-align:center; pointer-events:none; }
     .panel { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); width:min(520px,calc(100% - 28px)); }
     .head { display:flex; align-items:center; gap:10px; margin-bottom:10px; } .head strong { font-size:16px; overflow-wrap:anywhere; } .head .round { margin-left:auto; }
-    .acts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } .slide { display:flex; align-items:center; gap:10px; flex:1 1 160px; } .slide b { min-width:44px; text-align:right; }
+    .others { margin-bottom:10px; } .acts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } .slide { display:flex; align-items:center; gap:10px; flex:1 1 160px; } .slide b { min-width:44px; text-align:right; }
     @media(max-width:700px) { .bar { left:10px; right:10px; top:10px; } .bar .seg:first-child button:not(.active) span { display:none; } .bar button { padding:0 11px; } }
   `];
 }

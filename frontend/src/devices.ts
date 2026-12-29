@@ -1,5 +1,5 @@
 // What the devices of Home Assistant say, in the terms of the house: how bright a lamp is, how far a shutter is closed.
-import type { Item, Lamp, Opening } from "./house";
+import { covers, type Item, type Lamp, type Opening } from "./house";
 
 export type State = { entity_id: string; state: string; attributes: Record<string, any> };
 export type States = Record<string, State | undefined>;
@@ -39,7 +39,7 @@ export function closedOf(states: States, entity?: string, invert = false): numbe
   const closed = typeof position === "number" ? 1 - Math.min(Math.max(position, 0), 100) / 100 : state.state === "closed" || state.state === "closing" ? 1 : 0;
   return invert ? 1 - closed : closed;
 }
-export const coverOf = (states: States, opening: Opening) => opening.cover ? closedOf(states, opening.cover.entity, opening.cover.invert) : 0;
+export const coverOf = (states: States, opening: Opening, index = 0) => { const cover = covers(opening)[index]; return cover ? closedOf(states, cover.entity, cover.invert) : 0; };
 /** How far a door, or a garage door, is open. */
 export function openOf(states: States, opening: Opening): number {
   if (opening.kind === "gap") return 1;
@@ -48,6 +48,21 @@ export function openOf(states: States, opening: Opening): number {
   return ["on", "open", "opening"].includes(states[opening.entity]?.state || "") ? 1 : 0;
 }
 export const itemOn = (states: States, item: Pick<Item, "entity">) => !!item.entity && !["off", "standby", "idle", "closed", "locked", "not_home", ...GONE].includes(states[item.entity]?.state || "off");
+
+export type Air = "heat" | "cool" | "fan" | "dry";
+/** What an air conditioner or radiator blows right now. A device that is on but has reached its temperature blows nothing. */
+export function airOf(states: States, entity?: string): Air | undefined {
+  const state = entity ? states[entity] : undefined; if (!state || state.state === "off" || GONE.includes(state.state)) return undefined;
+  const a = state.attributes, domain = state.entity_id.split(".")[0];
+  if (domain === "fan") return state.state === "on" ? "fan" : undefined;
+  if (domain === "water_heater") return "heat";
+  if (domain !== "climate") return state.state === "on" ? "heat" : undefined;
+  if (a.hvac_action) return ({ heating: "heat", preheating: "heat", cooling: "cool", drying: "dry", fan: "fan" } as Record<string, Air>)[a.hvac_action];
+  const known = ({ heat: "heat", cool: "cool", dry: "dry", fan_only: "fan" } as Record<string, Air>)[state.state]; if (known) return known;
+  // On automatic, and it does not say what it is doing: look at the temperatures.
+  const now = Number(a.current_temperature), low = Number(a.target_temp_low ?? a.temperature), high = Number(a.target_temp_high ?? a.temperature);
+  return now < low - 0.2 ? "heat" : now > high + 0.2 ? "cool" : undefined;
+}
 
 /** Where the sun is, in degrees: the height above the horizon and the direction of the compass. Without a sun it is day. */
 export function sunOf(states: States) {

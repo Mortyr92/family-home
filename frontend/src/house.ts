@@ -1,20 +1,26 @@
 // The house as it is built in the configurator. Everything is in meters: x to the right and y down on the floor plan.
 // Only rooms are drawn; the walls follow from their edges, so two rooms next to each other share one wall.
 
+import { itemHeights, itemKinds } from "./items";
+export { itemHeights, itemKinds } from "./items";
+
 export type Vec = [number, number];
 export type RoomFloor = "wood" | "tile" | "carpet" | "concrete" | "grass" | "paving" | "slate" | "planks";
 export type Room = { id: string; name: string; points: Vec[]; outdoor?: boolean; floor: RoomFloor; wall: string; sensor?: string };
-export type OpeningKind = "window" | "door" | "glassdoor" | "gap" | "garage";
-export type CoverKind = "shutter" | "blind" | "curtain" | "awning";
+export type OpeningKind = "window" | "door" | "frontdoor" | "doubledoor" | "slidingdoor" | "glassdoor" | "french" | "gap" | "garage";
+export type CoverKind = "shutter" | "screen" | "awning" | "curtain" | "sheer" | "blind" | "pleated" | "venetian" | "vertical";
+export type Cover = { kind: CoverKind; entity?: string; invert?: boolean };
 export type Opening = {
   id: string; kind: OpeningKind; x: number; y: number; width: number; height: number; sill: number;
   /** A contact (binary_sensor), or the cover of a garage door. */
-  entity?: string; open?: boolean; flip?: boolean;
-  cover?: { kind: CoverKind; entity?: string; invert?: boolean };
+  entity?: string; open?: boolean;
+  /** Mirrored: hinges, or slides, to the other side. */ flip?: boolean;
+  /** Opens to the other side of the wall. */ swing?: boolean;
+  /** A window can have one on the outside and one on the inside. */ cover?: Cover; cover2?: Cover;
 };
-export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip";
+export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip" | "chandelier" | "track" | "tube" | "updown" | "bollard" | "string";
 export type Lamp = { id: string; kind: LampKind; x: number; y: number; z: number; beam: number; angle: number; length: number; lumen: number; entity?: string };
-export type Item = { id: string; kind: string; x: number; y: number; w: number; d: number; h: number; angle: number; color: string; z?: number; entity?: string; name?: string; icon?: string };
+export type Item = { id: string; kind: string; x: number; y: number; w: number; d: number; h: number; angle: number; color: string; z?: number; /** Mirrored. */ flip?: boolean; entity?: string; name?: string; icon?: string };
 /** A roof lies on top of its floor. `angle` turns the ridge, which runs along `w`. */
 export type Roof = { id: string; kind: "gable" | "hip" | "shed" | "flat"; x: number; y: number; w: number; d: number; angle: number; pitch: number; color: string; chimney?: boolean };
 export type Outside = { wall: "brick" | "plaster" | "boards"; color: string; frame: string; door: string };
@@ -40,16 +46,36 @@ type Named = { en: string; nl: string; icon: string };
 export const openingKinds: Record<OpeningKind, Named & { width: number; height: number; sill: number }> = {
   window: { en: "Window", nl: "Raam", icon: "mdi:window-closed-variant", width: 1.4, height: 1.3, sill: 0.9 },
   door: { en: "Door", nl: "Deur", icon: "mdi:door", width: 0.9, height: 2.1, sill: 0 },
-  glassdoor: { en: "Glass door", nl: "Glazen pui", icon: "mdi:door-sliding", width: 2.4, height: 2.2, sill: 0 },
+  frontdoor: { en: "(Front) door with glass", nl: "(Voor)deur met glas", icon: "mdi:door-closed-lock", width: 1, height: 2.15, sill: 0 },
+  doubledoor: { en: "Double door", nl: "Dubbele deur", icon: "mdi:door-open", width: 1.6, height: 2.1, sill: 0 },
+  slidingdoor: { en: "Sliding door", nl: "Schuifdeur", icon: "mdi:door-sliding", width: 0.95, height: 2.1, sill: 0 },
+  french: { en: "French doors", nl: "Openslaande tuindeuren", icon: "mdi:door-sliding-open", width: 1.8, height: 2.2, sill: 0 },
+  glassdoor: { en: "Sliding glass door", nl: "Glazen pui / schuifpui", icon: "mdi:window-closed", width: 2.4, height: 2.2, sill: 0 },
   gap: { en: "Open passage", nl: "Open doorgang", icon: "mdi:arch", width: 1.2, height: 2.2, sill: 0 },
   garage: { en: "Garage door", nl: "Garagedeur", icon: "mdi:garage", width: 2.4, height: 2.1, sill: 0 },
 };
-export const coverKinds: Record<CoverKind, Named> = {
-  shutter: { en: "Roller shutter", nl: "Rolluik", icon: "mdi:window-shutter" },
-  blind: { en: "Blind", nl: "Rolgordijn", icon: "mdi:roller-shade" },
+export const coverKinds: Record<CoverKind, Named & { outside?: true; find?: string }> = {
+  shutter: { en: "Roller shutter", nl: "Rolluik", icon: "mdi:window-shutter", outside: true, find: "rolluiken luik" },
+  screen: { en: "Screen", nl: "Screen (doek buiten)", icon: "mdi:roller-shade", outside: true, find: "zonwering ritsscreen" },
+  awning: { en: "Awning", nl: "Zonnescherm", icon: "mdi:storefront-outline", outside: true, find: "zonwering markies uitvalscherm" },
   curtain: { en: "Curtains", nl: "Gordijnen", icon: "mdi:curtains" },
-  awning: { en: "Awning", nl: "Zonnescherm", icon: "mdi:storefront-outline" },
+  sheer: { en: "Net curtains", nl: "Vitrage", icon: "mdi:curtains-closed", find: "gordijn inbetween" },
+  blind: { en: "Roller blind", nl: "Rolgordijn", icon: "mdi:roller-shade-closed", find: "verduistering" },
+  pleated: { en: "Pleated blind", nl: "Plisségordijn", icon: "mdi:blinds-horizontal", find: "plisse duette vouwgordijn" },
+  venetian: { en: "Venetian blind", nl: "Jaloezie", icon: "mdi:blinds", find: "lamellen luxaflex" },
+  vertical: { en: "Vertical blind", nl: "Verticale lamellen", icon: "mdi:blinds-vertical", find: "lamelgordijn" },
 };
+/** Windows and glass doors can have shutters and curtains. */
+export const hasGlass = (kind: OpeningKind) => kind === "window" || kind === "glassdoor" || kind === "french";
+export const isDoor = (kind: OpeningKind) => kind === "door" || kind === "frontdoor" || kind === "doubledoor" || kind === "slidingdoor";
+export const covers = (opening: Opening): (Cover | undefined)[] => hasGlass(opening.kind) ? [opening.cover, opening.cover2] : [];
+/** Which of the two places holds the cover on the outside, or on the inside. */
+export const coverSlot = (opening: Opening, outside: boolean) => (["cover", "cover2"] as const).find(slot => opening[slot] && !!coverKinds[opening[slot]!.kind].outside === outside);
+/** Put a cover on its side of the window; the one that was there keeps its device. */
+export function setCover(opening: Opening, outside: boolean, kind: CoverKind | "") {
+  const slot = coverSlot(opening, outside) || (opening.cover ? "cover2" : "cover");
+  if (kind) opening[slot] = { ...(coverSlot(opening, outside) ? opening[slot] : {}), kind }; else delete opening[slot];
+}
 /** `z` is the height above the floor; a lamp at the ceiling has a negative one, counted from the ceiling. */
 export const lampKinds: Record<LampKind, Named & { z: number; beam: number; lumen: number; length: number }> = {
   spot: { en: "Ceiling spot", nl: "Inbouwspot", icon: "mdi:light-recessed", z: -0.02, beam: 120, lumen: 450, length: 0 },
@@ -59,41 +85,17 @@ export const lampKinds: Record<LampKind, Named & { z: number; beam: number; lume
   floor: { en: "Floor lamp", nl: "Staande lamp", icon: "mdi:floor-lamp", z: 1.55, beam: 360, lumen: 700, length: 0 },
   table: { en: "Table lamp", nl: "Tafellamp", icon: "mdi:lamp", z: 1.0, beam: 360, lumen: 400, length: 0 },
   strip: { en: "LED strip", nl: "Ledstrip", icon: "mdi:led-strip-variant", z: -0.05, beam: 180, lumen: 1200, length: 2 },
+  chandelier: { en: "Chandelier", nl: "Kroonluchter", icon: "mdi:chandelier", z: 1.75, beam: 360, lumen: 1400, length: 0 },
+  track: { en: "Track with spots", nl: "Railverlichting", icon: "mdi:track-light", z: -0.12, beam: 60, lumen: 1500, length: 1.8 },
+  tube: { en: "Tube light", nl: "Tl-balk", icon: "mdi:lightbulb-fluorescent-tube-outline", z: -0.08, beam: 180, lumen: 2500, length: 1.5 },
+  updown: { en: "Wall lamp up and down", nl: "Up-downlight", icon: "mdi:wall-sconce-flat-variant", z: 1.7, beam: 60, lumen: 500, length: 0 },
+  bollard: { en: "Garden lamp", nl: "Tuinpaal", icon: "mdi:outdoor-lamp", z: 0.6, beam: 360, lumen: 300, length: 0 },
+  string: { en: "String lights", nl: "Lichtslinger", icon: "mdi:string-lights", z: 2.3, beam: 360, lumen: 350, length: 4 },
 };
-type ItemKind = Named & { w: number; d: number; h: number; color: string; device?: boolean };
-export const itemKinds: Record<string, ItemKind> = {
-  sofa: { en: "Sofa", nl: "Bank", icon: "mdi:sofa", w: 2.2, d: 0.95, h: 0.8, color: "#7d8a94" },
-  armchair: { en: "Armchair", nl: "Fauteuil", icon: "mdi:sofa-single", w: 0.85, d: 0.85, h: 0.85, color: "#a4745a" },
-  table: { en: "Table", nl: "Tafel", icon: "mdi:table-furniture", w: 1.8, d: 0.9, h: 0.75, color: "#a87f56" },
-  coffee: { en: "Coffee table", nl: "Salontafel", icon: "mdi:table-picnic", w: 1.1, d: 0.6, h: 0.4, color: "#8f6a48" },
-  oval: { en: "Oval table", nl: "Ovale tafel", icon: "mdi:ellipse-outline", w: 1.9, d: 1, h: 0.76, color: "#a87f56" },
-  highchair: { en: "High chair", nl: "Kinderstoel", icon: "mdi:seat", w: 0.46, d: 0.55, h: 0.86, color: "#b9b7b0" },
-  aquarium: { en: "Aquarium", nl: "Aquarium", icon: "mdi:fishbowl-outline", w: 0.75, d: 0.5, h: 0.7, color: "#4f8f4a" },
-  chair: { en: "Chair", nl: "Stoel", icon: "mdi:chair-rolling", w: 0.45, d: 0.48, h: 0.88, color: "#5d5f63" },
-  bed: { en: "Bed", nl: "Bed", icon: "mdi:bed", w: 1.6, d: 2.1, h: 0.55, color: "#dcd6cc" },
-  cabinet: { en: "Cabinet", nl: "Kast", icon: "mdi:wardrobe", w: 1.2, d: 0.45, h: 2, color: "#d8d2c6" },
-  sideboard: { en: "Sideboard", nl: "Dressoir", icon: "mdi:dresser", w: 1.8, d: 0.45, h: 0.55, color: "#8f6a48" },
-  kitchen: { en: "Kitchen unit", nl: "Keukenblok", icon: "mdi:countertop", w: 2.4, d: 0.62, h: 0.92, color: "#e4e2dc" },
-  tv: { en: "Television", nl: "Televisie", icon: "mdi:television", w: 1.3, d: 0.08, h: 0.75, color: "#1b1c20", device: true },
-  toilet: { en: "Toilet", nl: "Toilet", icon: "mdi:toilet", w: 0.4, d: 0.65, h: 0.42, color: "#f1f1ee" },
-  island: { en: "Kitchen island", nl: "Kookeiland", icon: "mdi:countertop-outline", w: 1.8, d: 0.9, h: 0.92, color: "#6f4a30" },
-  upper: { en: "Wall cabinet", nl: "Bovenkastje", icon: "mdi:cupboard-outline", w: 1.8, d: 0.35, h: 0.7, color: "#e4e2dc" },
-  fridge: { en: "Fridge", nl: "Koelkast", icon: "mdi:fridge", w: 0.62, d: 0.65, h: 1.85, color: "#d7dadb", device: true },
-  desk: { en: "Desk", nl: "Bureau", icon: "mdi:desk", w: 1.4, d: 0.7, h: 0.75, color: "#c4a27a" },
-  picture: { en: "Picture", nl: "Schilderij", icon: "mdi:image-frame", w: 0.9, d: 0.04, h: 0.65, color: "#6d8794" },
-  sink: { en: "Washbasin", nl: "Wastafel", icon: "mdi:faucet", w: 0.7, d: 0.48, h: 0.85, color: "#f1f1ee" },
-  bath: { en: "Bath", nl: "Bad", icon: "mdi:bathtub", w: 1.7, d: 0.75, h: 0.58, color: "#f1f1ee" },
-  shower: { en: "Shower", nl: "Douche", icon: "mdi:shower", w: 0.9, d: 0.9, h: 2, color: "#cfdde2" },
-  washer: { en: "Washing machine", nl: "Wasmachine", icon: "mdi:washing-machine", w: 0.6, d: 0.6, h: 0.85, color: "#eceded", device: true },
-  stairs: { en: "Stairs", nl: "Trap", icon: "mdi:stairs", w: 0.9, d: 2.6, h: 2.5, color: "#b08a62" },
-  rug: { en: "Rug", nl: "Vloerkleed", icon: "mdi:rug", w: 2.4, d: 1.6, h: 0.02, color: "#b9a58c" },
-  plant: { en: "Plant", nl: "Plant", icon: "mdi:flower", w: 0.45, d: 0.45, h: 1.1, color: "#4f7a4a" },
-  tree: { en: "Tree", nl: "Boom", icon: "mdi:tree", w: 1.6, d: 1.6, h: 2.6, color: "#4a7244" },
-  hedge: { en: "Hedge", nl: "Heg", icon: "mdi:grass", w: 3, d: 0.6, h: 1.2, color: "#3f6238" },
-  car: { en: "Car", nl: "Auto", icon: "mdi:car-side", w: 1.8, d: 4.3, h: 1.45, color: "#5f7386" },
-  block: { en: "Block", nl: "Blok", icon: "mdi:cube-outline", w: 1, d: 1, h: 1, color: "#b9b4aa" },
-  device: { en: "Device button", nl: "Apparaatknop", icon: "mdi:gesture-tap-button", w: 0.3, d: 0.3, h: 1.3, color: "#4f7fb5", device: true },
-};
+/** The height of the underside of a thing. What hangs from the ceiling goes along when that is made higher. */
+export const baseOf = (item: Item, ceiling: number) => item.z ?? (itemKinds[item.kind]?.top ? Math.max(ceiling - item.h, 0) : itemHeights[item.kind] ?? 0);
+/** Lamps that are a line instead of a point. */
+export const isLine = (kind: LampKind) => kind === "strip" || kind === "track" || kind === "tube" || kind === "string";
 export const floorKinds: Record<RoomFloor, { en: string; nl: string; color: string }> = {
   planks: { en: "Parquet, top to bottom", nl: "Parket, van boven naar onder", color: "#a2745a" },
   slate: { en: "Dark tiles", nl: "Donkere tegels", color: "#4b4c50" },
@@ -209,8 +211,6 @@ export function roofFor(floor: Floor): Roof {
   const [a, b, c, d] = bounds({ rooms: floor.rooms.filter(room => !room.outdoor) }), wide = c - a >= d - b;
   return { id: newId(), kind: "gable", x: clean((a + c) / 2), y: clean((b + d) / 2), w: clean(wide ? c - a : d - b), d: clean(wide ? d - b : c - a), angle: wide ? 0 : 90, pitch: 40, color: "#5a5d64" };
 }
-/** Items on a wall or on something else have their underside at this height. */
-export const itemHeights: Record<string, number> = { upper: 1.45, picture: 1.3, tv: 0.65 };
 
 /** Snap to the corners and lines of other rooms, and else to the grid. */
 export function snap(floor: Floor, [x, y]: Vec, grid = 0.1, skip?: string): Vec {
@@ -258,15 +258,15 @@ export function exampleHouse(nl: boolean): House {
       room(s("Garden", "Tuin"), 0, -2.6, 8.8, 2.6, "grass", "#ece7de", true),
     ],
     openings: [
-      opening("glassdoor", 2.6, 0, { cover: { kind: "curtain" } }), opening("window", 7.1, 0, { cover: { kind: "shutter" } }), opening("window", 0, 2.3, { width: 1.8, cover: { kind: "shutter" } }),
-      opening("gap", 5.4, 1.6, { width: 1.6 }), opening("door", 1.4, 4.6, { open: true }), opening("door", 4.3, 4.6), opening("door", 6, 4.6), opening("door", 1.2, 6.6, { flip: true }), opening("window", 6.9, 6.6, { cover: { kind: "blind" } }),
+      opening("glassdoor", 2.6, 0, { cover: { kind: "curtain" }, cover2: { kind: "awning" } }), opening("window", 7.1, 0, { cover: { kind: "shutter" } }), opening("window", 0, 2.3, { width: 1.8, cover: { kind: "shutter" } }),
+      opening("gap", 5.4, 1.6, { width: 1.6 }), opening("door", 1.4, 4.6, { open: true }), opening("door", 4.3, 4.6), opening("door", 6, 4.6), opening("frontdoor", 1.2, 6.6, { flip: true }), opening("window", 6.9, 6.6, { cover: { kind: "blind" } }),
     ],
     lamps: [
       ...[1.2, 2.7, 4.2].flatMap(x => [1.2, 3.4].map(y => lamp("spot", x, y))), lamp("floor", 0.45, 0.5), lamp("pendant", 7, 2.7), lamp("strip", 7.1, 4.2, { length: 2.6, z: 1.45, beam: 180 }),
       lamp("ceiling", 1.8, 5.6), lamp("spot", 4.3, 5.6), lamp("ceiling", 6.9, 5.6), lamp("wall", 4.4, -0.2, { angle: 270 }),
     ],
     items: [
-      item("rug", 2.5, 2.5), item("sofa", 2.5, 3.9, 180), item("coffee", 2.5, 2.6), item("armchair", 4.5, 2.6, 90), item("sideboard", 4, 0.35, 0, { w: 1.5 }), item("plant", 0.45, 4.1),
+      item("rug", 2.5, 2.5), item("sofa", 2.5, 3.9, 180), item("coffee", 2.5, 2.6), item("armchair", 4.5, 2.6, 90), item("sideboard", 4, 0.35, 0, { w: 1.5 }), item("plant", 0.45, 4.1), item("airco", 3, 4.42, 180),
       item("table", 7, 2.7, 0, { w: 1.6 }), item("chair", 6.6, 2.05), item("chair", 7.4, 2.05), item("chair", 6.6, 3.35, 180), item("chair", 7.4, 3.35, 180), item("kitchen", 7.1, 4.2, 180, { w: 3 }),
       item("toilet", 4.3, 6.1, 180), item("table", 7.9, 5.9, 0, { w: 1.4, d: 0.7 }), item("chair", 7.9, 5.3), item("cabinet", 5.4, 6.2, 180, { w: 0.6 }), item("tree", 7.8, -1.6), item("tree", 0.9, -1.8, 0, { w: 1.2, d: 1.2, h: 1.9 }),
     ],

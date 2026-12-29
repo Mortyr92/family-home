@@ -1,18 +1,18 @@
 import { a as e, c as t, i as n, n as r, o as i, r as a, s as o, t as s, u as c } from "./family-home-decorate-CNNUJrGC.js";
-import { a as l } from "./family-home-house-rFlFIaVS.js";
-import { a as u, c as d, d as f, f as p, i as m, l as h, n as g, o as _, r as v, t as y, u as b, z as x } from "./family-home-controls-BkQcDNF9.js";
+import { l, o as u } from "./family-home-house-C8Z1FZRE.js";
+import { X as d, a as f, d as p, f as m, i as h, l as g, n as _, o as v, p as y, r as b, s as x, t as S, u as C } from "./family-home-controls-BMtdG9CD.js";
 // node_modules/lit-html/directive.js
-var S = {
+var w = {
 	ATTRIBUTE: 1,
 	CHILD: 2,
 	PROPERTY: 3,
 	BOOLEAN_ATTRIBUTE: 4,
 	EVENT: 5,
 	ELEMENT: 6
-}, C = (e) => (...t) => ({
+}, T = (e) => (...t) => ({
 	_$litDirective$: e,
 	values: t
-}), w = class {
+}), E = class {
 	constructor(e) {}
 	get _$AU() {
 		return this._$AM._$AU;
@@ -26,9 +26,9 @@ var S = {
 	update(e, t) {
 		return this.render(...t);
 	}
-}, T = "important", E = " !" + T, D = C(class extends w {
+}, D = "important", O = " !" + D, k = T(class extends E {
 	constructor(e) {
-		if (super(e), e.type !== S.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
+		if (super(e), e.type !== w.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
 	}
 	render(e) {
 		return Object.keys(e).reduce((t, n) => {
@@ -44,13 +44,13 @@ var S = {
 			let r = t[e];
 			if (r != null) {
 				this.ft.add(e);
-				let t = typeof r == "string" && r.endsWith(E);
-				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? T : "") : n[e] = r;
+				let t = typeof r == "string" && r.endsWith(O);
+				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? D : "") : n[e] = r;
 			}
 		}
 		return o;
 	}
-}), O = class extends e {
+}), A = class extends e {
 	constructor(...e) {
 		super(...e), this.language = "en", this.view = "cut", this.floorId = "", this.failed = !1, this.labels = localStorage.getItem("family-home-labels") !== "off", this.spots = [];
 	}
@@ -70,7 +70,7 @@ var S = {
 		let e = document.createElement("canvas");
 		this.canvas.replaceWith(e);
 		try {
-			this.scene = new g(e);
+			this.scene = new _(e);
 		} catch {
 			this.failed = !0;
 			return;
@@ -98,7 +98,7 @@ var S = {
 				...e.items,
 				...e.openings
 			]) t.entity && n.add(t.entity);
-			for (let t of e.openings) t.cover?.entity && n.add(t.cover.entity);
+			for (let t of e.openings) for (let e of [t.cover, t.cover2]) e?.entity && n.add(e.entity);
 			for (let t of e.rooms) t.sensor && n.add(t.sensor);
 		}
 		return [...n].some((n) => e[n] !== t[n]);
@@ -106,11 +106,12 @@ var S = {
 	get source() {
 		let e = () => this.hass.states;
 		return {
-			light: (t) => d(e(), t),
-			cover: (t) => m(e(), t),
-			open: (t) => b(e(), t),
-			on: (t) => _(e(), t),
-			sun: () => f(e())
+			light: (t) => g(e(), t),
+			cover: (t, n) => f(e(), t, n),
+			open: (t) => p(e(), t),
+			on: (t) => x(e(), t),
+			air: (t) => b(e(), t.entity),
+			sun: () => m(e())
 		};
 	}
 	get floor() {
@@ -122,11 +123,14 @@ var S = {
 		if (e.type === "lamp") return n.lamps.find((t) => t.id === e.id)?.entity;
 		if (e.type === "item") return n.items.find((t) => t.id === e.id)?.entity;
 		let r = n.openings.find((t) => t.id === e.id);
-		return r?.cover?.entity || r?.entity;
+		return r && this.together(r)[0];
+	}
+	together(e) {
+		return [...l(e).map((e) => e?.entity), e.entity].filter((e) => !!e);
 	}
 	tap(e) {
 		let t = e.pick && this.entityOf(e.pick, e.floor);
-		t ? (this.chosen = t, p(t) && this.call("homeassistant", "toggle", { entity_id: t })) : this.chosen = void 0;
+		t ? (this.chosen = t, y(t) && this.call("homeassistant", "toggle", { entity_id: t })) : this.chosen = void 0;
 	}
 	call(e, t, n) {
 		this.hass?.callService(e, t, n)?.catch?.((e) => console.warn("Family Home:", e));
@@ -151,18 +155,18 @@ var S = {
 			});
 		};
 		if (this.view === "cut" && this.labels) for (let t of e.rooms) {
-			let e = t.sensor ? r[t.sensor] : void 0, n = e && !u(r, t.sensor) ? e.entity_id.startsWith("climate.") ? e.attributes.current_temperature : e.state : void 0;
-			i(t.id, l(t.points), .05, {
+			let e = t.sensor ? r[t.sensor] : void 0, n = e && !v(r, t.sensor) ? e.entity_id.startsWith("climate.") ? e.attributes.current_temperature : e.state : void 0;
+			i(t.id, u(t.points), .05, {
 				name: t.name,
 				entity: t.sensor || void 0,
 				value: n === void 0 ? void 0 : `${Number.isFinite(Number(n)) ? Number(n).toLocaleString(this.language, { maximumFractionDigits: 1 }) : n}${e.attributes.unit_of_measurement || (e.entity_id.startsWith("climate.") ? "°" : "")}`
 			});
 		}
 		if (this.view !== "outside") for (let t of e.items) t.kind === "device" && i(t.id, [t.x, t.y], (t.z || 0) + t.h, {
-			name: t.name || h(r, t.entity) || this.s("Device", "Apparaat"),
+			name: t.name || C(r, t.entity) || this.s("Device", "Apparaat"),
 			icon: t.icon || r[t.entity || ""]?.attributes.icon || "mdi:gesture-tap-button",
 			entity: t.entity,
-			on: _(r, t)
+			on: x(r, t)
 		});
 		JSON.stringify(n) !== JSON.stringify(this.spots) && (this.spots = n);
 	}
@@ -190,12 +194,12 @@ var S = {
 		];
 		return t`<canvas></canvas>
       <div class="labels">${this.spots.map((e) => {
-			let n = D({
+			let n = k({
 				left: `${e.x}px`,
 				top: `${e.y}px`
 			});
 			return e.icon ? t`<button class=${`device ${e.on ? "on" : ""}`} style=${n} title=${e.name} aria-label=${e.name} @click=${() => {
-				e.entity && (this.chosen = e.entity, p(e.entity) && this.call("homeassistant", "toggle", { entity_id: e.entity }));
+				e.entity && (this.chosen = e.entity, y(e.entity) && this.call("homeassistant", "toggle", { entity_id: e.entity }));
 			}}><ha-icon icon=${e.icon}></ha-icon></button>` : t`<span class="label" style=${n}>${e.name}${e.value ? t` <b>${e.value}</b>` : i}</span>`;
 		})}</div>
       <div class="bar"><div class="seg" role="group" aria-label=${this.s("View", "Weergave")}>${n.map(([e, n, r]) => t`<button class=${this.view === e ? "active" : ""} aria-pressed=${this.view === e} title=${r} aria-label=${r} @click=${() => this.choose(e)}><ha-icon icon=${n}></ha-icon><span>${r}</span></button>`)}</div>
@@ -208,16 +212,20 @@ var S = {
       ${this.view === "inside" && !this.chosen ? t`<div class="hint">${this.s("Drag to look around, tap the floor to walk there", "Sleep om rond te kijken, tik op de vloer om erheen te lopen")}</div>` : i}
       ${this.chosen ? this.device(this.chosen) : i}`;
 	}
+	siblings(e) {
+		let n = this.house.floors.flatMap((e) => e.openings).map((e) => this.together(e)).find((t) => t.length > 1 && t.includes(e));
+		return n ? t`<div class="acts others">${n.map((n) => t`<button class=${n === e ? "active" : ""} aria-pressed=${n === e} @click=${() => this.chosen = n}>${C(this.hass.states, n)}</button>`)}</div>` : i;
+	}
 	device(e) {
-		let n = this.hass.states, r = n[e], a = e.split(".")[0], o = Number(r?.attributes.supported_features) || 0, s = u(n, e), c = Math.round(v(n, e) * 100), l = r?.state === "on", d = a === "light" && (r?.attributes.supported_color_modes || []).some((e) => e !== "onoff"), f = Math.round((Number(r?.attributes.brightness) || 0) / 2.55), m = (n, r, i) => t`<button class="round" title=${r} aria-label=${r} ?disabled=${s} @click=${() => this.call("cover", i, { entity_id: e })}><ha-icon icon=${n}></ha-icon></button>`, g = (e, n, r) => t`<label class="slide"><input type="range" min="0" max="100" .value=${String(e)} aria-label=${n} ?disabled=${s} @change=${(e) => r(Number(e.target.value))}><b>${e}%</b></label>`;
-		return t`<section class="card panel" aria-label=${h(n, e)}><div class="head"><strong>${h(n, e)}</strong><span class="muted">${s ? this.s("Not available", "Niet beschikbaar") : a === "cover" ? c === 0 ? this.s("Open", "Open") : c === 100 ? this.s("Closed", "Dicht") : this.s(`${c}% closed`, `${c}% dicht`) : a === "light" || p(e) ? l ? this.s("On", "Aan") : this.s("Off", "Uit") : `${r?.state} ${r?.attributes.unit_of_measurement || ""}`}</span>
+		let n = this.hass.states, r = n[e], a = e.split(".")[0], o = Number(r?.attributes.supported_features) || 0, s = v(n, e), c = Math.round(h(n, e) * 100), l = r?.state === "on", u = a === "light" && (r?.attributes.supported_color_modes || []).some((e) => e !== "onoff"), d = Math.round((Number(r?.attributes.brightness) || 0) / 2.55), f = (n, r, i) => t`<button class="round" title=${r} aria-label=${r} ?disabled=${s} @click=${() => this.call("cover", i, { entity_id: e })}><ha-icon icon=${n}></ha-icon></button>`, p = (e, n, r) => t`<label class="slide"><input type="range" min="0" max="100" .value=${String(e)} aria-label=${n} ?disabled=${s} @change=${(e) => r(Number(e.target.value))}><b>${e}%</b></label>`;
+		return t`<section class="card panel" aria-label=${C(n, e)}><div class="head"><strong>${C(n, e)}</strong><span class="muted">${s ? this.s("Not available", "Niet beschikbaar") : a === "cover" ? c === 0 ? this.s("Open", "Open") : c === 100 ? this.s("Closed", "Dicht") : this.s(`${c}% closed`, `${c}% dicht`) : a === "light" || y(e) ? l ? this.s("On", "Aan") : this.s("Off", "Uit") : `${r?.state} ${r?.attributes.unit_of_measurement || ""}`}</span>
         <button class="round" title=${this.s("Close", "Sluiten")} aria-label=${this.s("Close", "Sluiten")} @click=${() => this.chosen = void 0}><ha-icon icon="mdi:close"></ha-icon></button></div>
-      <div class="acts">${p(e) ? t`<button class=${l ? "active" : ""} ?disabled=${s} @click=${() => this.call("homeassistant", "toggle", { entity_id: e })}><ha-icon icon="mdi:power"></ha-icon>${l ? this.s("Turn off", "Uitzetten") : this.s("Turn on", "Aanzetten")}</button>` : i}
-        ${d ? g(l ? f : 0, this.s("Brightness", "Helderheid"), (t) => t ? this.call("light", "turn_on", {
+      ${this.siblings(e)}<div class="acts">${y(e) ? t`<button class=${l ? "active" : ""} ?disabled=${s} @click=${() => this.call("homeassistant", "toggle", { entity_id: e })}><ha-icon icon="mdi:power"></ha-icon>${l ? this.s("Turn off", "Uitzetten") : this.s("Turn on", "Aanzetten")}</button>` : i}
+        ${u ? p(l ? d : 0, this.s("Brightness", "Helderheid"), (t) => t ? this.call("light", "turn_on", {
 			entity_id: e,
 			brightness_pct: t
 		}) : this.call("light", "turn_off", { entity_id: e })) : i}
-        ${a === "cover" ? t`${m("mdi:arrow-up", this.s("Open", "Openen"), "open_cover")}${m("mdi:stop", this.s("Stop", "Stoppen"), "stop_cover")}${m("mdi:arrow-down", this.s("Close", "Sluiten"), "close_cover")}${o & 4 ? g(c, this.s("Closed", "Dicht"), (t) => this.call("cover", "set_cover_position", {
+        ${a === "cover" ? t`${f("mdi:arrow-up", this.s("Open", "Openen"), "open_cover")}${f("mdi:stop", this.s("Stop", "Stoppen"), "stop_cover")}${f("mdi:arrow-down", this.s("Close", "Sluiten"), "close_cover")}${o & 4 ? p(c, this.s("Closed", "Dicht"), (t) => this.call("cover", "set_cover_position", {
 			entity_id: e,
 			position: 100 - t
 		})) : i}` : i}
@@ -227,7 +235,7 @@ var S = {
 		return this.scene;
 	}
 	static {
-		this.styles = [y, c`
+		this.styles = [S, c`
     :host { overflow:hidden; height:100%; }
     canvas { position:absolute; inset:0; }
     .middle { display:grid; place-items:center; height:100%; padding:20px; }
@@ -238,10 +246,10 @@ var S = {
     .hint { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 28px); padding:7px 14px; border-radius:999px; background:rgba(16,20,30,.66); color:#fff; font-size:13px; text-align:center; pointer-events:none; }
     .panel { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); width:min(520px,calc(100% - 28px)); }
     .head { display:flex; align-items:center; gap:10px; margin-bottom:10px; } .head strong { font-size:16px; overflow-wrap:anywhere; } .head .round { margin-left:auto; }
-    .acts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } .slide { display:flex; align-items:center; gap:10px; flex:1 1 160px; } .slide b { min-width:44px; text-align:right; }
+    .others { margin-bottom:10px; } .acts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } .slide { display:flex; align-items:center; gap:10px; flex:1 1 160px; } .slide b { min-width:44px; text-align:right; }
     @media(max-width:700px) { .bar { left:10px; right:10px; top:10px; } .bar .seg:first-child button:not(.active) span { display:none; } .bar button { padding:0 11px; } }
   `];
 	}
 };
-s([a({ attribute: !1 })], O.prototype, "hass", void 0), s([a({ attribute: !1 })], O.prototype, "house", void 0), s([a()], O.prototype, "language", void 0), s([r()], O.prototype, "view", void 0), s([r()], O.prototype, "floorId", void 0), s([r()], O.prototype, "chosen", void 0), s([r()], O.prototype, "failed", void 0), s([r()], O.prototype, "labels", void 0), s([r()], O.prototype, "spots", void 0), s([x("canvas")], O.prototype, "canvas", void 0), O = s([n("family-home-view")], O);
-export { O as FamilyHomeView };
+s([a({ attribute: !1 })], A.prototype, "hass", void 0), s([a({ attribute: !1 })], A.prototype, "house", void 0), s([a()], A.prototype, "language", void 0), s([r()], A.prototype, "view", void 0), s([r()], A.prototype, "floorId", void 0), s([r()], A.prototype, "chosen", void 0), s([r()], A.prototype, "failed", void 0), s([r()], A.prototype, "labels", void 0), s([r()], A.prototype, "spots", void 0), s([d("canvas")], A.prototype, "canvas", void 0), A = s([n("family-home-view")], A);
+export { A as FamilyHomeView };

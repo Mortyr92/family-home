@@ -17,14 +17,14 @@ const span = (length: number, cell: number) => Math.max(1, Math.round(length / c
 export class MeshBuilder {
   parts = new Map<string, Part>();
   /** Where furniture stands: shapes are given around its middle and turned along with it. */
-  private place?: { x: number; y: number; z: number; cos: number; sin: number };
+  private place?: { x: number; y: number; z: number; cos: number; sin: number; side: number };
   constructor(public cell: number) {}
-  at(x: number, y: number, z: number, degrees: number, draw: () => void) { const a = degrees * Math.PI / 180; this.place = { x, y, z, cos: Math.cos(a), sin: Math.sin(a) }; draw(); this.place = undefined; }
+  at(x: number, y: number, z: number, degrees: number, draw: () => void, mirrored = false) { const a = degrees * Math.PI / 180; this.place = { x, y, z, cos: Math.cos(a), sin: Math.sin(a), side: mirrored ? -1 : 1 }; draw(); this.place = undefined; }
 
   private part(name = "plain") { let part = this.parts.get(name); if (!part) this.parts.set(name, part = { position: [], normal: [], uv: [], color: [], room: [], item: [], index: [] }); return part; }
   vertex(part: Part, p: P3, n: P3, uv: [number, number], paint: Paint) {
     const w = this.place;
-    if (w) { p = [w.x + p[0] * w.cos - p[1] * w.sin, w.y + p[0] * w.sin + p[1] * w.cos, w.z + p[2]]; n = [n[0] * w.cos - n[1] * w.sin, n[0] * w.sin + n[1] * w.cos, n[2]]; }
+    if (w) { if (w.side < 0) { p = [-p[0], p[1], p[2]]; n = [-n[0], n[1], n[2]]; } p = [w.x + p[0] * w.cos - p[1] * w.sin, w.y + p[0] * w.sin + p[1] * w.cos, w.z + p[2]]; n = [n[0] * w.cos - n[1] * w.sin, n[0] * w.sin + n[1] * w.cos, n[2]]; }
     part.position.push(...p); part.normal.push(...n); part.uv.push(...uv); part.color.push(...linear(paint.color)); part.room.push(paint.room); part.item.push(paint.item ?? -1);
     return part.position.length / 3 - 1;
   }

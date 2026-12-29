@@ -12,7 +12,7 @@ HOUSE = {
     "floors": [{
         "id": "f", "name": "Begane grond", "height": 2.6, "underlay": PICTURE, "roofs": [],
         "rooms": [{"id": "r", "name": "Woonkamer", "points": [[0, 0], [5, 0], [5, 4], [0, 4]], "floor": "wood", "wall": "#ffffff"}],
-        "openings": [{"id": "o", "kind": "window", "x": 2, "y": 0, "width": 1.4, "height": 1.3, "sill": 0.9, "cover": {"kind": "shutter", "entity": "cover.living"}}],
+        "openings": [{"id": "o", "kind": "window", "x": 2, "y": 0, "width": 1.4, "height": 1.3, "sill": 0.9, "swing": True, "flip": True, "cover": {"kind": "shutter", "entity": "cover.living"}, "cover2": {"kind": "sheer"}}],
         "lamps": [{"id": "l", "kind": "spot", "x": 2, "y": 2, "z": -0.02, "beam": 120, "angle": 0, "length": 0, "lumen": 450, "entity": "light.living"}],
         "items": [],
     }],

@@ -6,7 +6,11 @@ import { registerHooks } from "node:module";
 registerHooks({ resolve: (name, context, next) => next(/^\.\.?\//.test(name) && !/\.\w+$/.test(name) ? `${name}.ts` : name, context) });
 const { emptyFloor, exampleHouse, inset, moveEdge, partsOf, placeOpenings, readHouse, roofFor, snap, wallRuns } = await import("../src/house.ts");
 const { houseFile, parseHouseFile } = await import("../src/house-file.ts");
-const { closedOf, lightOf, openOf, sunOf, tapToggles } = await import("../src/devices.ts");
+const { categories, findEntries } = await import("../src/catalog.ts");
+const { itemKinds } = await import("../src/items.ts");
+const { moreKinds } = await import("../src/furniture-more.ts");
+const { baseOf, coverKinds, covers, coverSlot, itemHeights, lampKinds, openingKinds, setCover } = await import("../src/house.ts");
+const { airOf, closedOf, lightOf, openOf, sunOf, tapToggles } = await import("../src/devices.ts");
 const { coverPass, lightAt, openness, reach, sky, sources, sunReach, through } = await import("../src/light.ts");
 
 const room = (id, x, y, w, d, more = {}) => ({ id, name: id, floor: "wood", wall: "#ffffff", points: [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], ...more });
@@ -96,8 +100,46 @@ test("a house comes back the same from its file, and a wrong file says what is w
   const broken = change => { const copy = JSON.parse(houseFile(house)); change(copy); return () => parseHouseFile(JSON.stringify(copy)); };
   assert.throws(broken(h => h.floors[0].rooms[0].wall = "red"), /floors\[0\]\.rooms\[0\]\.wall/);
   assert.throws(broken(h => delete h.floors[0].openings[0].sill), /sill: is missing/);
-  assert.throws(broken(h => h.floors[0].items[0].kind = "piano"), /items\[0\]\.kind/);
+  assert.throws(broken(h => h.floors[0].items[0].kind = "spaceship"), /items\[0\]\.kind/);
   assert.throws(broken(h => h.floors[0].underlay = { src: "https://example.com/a.jpg", x: 0, y: 0, width: 5, ratio: 1 }), /underlay\.src/);
   assert.throws(broken(h => h.floors[0].lamps[1].id = h.floors[0].lamps[0].id), /used twice/);
   assert.throws(() => parseHouseFile("not json"), /valid JSON/);
+});
+
+test("everything in the catalogue can be found, and has a shape", async () => {
+  const listed = new Set(categories.flatMap(category => category.entries.map(({ tool }) => `${tool.type}/${tool.kind}`)));
+  for (const [type, kinds] of Object.entries({ item: itemKinds, opening: openingKinds, cover: coverKinds, lamp: lampKinds })) for (const kind of Object.keys(kinds)) assert.ok(listed.has(`${type}/${kind}`), `${type} ${kind} is in no category`);
+  const drawn = (await import("node:fs")).readFileSync(new URL("../src/furniture.ts", import.meta.url), "utf8");
+  for (const kind of Object.keys(itemKinds)) { assert.ok(kind.length <= 30); if (kind !== "block") assert.ok(moreKinds.includes(kind) || drawn.includes(`case "${kind}"`), `${kind} has no shape`); }
+  assert.deepEqual(findEntries("rolluik")[0].tool, { type: "cover", kind: "shutter" });
+  assert.equal(findEntries("roller shutter")[0].tool.kind, "shutter");
+  assert.ok(findEntries("airco").filter(({ tool }) => tool.kind.includes("airco")).length === 3);
+  const all = findEntries("kast").map(({ tool }) => `${tool.type}/${tool.kind}`); assert.equal(new Set(all).size, all.length);
+  assert.deepEqual(findEntries("  "), []);
+});
+
+test("a window has a shutter outside and curtains inside at the same time", () => {
+  const o = { id: "o", kind: "window", x: 0, y: 0, width: 1, height: 1, sill: 1, cover: { kind: "curtain", entity: "cover.gordijn" } };
+  setCover(o, true, "shutter"); assert.deepEqual(covers(o).map(c => c.kind), ["curtain", "shutter"]); assert.equal(coverSlot(o, true), "cover2");
+  setCover(o, false, "blind"); assert.deepEqual(o.cover, { kind: "blind", entity: "cover.gordijn" });
+  setCover(o, false, ""); assert.equal(o.cover, undefined); assert.equal(coverSlot(o, true), "cover2");
+  setCover(o, false, "sheer"); assert.deepEqual(covers(o).map(c => c.kind), ["sheer", "shutter"]);
+  assert.deepEqual(covers({ ...o, kind: "door" }), []);
+});
+
+test("an air conditioner shows what it does, not only what it is set to", () => {
+  const air = (state, attributes = {}, id = "climate.a") => airOf({ [id]: { entity_id: id, state, attributes } }, id);
+  assert.equal(air("heat"), "heat"); assert.equal(air("cool"), "cool"); assert.equal(air("off"), undefined); assert.equal(air("unavailable"), undefined); assert.equal(air("fan_only"), "fan");
+  assert.equal(air("heat", { hvac_action: "idle" }), undefined); assert.equal(air("heat_cool", { hvac_action: "cooling" }), "cool"); assert.equal(air("off", { hvac_action: "heating" }), undefined);
+  assert.equal(air("heat_cool", { current_temperature: 18, temperature: 21 }), "heat"); assert.equal(air("auto", { current_temperature: 26, target_temp_low: 19, target_temp_high: 23 }), "cool"); assert.equal(air("auto"), undefined);
+  assert.equal(airOf({}, undefined), undefined);
+});
+
+test("what hangs from the ceiling goes along with it", () => {
+  assert.equal(baseOf({ kind: "smoke", h: 0.04 }, 2.6), 2.56); assert.equal(baseOf({ kind: "smoke", h: 0.04, z: 1 }, 2.6), 1); assert.equal(baseOf({ kind: "airco", h: 0.3 }, 2.6), itemHeights.airco); assert.equal(baseOf({ kind: "sofa", h: 1 }, 2.6), 0);
+});
+
+test("a mirrored door, mirrored furniture and two covers stay in the house file", () => {
+  const house = exampleHouse(false), floor = house.floors[0]; Object.assign(floor.openings.find(o => o.kind === "door"), { flip: true, swing: true }); floor.items[0].flip = true;
+  assert.deepEqual(parseHouseFile(houseFile(house)), house);
 });

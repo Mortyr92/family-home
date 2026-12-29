@@ -1,6 +1,6 @@
 import { BackSide, BoxGeometry, Color, ConeGeometry, EdgesGeometry, Fog, Group, LineBasicMaterial, LineSegments, Mesh, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, type Object3D } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { bounds, center, inside, itemHeights, type Floor, type House, type Item, type Lamp, type Placed, type Vec, placeOpenings } from "./house";
+import { bounds, center, inside, baseOf, isLine, type Floor, type House, type Item, type Lamp, type Placed, type Vec, placeOpenings } from "./house";
 import { FloorModel, type Pick, type Source } from "./floor";
 
 export type View = "cut" | "outside" | "inside";
@@ -113,7 +113,7 @@ export class HouseScene {
 
   private ray(x: number, y: number) { const r = this.canvas.getBoundingClientRect(), ray = new Raycaster(); ray.setFromCamera(new Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), this.camera); return ray; }
   hit(x: number, y: number): Hit {
-    const ray = this.ray(x, y), shown = [...this.models.entries()].filter(([, model]) => model.group.visible), found = ray.intersectObjects(shown.flatMap(([, model]) => model.picks), false);
+    const ray = this.ray(x, y), shown = [...this.models.entries()].filter(([, model]) => model.group.visible), found = ray.intersectObjects(shown.flatMap(([, model]) => model.picks.filter(pick => this.view !== "cut" || !pick.userData.roof)), false);
     // A lamp or window goes before the table around it; of those, the closest.
     const first = found.find(f => f.object.userData.type === "lamp" && f.distance < found[0].distance + 1.2) || found[0], level = this.view === "cut" ? 0 : this.levels.get(this.active) || 0, spot = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -level), new Vector3());
     const owner = first && shown.find(([, model]) => model.picks.includes(first.object as Mesh));
@@ -155,28 +155,32 @@ export class HouseScene {
     for (const child of [...this.marks.children]) { (child as LineSegments).geometry.dispose(); child.removeFromParent(); }
     const floor = this.floor, line = (geometry: BoxGeometry | ConeGeometry, x: number, y: number, z: number, angle: number, color = 0xff8a3c) => { const l = new LineSegments(new EdgesGeometry(geometry, 1), new LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 })); l.position.set(x, z, y); l.rotation.y = -angle; l.renderOrder = 9; this.marks.add(l); };
     if (pick && floor) {
-      if (pick.type === "lamp") { const lamp = floor.lamps.find(l => l.id === pick.id) as Lamp | undefined; if (lamp) { const z = lamp.z < 0 ? floor.height + lamp.z : lamp.z; line(new BoxGeometry(Math.max(0.25, lamp.length), 0.2, 0.25), lamp.x, lamp.y, z, lamp.angle * Math.PI / 180); if (lamp.beam < 175 && lamp.kind !== "strip" && lamp.kind !== "wall") { const h = Math.min(z, 0.9); line(new ConeGeometry(Math.tan(lamp.beam / 360 * Math.PI) * h, h, 24, 1, true), lamp.x, lamp.y, z - h / 2, 0, 0xffc56b); } } }
-      if (pick.type === "item") { const item = floor.items.find(i => i.id === pick.id) as Item | undefined; if (item) line(new BoxGeometry(item.w + 0.06, item.h + 0.04, item.d + 0.06), item.x, item.y, (item.z ?? itemHeights[item.kind] ?? 0) + item.h / 2, item.angle * Math.PI / 180); }
+      if (pick.type === "lamp") { const lamp = floor.lamps.find(l => l.id === pick.id) as Lamp | undefined; if (lamp) { const z = lamp.z < 0 ? floor.height + lamp.z : lamp.z; line(new BoxGeometry(Math.max(0.25, lamp.length), 0.2, 0.25), lamp.x, lamp.y, z, lamp.angle * Math.PI / 180); if (lamp.beam < 175 && !isLine(lamp.kind) && lamp.kind !== "wall" && lamp.kind !== "updown") { const h = Math.min(z, 0.9); line(new ConeGeometry(Math.tan(lamp.beam / 360 * Math.PI) * h, h, 24, 1, true), lamp.x, lamp.y, z - h / 2, 0, 0xffc56b); } } }
+      if (pick.type === "item") { const item = floor.items.find(i => i.id === pick.id) as Item | undefined; if (item) line(new BoxGeometry(item.w + 0.06, item.h + 0.04, item.d + 0.06), item.x, item.y, baseOf(item, floor.height) + item.h / 2, item.angle * Math.PI / 180); }
       if (pick.type === "opening") { const p = placeOpenings(floor).find(p => p.opening.id === pick.id) as Placed | undefined; if (p) line(new BoxGeometry(p.to - p.from + 0.05, p.opening.height + 0.05, 0.4), p.x, p.y, p.opening.sill + p.opening.height / 2, Math.atan2(p.run.dir[1], p.run.dir[0])); }
     }
     this.draw();
   }
 
-  draw() { if (this.drawing) return; this.drawing = true; this.frame = requestAnimationFrame(this.tick); }
+  private calm = matchMedia("(prefers-reduced-motion: reduce)"); private rest = 0;
+  draw() { if (this.drawing) return; clearTimeout(this.rest); this.drawing = true; this.frame = requestAnimationFrame(this.tick); }
   private tick = (time: number) => {
-    this.drawing = false; const seconds = Math.min(this.last ? (time - this.last) / 1000 : 0.016, 0.25); let busy = false;
+    this.drawing = false; const seconds = Math.min(this.last ? (time - this.last) / 1000 : 0.016, 0.25); let busy = false, stirred = false;
     for (const model of this.models.values()) if (model.group.visible) busy = model.step(seconds) || busy;
     if (this.walk) { const gap = this.walk.clone().sub(this.camera.position); if (gap.length() < 0.02) this.walk = undefined; else { this.camera.position.addScaledVector(gap, Math.min(seconds * 5, 1)); busy = true; } }
     if (this.controls.enabled) this.controls.update();
+    for (const model of this.models.values()) if (model.group.visible) stirred = model.stir(seconds, this.calm.matches) || stirred;
     this.dome.position.copy(this.camera.position); this.renderer.render(this.scene, this.camera); this.onDraw?.();
-    this.last = busy ? time : 0; if (busy) this.draw();
+    this.last = busy || stirred ? time : 0; if (busy) this.draw();
+    // Moving air is drawn 30 times per second, which is easier on a tablet on the wall.
+    else if (stirred) { clearTimeout(this.rest); this.rest = window.setTimeout(() => this.draw(), 24); }
   };
   /** For tests. */
   lightOn(x: number, y: number, z = 0) { return this.models.get(this.active)?.lightOn(x, y, z); }
   get points() { return [...this.models.values()].reduce((sum, model) => sum + model.size, 0); }
 
   dispose() {
-    cancelAnimationFrame(this.frame); for (const model of this.models.values()) model.dispose(); this.controls.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
+    clearTimeout(this.rest); cancelAnimationFrame(this.frame); for (const model of this.models.values()) model.dispose(); this.controls.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
     for (const [name, handler] of [["pointerdown", this.pointerDown], ["pointermove", this.pointerMove], ["pointerup", this.pointerUp], ["pointercancel", this.pointerUp]] as const) this.canvas.removeEventListener(name, handler); this.canvas.removeEventListener("wheel", this.wheel);
   }
 }

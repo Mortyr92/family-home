@@ -1,17 +1,19 @@
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, Vector2, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
-import { HALF, OUTER, area, floorKinds, inset, inside, itemHeights, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
-import { bounce, coverPass, openness, reach, sky, sources, sunColor, sunReach, type Block, type Hole, type Points, type Reach, type Wall } from "./light";
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { HALF, OUTER, area, baseOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
+import { bounce, coverLight, coverPass, openness, reach, sky, sources, sunColor, sunReach, type Block, type Hole, type Points, type Reach, type Wall } from "./light";
 import { blocksOf, drawItem } from "./furniture";
 import { MeshBuilder, linear, type P3, type Paint } from "./mesh";
 import { texture } from "./textures";
-import type { Light, Rgb } from "./devices";
+import { AirWaves, Glow } from "./air";
+import type { Air, Light, Rgb } from "./devices";
 
 /** Where the picture gets the state of the devices from: Home Assistant, or the tryout in the configurator. */
-export type Source = { light(lamp: Lamp): Light; cover(opening: Opening): number; open(opening: Opening): number; on(item: Item): boolean; sun(): { elevation: number; azimuth: number } };
-export type Pick = { type: "lamp" | "opening" | "item"; id: string };
+export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; sun(): { elevation: number; azimuth: number } };
+export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean };
 type Moving = { material: MeshBasicMaterial; color: Rgb; at: P3; room: number };
 type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; moving: Moving };
-type OpeningState = { placed: Placed; closed: number; closedAim: number; open: number; openAim: number; show: () => void };
+type OpeningState = { placed: Placed; closed: number; closedAim: number; closed2: number; closed2Aim: number; open: number; openAim: number; show: () => void };
 
 const WALL = HALF + OUTER;
 /** The tops of the cut walls are part of the drawing, not of the house: day and night the same. */
@@ -30,6 +32,9 @@ export class FloorModel {
   private lamps: LampState[] = [];
   private openings: OpeningState[] = [];
   private screens: { item: Item; material: MeshBasicMaterial; on: boolean }[] = [];
+  private waves: AirWaves[] = [];
+  private glows: Glow[] = [];
+  private spinners: { item: Item; group: Group; on: boolean; speed: number; axis: "y" | "z" }[] = [];
   private moving: Moving[] = [];
   private walls: Wall[] = [];
   private blocks: Block[] = [];
@@ -74,7 +79,7 @@ export class FloorModel {
       m.patch([x + o[0] * w0, y + o[1] * w0, high], [d[0] * l, d[1] * l, 0], [o[0] * (w1 - w0), o[1] * (w1 - w0), 0], [0, 0, 1], { mat: "plain@cut", color: "#666e7d", room: -2 }, [0, 0], 0.5);
       this.walls.push({ ax: run.a[0], ay: run.a[1], dx: d[0], dy: d[1], length: run.length, height: high, holes: [] });
     }
-    floor.items.forEach((item, i) => { const z = item.z ?? itemHeights[item.kind] ?? 0; drawItem(m, item, roomIndex([item.x, item.y]), i, z); this.blocks.push(...blocksOf(item, i, z)); });
+    floor.items.forEach((item, i) => { const z = baseOf(item, high); drawItem(m, item, roomIndex([item.x, item.y]), i, z); this.blocks.push(...blocksOf(item, i, z)); });
     for (const p of placed) this.opening(m, p, this.walls[runs.indexOf(p.run)], roomIndex([p.x - p.run.out[0] * 0.3, p.y - p.run.out[1] * 0.3]), roomIndex([p.x + p.run.out[0] * 0.3, p.y + p.run.out[1] * 0.3]));
     for (const lamp of floor.lamps) this.lamp(m, lamp, roomIndex([lamp.x, lamp.y]));
     for (const item of floor.items) this.item(item);
@@ -109,17 +114,17 @@ export class FloorModel {
     const mesh = new Mesh(new BoxGeometry(w, h, d)), [one, two] = [front, back].map(([at, room]) => { const material = new MeshBasicMaterial(); this.moving.push({ material, color: linear(color), at, room }); return material; });
     mesh.material = [one, one, one, one, one, two]; return mesh;
   }
-  private pick(type: Pick["type"], id: string, w: number, h: number, d: number, x: number, y: number, z: number, angle: number) {
+  private pick(type: Pick["type"], id: string, w: number, h: number, d: number, x: number, y: number, z: number, angle: number, roof = false) {
     const mesh = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ visible: false }));
-    mesh.position.set(x, z, y); mesh.rotation.y = -angle; mesh.userData = { type, id } satisfies Pick; this.group.add(mesh); this.picks.push(mesh);
+    mesh.position.set(x, z, y); mesh.rotation.y = -angle; mesh.userData = { type, id, roof } satisfies Pick; this.group.add(mesh); this.picks.push(mesh);
   }
 
   private opening(m: MeshBuilder, placed: Placed, wall: Wall, room: number, beyond: number) {
     const { opening: o, run, x, y } = placed, w = placed.to - placed.from, top = Math.min(o.sill + o.height, this.floor.height), h = top - o.sill, low = o.sill;
     const angle = Math.atan2(run.dir[1], run.dir[0]), degrees = angle * 180 / Math.PI, side = Math.sign(-run.dir[1] * run.out[0] + run.dir[0] * run.out[1]) || 1, outer = run.exterior ? WALL : HALF, deep = outer + HALF;
-    const frame = this.house.outside.frame, glass = o.kind === "window" || o.kind === "glassdoor", place = (t: number): P3 => [x + run.out[0] * t, y + run.out[1] * t, low + h / 2];
+    const frame = this.house.outside.frame, glass = hasGlass(o.kind), door = isDoor(o.kind), flip = o.flip ? -1 : 1, swing = o.swing ? -1 : 1, place = (t: number): P3 => [x + run.out[0] * t, y + run.out[1] * t, low + h / 2];
     const at = (t: number) => side * t, paint: Paint = { color: "#edeae3", room };
-    const state: OpeningState = { placed, closed: 0, closedAim: 0, open: 0, openAim: 0, show: () => {} }, moves: (() => void)[] = [];
+    const state: OpeningState = { placed, closed: 0, closedAim: 0, closed2: 0, closed2Aim: 0, open: 0, openAim: 0, show: () => {} }, moves: (() => void)[] = [];
     state.show = () => moves.forEach(move => move());
     this.openings.push(state);
 
@@ -129,12 +134,13 @@ export class FloorModel {
       m.patch([-w / 2, y0, top], [w, 0, 0], [0, dy, 0], [0, 0, -1], paint, [0, 0], 0.15);
       m.patch([-w / 2, y0, low + 0.001], [w, 0, 0], [0, dy, 0], [0, 0, 1], low > 0.05 ? paint : { color: "#8d8a84", room }, [0, 0], 0.15);
       if (o.kind === "gap") return;
-      const f = 0.055, t = at(run.exterior ? 0.08 : 0), dark: Paint = { color: o.kind === "door" && !run.exterior ? "#f1efe9" : frame, room };
+      const f = 0.055, t = at(run.exterior ? 0.08 : 0), dark: Paint = { color: door && !run.exterior ? "#f1efe9" : frame, room };
       for (const s of [-1, 1]) m.box(s * (w / 2 - f / 2), t, low, f, 0.09, h, dark, 0.006, 0.4);
       m.box(0, t, top - f, w, 0.09, f, dark, 0.006, 0.4);
+      if (o.kind === "slidingdoor") m.box(flip * w / 2, at(swing < 0 ? outer + 0.045 : -HALF - 0.045), top + 0.02, w * 2 + 0.05, 0.05, 0.05, { color: "#3a3b3e", room: swing < 0 ? (run.exterior ? -1 : beyond) : room }, 0.008, 0.4);
       if (glass) {
         m.box(0, t, low, w, 0.09, f, dark, 0.006, 0.4);
-        const n = Math.max(1, Math.round(w / (o.kind === "window" ? 0.95 : 1.2))); for (let i = 1; i < n; i++) m.box(i / n * w - w / 2, t, low, f, 0.075, h, dark, 0.006, 0.4);
+        const n = o.kind === "french" ? 1 : o.kind === "glassdoor" ? Math.max(2, Math.round(w / 1.2)) : Math.max(1, Math.round(w / 0.95)); for (let i = 1; i < n; i++) m.box(i / n * w - w / 2, t, low, f, 0.075, h, dark, 0.006, 0.4);
         if (run.exterior && low > 0.1) { m.box(0, at(outer + 0.02), low - 0.05, w + 0.1, 0.14, 0.05, { color: "#b9b7b1", room: -1 }, 0.008, 0.4); m.box(0, at(-HALF - 0.05), low - 0.02, w + 0.08, 0.17, 0.03, { color: "#f4f2ed", room }, 0.008, 0.2); }
       }
       if (run.exterior && low < 0.05) m.box(0, at(outer + 0.12), -0.1, w + 0.2, 0.36, 0.09, { color: "#a7a5a0", room: -1, mat: "concrete" }, 0.01, 0.4);
@@ -142,48 +148,75 @@ export class FloorModel {
 
     const holder = new Group(); holder.name = `${o.kind}_${o.id}`; holder.position.set(x, 0, y); holder.rotation.y = -angle; this.group.add(holder);
     const add = (mesh: Mesh | Group, px: number, py: number, pz: number, parent: Group = holder) => { mesh.position.set(px, pz, py); parent.add(mesh); return mesh; };
-    if (glass) {
-      const sash = new Group(); add(sash, 0, at(run.exterior ? 0.08 : 0), low);
-      const pane = new Mesh(new PlaneGeometry(w - 0.1, h - 0.1), new MeshBasicMaterial({ color: "#a9c4d2", transparent: true, opacity: 0.13, side: DoubleSide, depthWrite: false })); add(pane, 0, 0, h / 2, sash);
-      if (o.entity) for (const [px, pz, bw, bh] of [[-w / 2 + 0.08, h / 2, 0.04, h - 0.12], [w / 2 - 0.08, h / 2, 0.04, h - 0.12], [0, 0.08, w - 0.12, 0.04], [0, h - 0.08, w - 0.12, 0.04]]) add(this.mesh(new BoxGeometry(bw, bh, 0.05), frame, place(0), room), px, 0, pz, sash);
-      moves.push(() => { sash.rotation.x = -side * state.open * 0.24; });
+    const depth = at(run.exterior ? 0.08 : 0), clear = (wide: number, tall: number) => new Mesh(new PlaneGeometry(wide, tall), new MeshBasicMaterial({ color: "#a9c4d2", transparent: true, opacity: 0.13, side: DoubleSide, depthWrite: false }));
+    const front: [P3, number] = [place(side * 0.14), side > 0 ? beyond : room], back: [P3, number] = [place(-side * 0.14), side > 0 ? room : beyond];
+    /** A frame of four bars with glass in it, from x = 0 to its width. */
+    const glazed = (parent: Group, wide: number, tall: number, way: number, bar: number, color: string, from = 0) => {
+      for (const [px, pz, bw, bh] of [[bar / 2, tall / 2, bar, tall], [wide - bar / 2, tall / 2, bar, tall], [wide / 2, bar / 2, wide - bar * 2, bar], [wide / 2, tall - bar / 2, wide - bar * 2, bar]]) add(this.leaf(bw, bh, 0.045, color, front, back), way * px, 0, from + pz, parent);
+      add(clear(wide - bar * 2, tall - bar * 2), way * wide / 2, 0, from + tall / 2, parent);
+    };
+    const handle = (parent: Group, px: number) => { for (const s of [-1, 1]) add(this.mesh(new BoxGeometry(0.13, 0.022, 0.022), "#8e9194", place(-0.1), room), px, s * 0.05, h * 0.49, parent); };
+    /** A leaf on hinges: `way` is the side it reaches to. */
+    const hinged = (way: number, wide: number) => {
+      const hinge = new Group(), tall = h - 0.06, color = o.kind === "french" ? frame : run.exterior ? this.house.outside.door : "#f4f2ec"; add(hinge, -way * (w / 2 - 0.055), depth, low);
+      if (o.kind === "french") glazed(hinge, wide, tall, way, 0.075, color);
+      else if (o.kind === "frontdoor") { const split = h * 0.36; add(this.leaf(wide, split, 0.045, color, front, back), way * wide / 2, 0, split / 2, hinge); glazed(hinge, wide, tall - split, way, 0.13, color, split); }
+      else { add(this.leaf(wide, tall, 0.045, color, front, back), way * wide / 2, 0, tall / 2, hinge); for (const [pz, ph] of [[h * 0.28, h * 0.36], [h * 0.72, h * 0.38]]) add(this.leaf(wide * 0.68, ph, 0.054, run.exterior ? color : "#e9e6df", front, back), way * wide / 2, 0, pz, hinge); }
+      handle(hinge, way * (wide - 0.12)); moves.push(() => { hinge.rotation.y = side * way * swing * state.open * 1.4; });
+    };
+    if (o.kind === "window" || o.kind === "glassdoor") {
+      const pane = new Group(), n = Math.max(2, Math.round(w / 1.2)), one = w / n; add(pane, 0, depth, low);
+      if (o.kind === "window") { add(clear(w - 0.1, h - 0.1), 0, 0, h / 2, pane); if (o.entity) for (const [px, pz, bw, bh] of [[-w / 2 + 0.08, h / 2, 0.04, h - 0.12], [w / 2 - 0.08, h / 2, 0.04, h - 0.12], [0, 0.08, w - 0.12, 0.04], [0, h - 0.08, w - 0.12, 0.04]]) add(this.mesh(new BoxGeometry(bw, bh, 0.05), frame, place(0), room), px, 0, pz, pane); moves.push(() => { pane.rotation.x = -side * state.open * 0.24; }); }
+      else { for (let i = 0; i < n; i++) if (i !== (flip > 0 ? 0 : n - 1)) add(clear(one - 0.05, h - 0.1), (i + 0.5) * one - w / 2, 0, h / 2, pane); const slide = new Group(); add(slide, 0, at(-0.045), 0.03, pane); glazed(slide, one, h - 0.07, flip, 0.06, frame); moves.push(() => { slide.position.x = flip * (-w / 2 + state.open * (one - 0.06)); }); }
     }
-    if (o.kind === "door") {
-      const flip = o.flip ? -1 : 1, hinge = new Group(); add(hinge, -flip * (w / 2 - 0.055), at(run.exterior ? 0.08 : 0), low);
-      const color = run.exterior ? this.house.outside.door : "#f4f2ec", front: [P3, number] = [place(side * 0.14), side > 0 ? beyond : room], back: [P3, number] = [place(-side * 0.14), side > 0 ? room : beyond], leaf = this.leaf(w - 0.11, h - 0.06, 0.045, color, front, back); add(leaf, flip * (w - 0.11) / 2, 0, (h - 0.06) / 2, hinge);
-      for (const [pz, ph] of [[h * 0.28, h * 0.36], [h * 0.72, h * 0.38]]) add(this.leaf(w * 0.62, ph, 0.054, run.exterior ? color : "#e9e6df", front, back), flip * (w - 0.11) / 2, 0, pz, hinge);
-      for (const s of [-1, 1]) add(this.mesh(new BoxGeometry(0.13, 0.022, 0.022), "#8e9194", place(-0.1), room), flip * (w - 0.24), s * 0.05, h * 0.49, hinge);
-      moves.push(() => { hinge.rotation.y = side * flip * state.open * 1.4; });
+    if (o.kind === "door" || o.kind === "frontdoor") hinged(flip, w - 0.11);
+    if (o.kind === "doubledoor" || o.kind === "french") for (const way of [-1, 1]) hinged(way, (w - 0.115) / 2);
+    if (o.kind === "slidingdoor") {
+      const slide = new Group(), wide = w + 0.04, color = run.exterior ? this.house.outside.door : "#f4f2ec"; add(slide, 0, at(swing < 0 ? outer + 0.04 : -HALF - 0.04), low);
+      add(this.leaf(wide, h + 0.02, 0.04, color, front, back), 0, 0, h / 2 + 0.012, slide); for (const px of [-0.3, 0, 0.3]) add(this.leaf(0.012, h - 0.1, 0.046, "#d9d5cb", front, back), px * wide, 0, h / 2, slide); handle(slide, -flip * (wide / 2 - 0.1));
+      moves.push(() => { slide.position.x = flip * state.open * (w - 0.03); });
     }
-    const sheet = (color: string, name: string, t: number, wide: number, tall: number, amount: () => number, from: number) => {
-      const map = texture(name)!.clone(); map.needsUpdate = true; const mesh = this.mesh(new BoxGeometry(wide, 1, 0.025).translate(0, -0.5, 0), color, place(t), run.exterior && t > 0.1 ? -1 : room, map); add(mesh, 0, at(t), from);
+    const sheet = (color: string, name: string, t: number, wide: number, tall: number, amount: () => number, from: number, options: Record<string, unknown> = {}) => {
+      const map = texture(name)!.clone(); map.needsUpdate = true; const mesh = this.mesh(new BoxGeometry(wide, 1, 0.025).translate(0, -0.5, 0), color, place(t), run.exterior && t > 0.1 ? -1 : room, map, options); add(mesh, 0, at(t), from);
       moves.push(() => { const c = Math.max(amount(), 0.02) * tall; mesh.scale.y = c; map.repeat.set(1, c / 0.4); });
     };
     if (o.kind === "garage") sheet(shadeOf(frame), "slats", 0.06, w - 0.08, h - 0.05, () => 1 - state.open, top - 0.04);
-    const cover = o.cover;
-    if (cover?.kind === "shutter") { sheet("#a9adb1", "slats", outer - 0.05, w - 0.02, h, () => state.closed, top); m.at(x, y, 0, degrees, () => m.box(0, at(outer - 0.03), top - 0.1, w, 0.1, 0.1, { color: "#8f9397", room: -1 }, 0.01, 0.4)); }
-    if (cover?.kind === "blind") { sheet("#d9cdb9", "carpet", -HALF - 0.05, w + 0.06, h + 0.06, () => state.closed, top + 0.04); m.at(x, y, 0, degrees, () => m.box(0, at(-HALF - 0.05), top + 0.02, w + 0.1, 0.07, 0.07, { color: "#efece5", room }, 0.02, 0.4)); }
-    if (cover?.kind === "curtain") {
-      const bottom = low > 0.5 ? low - 0.2 : 0.02, tall = Math.min(top + 0.14, this.floor.height - 0.03) - bottom, wide = w / 2 + 0.16;
-      for (const s of [-1, 1]) {
-        const cloth = new PlaneGeometry(1, tall, 48, 1), p = cloth.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) + 0.5) * Math.PI * 14) * 0.035);
-        const shades = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) shades.fill(0.78 + 0.22 * Math.sin((p.getX(i) + 0.5) * Math.PI * 14 + 0.7), i * 3, i * 3 + 3); cloth.setAttribute("color", new BufferAttribute(shades, 3));
-        const mesh = this.mesh(cloth.translate(-s * 0.5, 0, 0), "#cfc3b0", place(-0.15), room, null, { vertexColors: true }); add(mesh, s * wide, at(-HALF - 0.09), bottom + tall / 2);
-        moves.push(() => { mesh.scale.x = wide * (0.2 + 0.8 * state.closed); });
+    const all = covers(o); all.forEach((cover, index) => {
+      if (!cover) return;
+      const closed = () => index ? state.closed2 : state.closed, box = (t: number, z: number, wide: number, big: number, color: string, where: number, r = 0.01, tall = big) => m.at(x, y, 0, degrees, () => m.box(0, at(t), z, wide, big, tall, { color, room: where }, r, 0.4));
+      const down = (color: string, name: string, options: Record<string, unknown> = {}) => { sheet(color, name, -HALF - 0.05, w + 0.06, h + 0.06, closed, top + 0.04, options); box(-HALF - 0.05, top + 0.02, w + 0.1, 0.07, "#efece5", room, 0.02); };
+      const outdoors = run.exterior ? -1 : beyond;
+      switch (cover.kind) {
+        case "shutter": sheet("#a9adb1", "slats", outer - 0.05, w - 0.02, h, closed, top); box(outer - 0.03, top - 0.1, w, 0.1, "#8f9397", outdoors); break;
+        case "screen": sheet("#4d5258", "carpet", outer - 0.04, w - 0.02, h, closed, top, { transparent: true, opacity: 0.86 }); box(outer - 0.02, top - 0.09, w, 0.1, frame, outdoors); break;
+        case "blind": down("#d9cdb9", "carpet"); break;
+        case "pleated": down("#e6dfd0", "slats"); break;
+        case "venetian": down("#c9b393", "slats", { transparent: true, opacity: 0.92 }); break;
+        case "awning": {
+          const cloth = this.mesh(new BoxGeometry(w + 0.4, 0.02, 1).translate(0, 0, 0.5), "#b98a5a", place(outer + 0.6), outdoors, texture("boards")!); add(cloth, 0, at(outer), top + 0.12); cloth.rotation.x = side * 0.32; if (side < 0) cloth.rotation.y = Math.PI;
+          moves.push(() => { cloth.scale.z = 0.08 + 1.7 * closed(); }); box(outer + 0.06, top + 0.06, w + 0.44, 0.12, "#d6d3cc", outdoors, 0.03); break;
+        }
+        default: {
+          const [color, folds, options]: [string, number, Record<string, unknown>] = cover.kind === "sheer" ? ["#fbfaf6", 10, { transparent: true, opacity: 0.55, depthWrite: false }] : cover.kind === "vertical" ? ["#e4ded1", 9, {}] : ["#cfc3b0", 7, {}];
+          const hang = low > 0.1 ? 0.18 : 0.09, bottom = low > 0.5 ? low - 0.2 : 0.02, tall = Math.min(top + 0.14, this.floor.height - 0.03) - bottom, wide = w / 2 + 0.16, step = cover.kind === "vertical", bend = (u: number) => step ? ((u * folds) % 1) * 2 - 1 : Math.sin(u * Math.PI * 2 * folds);
+          for (const s of [-1, 1]) {
+            const cloth = new PlaneGeometry(1, tall, folds * 8, 1), p = cloth.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, bend(p.getX(i) + 0.5) * (step ? 0.02 : 0.035));
+            const shades = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) shades.fill(0.8 + 0.2 * (step ? bend(p.getX(i) + 0.5) : Math.sin((p.getX(i) + 0.5) * Math.PI * 2 * folds + 0.7)), i * 3, i * 3 + 3); cloth.setAttribute("color", new BufferAttribute(shades, 3));
+            const mesh = this.mesh(cloth.translate(-s * 0.5, 0, 0), color, place(-0.15), room, null, { vertexColors: true, ...options }); add(mesh, s * wide, at(-HALF - hang), bottom + tall / 2);
+            moves.push(() => { mesh.scale.x = wide * (0.2 + 0.8 * closed()); });
+          }
+          box(-HALF - hang, bottom + tall, wide * 2, 0.025, "#3a3b3e", room);
+        }
       }
-      m.at(x, y, 0, degrees, () => m.box(0, at(-HALF - 0.09), bottom + tall, wide * 2, 0.025, 0.025, { color: "#3a3b3e", room }, 0.01, 0.5));
-    }
-    if (cover?.kind === "awning") {
-      const cloth = this.mesh(new BoxGeometry(w + 0.4, 0.02, 1).translate(0, 0, 0.5), "#b98a5a", place(outer + 0.6), -1, texture("boards")!); add(cloth, 0, at(outer), top + 0.12); cloth.rotation.x = side * 0.32; if (side < 0) cloth.rotation.y = Math.PI, cloth.rotation.x = 0.32;
-      if (side > 0) cloth.rotation.x = 0.32; moves.push(() => { cloth.scale.z = 0.08 + 1.7 * state.closed; });
-      m.at(x, y, 0, degrees, () => m.box(0, at(outer + 0.06), top + 0.06, w + 0.44, 0.12, 0.12, { color: "#d6d3cc", room: -1 }, 0.03, 0.4));
-    }
+    });
     this.pick("opening", o.id, w, h, 0.4, x, y, low + h / 2, angle);
     const hole: Hole = { from: placed.from, to: placed.to, low, high: top, pass: (s, z) => {
       const u = (s - placed.from) / w, v = (z - low) / h;
-      if (o.kind === "door") return state.open > 0.4 ? 1 : 0;
+      if (o.kind === "slidingdoor") return (flip > 0 ? u < state.open : u > 1 - state.open) ? 1 : 0;
+      if (o.kind === "frontdoor" && state.open <= 0.4) return u > 0.18 && u < 0.82 && v > 0.42 && v < 0.92 ? 0.75 : 0;
+      if (door) return state.open > 0.4 ? 1 : 0;
       if (o.kind === "garage") return v < state.open ? 1 : 0;
-      return coverPass(cover?.kind, state.closed, u, v);
+      return coverPass(all[0]?.kind, state.closed, u, v) * coverPass(all[1]?.kind, state.closed2, u, v);
     } };
     wall.holes.push(hole);
   }
@@ -200,22 +233,38 @@ export class FloorModel {
         const foot = lamp.kind === "floor" ? 0 : Math.max(z - 0.45, 0), wide = lamp.kind === "floor" ? 0.2 : 0.14; m.lathe(x, y, foot, [[wide * 0.7, 0], [wide * 0.7, 0.02], [0.012, 0.03], [0.012, z - foot - 0.08]], dark, 14);
         bulb = new CylinderGeometry(wide * 0.68, wide, wide * 1.35, 20, 1, true); size = 0.9; break;
       }
+      case "chandelier": { m.lathe(x, y, z, [[0.004, 0.1], [0.004, top - z]], dark, 5); m.lathe(x, y, z, [[0.05, 0], [0.03, 0.1], [0, 0.12]], dark, 12); const parts: Geometry[] = []; for (let i = 0; i < 6; i++) { const b = i / 6 * Math.PI * 2, c = Math.cos(b), s = Math.sin(b); m.at(x, y, z, b * 180 / Math.PI, () => m.box(0.17, 0, 0.02, 0.32, 0.016, 0.016, dark, 0.005, 0.5)); m.lathe(x + c * 0.33, y + s * 0.33, z, [[0.012, 0.02], [0.012, 0.07]], white, 8); parts.push(new SphereGeometry(0.042, 12, 9).translate(c * 0.33, 0.1, s * 0.33)); } bulb = mergeGeometries(parts); size = 1.1; break; }
+      case "updown": m.at(x, y, z, lamp.angle, () => { m.box(-0.05, 0, -0.03, 0.03, 0.06, 0.06, dark, 0.005, 0.5); m.box(0, 0, -0.08, 0.075, 0.075, 0.16, dark, 0.01, 0.5); }); bulb = mergeGeometries([-0.084, 0.084].map(v => new CylinderGeometry(0.026, 0.026, 0.006, 14).translate(0, v, 0))); size = 0.45; break;
+      case "bollard": m.lathe(x, y, 0, [[0.055, 0], [0.055, Math.max(z - 0.09, 0.02)]], dark, 14); m.lathe(x, y, z + 0.06, [[0, 0], [0.07, 0], [0.07, 0.025], [0, 0.03]], dark, 14); bulb = new CylinderGeometry(0.047, 0.047, 0.14, 14); break;
+      case "track": { const n = Math.max(2, Math.round(lamp.length / 0.5)), parts: Geometry[] = []; m.at(x, y, 0, lamp.angle, () => { m.box(0, 0, top - 0.025, lamp.length, 0.035, 0.025, dark, 0.004, 0.4); for (let i = 0; i < n; i++) { const s = ((i + 0.5) / n - 0.5) * lamp.length; m.lathe(s, 0, z, [[0.038, 0], [0.038, 0.09], [0.012, 0.1], [0.012, Math.max(top - z - 0.02, 0.1)]], dark, 12); parts.push(new CylinderGeometry(0.032, 0.032, 0.006, 14).translate(s, 0.004, 0)); } }); bulb = mergeGeometries(parts); size = 0.35; break; }
+      case "tube": m.at(x, y, 0, lamp.angle, () => m.box(0, 0, z + 0.02, lamp.length, 0.08, Math.max(top - z - 0.02, 0.03), white, 0.008, 0.4)); bulb = new CylinderGeometry(0.018, 0.018, lamp.length - 0.06, 12).rotateZ(Math.PI / 2); size = 0.5; break;
+      case "string": { const n = Math.max(3, Math.round(lamp.length / 0.35)), parts: Geometry[] = [], sag = (u: number) => -Math.min(0.28, lamp.length * 0.07) * (1 - (u * 2 - 1) ** 2); m.at(x, y, z, lamp.angle, () => { for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n, l = lamp.length, p: P3 = [(u - 0.5) * l, 0, sag(u)], q: P3 = [(v - 0.5) * l, 0, sag(v)], up = (o: P3, k: number): P3 => [o[0], 0, o[2] + k]; for (const s of [-1, 1]) m.quad(p, q, up(p, 0.012), up(q, 0.012), [0, s, 0], dark, 1); } }); for (let i = 0; i <= n; i++) parts.push(new SphereGeometry(0.03, 10, 8).translate((i / n - 0.5) * lamp.length, sag(i / n) - 0.03, 0)); bulb = mergeGeometries(parts); size = 0.4; break; }
       default: m.at(x, y, z, lamp.angle, () => m.box(0, 0, 0, lamp.length, 0.03, 0.015, { color: "#c9cacb", room }, 0.003, 0.4)); bulb = new BoxGeometry(lamp.length, 0.012, 0.022); size = 0.35;
     }
     const mesh = this.mesh(bulb, "#f2eee4", [x, y, bz - 0.12], room) as LampState["bulb"]; mesh.name = `lamp_${lamp.id}`; mesh.position.set(x, bz, y); mesh.rotation.y = -a; this.group.add(mesh);
-    const sprite = new Sprite(new SpriteMaterial({ map: halo(), blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); sprite.scale.setScalar(size); sprite.position.set(x, bz - 0.02, y); if (lamp.kind === "strip") sprite.scale.set(lamp.length, 0.3, 1); this.group.add(sprite);
+    const sprite = new Sprite(new SpriteMaterial({ map: halo(), blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); sprite.scale.setScalar(size); sprite.position.set(x, bz - 0.02, y); if (isLine(lamp.kind)) sprite.scale.set(lamp.length, 0.3, 1); this.group.add(sprite);
     this.lamps.push({ lamp, room, now: [0, 0, 0], aim: [0, 0, 0], bulb: mesh, halo: sprite, moving: this.moving[this.moving.length - 1] });
-    const p = lamp.kind === "strip" ? lamp.length : 0.4; this.pick("lamp", lamp.id, p, lamp.kind === "floor" ? z + 0.2 : 0.42, 0.4, x, y, lamp.kind === "floor" ? z / 2 : bz, a);
+    const p = isLine(lamp.kind) ? lamp.length : 0.4; this.pick("lamp", lamp.id, p, lamp.kind === "floor" ? z + 0.2 : 0.42, 0.4, x, y, lamp.kind === "floor" ? z / 2 : bz, a);
   }
 
   private item(item: Item) {
-    const z = item.z ?? itemHeights[item.kind] ?? 0, a = item.angle * Math.PI / 180;
-    if (item.kind === "tv") {
+    const z = baseOf(item, this.floor.height), a = item.angle * Math.PI / 180;
+    const holder = new Group(), mirrored = item.flip ? -1 : 1; holder.position.set(item.x, z, item.y); holder.rotation.y = -a; const put = (object: Object3D, px: number, py: number, pz: number) => { object.position.set(px * mirrored, pz, py); holder.add(object); return object; };
+    const show = ({ tv: [0.04, Math.min(item.d, 0.05) / 2 + 0.004, 0.02, item.h - 0.02], monitor: [0.03, 0.019, item.h * 0.24 + 0.015, item.h - 0.015], tablet: [0.024, item.d / 2 + 0.006, 0.012, item.h - 0.012] } as Record<string, number[]>)[item.kind];
+    if (show) {
       const c = document.createElement("canvas"); c.width = 64; c.height = 36; const g = c.getContext("2d")!, r = g.createLinearGradient(0, 0, 64, 36); r.addColorStop(0, "#3a6ea8"); r.addColorStop(0.5, "#9cc4d8"); r.addColorStop(1, "#d99a62"); g.fillStyle = r; g.fillRect(0, 0, 64, 36);
-      const material = new MeshBasicMaterial({ map: new CanvasTexture(c), color: 0x000000, side: DoubleSide }), screen = new Mesh(new PlaneGeometry(item.w - 0.04, item.h - 0.04), material), t = Math.min(item.d, 0.05) / 2 + 0.004;
-      screen.position.set(item.x - Math.sin(a) * t, z + item.h / 2, item.y + Math.cos(a) * t); screen.rotation.y = -a; this.group.add(screen); this.screens.push({ item, material, on: false });
+      const [edge, t, low, high] = show, material = new MeshBasicMaterial({ map: new CanvasTexture(c), color: 0x000000, side: DoubleSide }); put(new Mesh(new PlaneGeometry(item.w - edge, high - low), material), 0, t, (low + high) / 2); this.screens.push({ item, material, on: false });
     }
-    this.pick("item", item.id, item.w, Math.max(item.h, 0.1), Math.max(item.d, 0.15), item.x, item.y, z + item.h / 2, a);
+    const waves = AirWaves.of(item); if (waves) { put(waves.mesh, 0, 0, 0); this.waves.push(waves); }
+    const glows = Glow.of(item, halo()); if (glows) { for (const sprite of glows.sprites) put(sprite, sprite.position.x, sprite.position.z, sprite.position.y); this.glows.push(glows); }
+    if (item.kind === "fan" || item.kind === "ceilingfan") {
+      const blades = new Group(), high = item.kind === "fan", r = item.w / 2, room = this.floor.rooms.findIndex(room => !room.outdoor && inside([item.x, item.y], room.points)), at: P3 = [item.x, item.y, z + (high ? item.h - r : 0.03)];
+      for (let i = 0; i < (high ? 3 : 5); i++) { const arm = new Group(), blade = this.mesh(high ? new BoxGeometry(r * 0.78, r * 0.42, 0.008).translate(r * 0.46, 0, 0) : new BoxGeometry(r - 0.1, 0.012, 0.14).translate(r / 2 + 0.05, 0, 0), high ? "#b9c4cb" : item.color, at, room); blade.rotation[high ? "y" : "x"] = 0.22; arm.add(blade); arm.rotation[high ? "z" : "y"] = i / (high ? 3 : 5) * Math.PI * 2; blades.add(arm); }
+      if (high) for (const [ring, depth] of [[r, 0.07], [r, -0.03], [r * 0.55, 0.075], [0.05, 0.08]]) { const wire = this.mesh(new TorusGeometry(ring, 0.006, 5, 30), "#d5d8da", at, room); put(wire, 0, depth, item.h - r); }
+      put(blades, 0, high ? 0.02 : 0, high ? item.h - r : 0.06); this.spinners.push({ item, group: blades, on: false, speed: high ? 14 : 5, axis: high ? "z" : "y" });
+    }
+    if (holder.children.length) this.group.add(holder);
+    this.pick("item", item.id, item.w, Math.max(item.h, 0.1), Math.max(item.d, 0.15), item.x, item.y, z + item.h / 2, a, item.kind === "solar");
   }
 
   private roofs(m: MeshBuilder) {
@@ -259,7 +308,7 @@ export class FloorModel {
       for (let i = 0; i < count * 3; i += 3) { shown[i] = part.position[i]; shown[i + 1] = part.position[i + 2]; shown[i + 2] = part.position[i + 1]; facing[i] = part.normal[i]; facing[i + 1] = part.normal[i + 2]; facing[i + 2] = part.normal[i + 1]; }
       const geometry = new BufferGeometry(), color = new BufferAttribute(this.color.subarray(k, k + count * 3), 3);
       geometry.setAttribute("position", new BufferAttribute(shown, 3)); geometry.setAttribute("uv", new BufferAttribute(new Float32Array(part.uv), 2)); geometry.setAttribute("color", color); geometry.setIndex(part.index);
-      const mesh = new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, map: texture(name), side: name === "leaves" || name.endsWith("@roof") ? DoubleSide : FrontSide }));
+      const mesh = new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, map: texture(name), side: name === "leaves" || name === "glass" || name.endsWith("@roof") ? DoubleSide : FrontSide, ...(name === "glass" ? { transparent: true, opacity: 0.24, depthWrite: false } : {}) }));
       this.attributes.push(color); this.group.add(mesh); this.layers.push({ mesh, layer: name.split("@")[1] || "", start: at }); at += count;
     }
     this.moving.forEach((moving, i) => { position.set(moving.at, (n + i) * 3); this.base.set(moving.color, (n + i) * 3); this.rooms[n + i] = moving.room; });
@@ -270,7 +319,7 @@ export class FloorModel {
 
   /** A copy with ordinary materials and everything open, without ground, cut tops, lamp glow or tap areas. */
   plain(): Group {
-    for (const state of this.openings) { state.closed = 0; state.open = 0; state.show(); }
+    for (const state of this.openings) { state.closed = 0; state.closed2 = 0; state.open = 0; state.show(); }
     const movingColors = new Map(this.moving.map(moving => [moving.material, moving.color]));
     const standard = (material: MeshBasicMaterial) => {
       const color = movingColors.get(material), copy = new MeshStandardMaterial({ map: material.map, side: material.side, vertexColors: material.vertexColors, transparent: material.transparent, opacity: material.opacity, roughness: 0.9, metalness: 0 });
@@ -278,7 +327,7 @@ export class FloorModel {
       return copy;
     };
     const copy = (object: Object3D): Object3D | undefined => {
-      if ((object as Sprite).isSprite || this.picks.includes(object as Mesh)) return;
+      if ((object as Sprite).isSprite || object.userData.air || this.picks.includes(object as Mesh)) return;
       const layer = this.layers.find(l => l.mesh === object)?.layer;
       if (layer === "cut" || layer === "ground") return;
       let result: Object3D;
@@ -307,19 +356,28 @@ export class FloorModel {
   /** Take over the states of the devices. The first time at once, later with a short movement. */
   aim(source: Source) {
     for (const state of this.lamps) { const { level, color } = source.light(state.lamp); state.aim = color.map(v => v * level) as Rgb; }
-    for (const state of this.openings) { state.closedAim = source.cover(state.placed.opening); state.openAim = source.open(state.placed.opening); }
-    for (const screen of this.screens) screen.on = source.on(screen.item);
+    for (const state of this.openings) { state.closedAim = source.cover(state.placed.opening, 0); state.closed2Aim = source.cover(state.placed.opening, 1); state.openAim = source.open(state.placed.opening); }
+    for (const thing of [...this.screens, ...this.spinners]) thing.on = source.on(thing.item);
+    for (const waves of this.waves) waves.set(source.air(waves.item));
+    for (const glows of this.glows) glows.set(source.on(glows.item));
     this.sunNow = source.sun();
-    if (!this.started) { this.started = true; for (const s of this.lamps) s.now = [...s.aim]; for (const s of this.openings) { s.closed = s.closedAim; s.open = s.openAim; s.show(); } this.compose(true); }
+    if (!this.started) { this.started = true; for (const s of this.lamps) s.now = [...s.aim]; for (const s of this.openings) { s.closed = s.closedAim; s.closed2 = s.closed2Aim; s.open = s.openAim; s.show(); } this.compose(true); }
   }
 
+  /** Air, flames and fans. They only need a new picture, not new light. Returns whether something moves. */
+  stir(seconds: number, still: boolean): boolean {
+    let busy = false;
+    for (const thing of [...this.waves, ...this.glows]) busy = thing.step(seconds, still) || busy;
+    if (!still) for (const { group, on, speed, axis } of this.spinners) if (on) { group.rotation[axis] = (group.rotation[axis] + seconds * speed) % (Math.PI * 2); busy = true; }
+    return busy;
+  }
   /** Move everything a bit closer to its state. Returns whether there is more to come. */
   step(seconds: number): boolean {
     let busy = false, lit = false, moved = false;
     for (const state of this.lamps) for (let c = 0; c < 3; c++) { const gap = state.aim[c] - state.now[c]; if (gap) { lit = true; if (Math.abs(gap) < 0.01) state.now[c] = state.aim[c]; else { state.now[c] += gap * Math.min(seconds * 9, 1); busy = true; } } }
-    for (const state of this.openings) for (const [now, aim, speed] of [["closed", "closedAim", 0.45], ["open", "openAim", 1.6]] as const) { const gap = state[aim] - state[now]; if (gap) { state[now] = Math.abs(gap) <= speed * seconds ? state[aim] : state[now] + Math.sign(gap) * speed * seconds; moved = true; state.show(); if (state[now] !== state[aim]) busy = true; } }
+    for (const state of this.openings) for (const [now, aim, speed] of [["closed", "closedAim", 0.45], ["closed2", "closed2Aim", 0.45], ["open", "openAim", 1.6]] as const) { const gap = state[aim] - state[now]; if (gap) { state[now] = Math.abs(gap) <= speed * seconds ? state[aim] : state[now] + Math.sign(gap) * speed * seconds; moved = true; state.show(); if (state[now] !== state[aim]) busy = true; } }
     if (moved) this.stale = true;
-    const done = this.stale && !this.openings.some(s => s.closed !== s.closedAim || s.open !== s.openAim);
+    const done = this.stale && !this.openings.some(s => s.closed !== s.closedAim || s.closed2 !== s.closed2Aim || s.open !== s.openAim);
     if (done) { for (const lamp of this.lamps) lamp.reach = undefined; this.stale = false; }
     // The sun through a moving shutter: a few times per second is enough, and always at the end.
     if (moved && performance.now() - this.sunAt > 90 || done) this.sunKey = "";
@@ -331,9 +389,9 @@ export class FloorModel {
   /** How much light the windows of a room let in, compared with its size. */
   private windows() {
     const open = new Float32Array(this.floor.rooms.length);
-    for (const { placed: p, closed, open: door } of this.openings) {
-      const o = p.opening; if (!p.run.exterior || o.kind === "door" && door < 0.4) continue;
-      const free = o.kind === "garage" ? door : !o.cover ? 1 : 1 - closed * (o.cover.kind === "shutter" ? 1 : o.cover.kind === "awning" ? 0.35 : 0.85), i = this.floor.rooms.findIndex(room => !room.outdoor && inside([p.x - p.run.out[0] * 0.3, p.y - p.run.out[1] * 0.3], room.points));
+    for (const { placed: p, closed, closed2, open: door } of this.openings) {
+      const o = p.opening; if (!p.run.exterior || isDoor(o.kind) && o.kind !== "frontdoor" && door < 0.4) continue;
+      const list = covers(o), free = o.kind === "garage" ? door : o.kind === "frontdoor" ? Math.max(door, 0.3) : (list[0] ? coverLight(list[0].kind, closed) : 1) * (list[1] ? coverLight(list[1].kind, closed2) : 1), i = this.floor.rooms.findIndex(room => !room.outdoor && inside([p.x - p.run.out[0] * 0.3, p.y - p.run.out[1] * 0.3], room.points));
       if (i >= 0) open[i] += (p.to - p.from) * o.height * free;
     }
     // A bit of daylight goes on to the next room through open doors.
@@ -366,7 +424,7 @@ export class FloorModel {
     for (let k = 0; k < n * 3; k++) color[k] = base[k] * light[k];
     for (const attribute of this.attributes) attribute.needsUpdate = true;
     this.moving.forEach((moving, i) => { const k = (this.staticCount + i) * 3; moving.material.color.setRGB(color[k] * 1.15, color[k + 1] * 1.15, color[k + 2] * 1.15); });
-    for (const { now, bulb, halo: h, lamp } of this.lamps) { const level = Math.max(...now); if (level > 0.004) { const v = 0.55 + 0.75 * Math.min(level, 1), top = Math.max(...now); bulb.material.color.setRGB(now[0] / top * v, now[1] / top * v, now[2] / top * v); h.material.color.setRGB(now[0] / top, now[1] / top, now[2] / top); } h.material.opacity = Math.min(level, 1) * (lamp.kind === "strip" ? 0.25 : 0.5); h.visible = level > 0.004; }
+    for (const { now, bulb, halo: h, lamp } of this.lamps) { const level = Math.max(...now); if (level > 0.004) { const v = 0.55 + 0.75 * Math.min(level, 1), top = Math.max(...now); bulb.material.color.setRGB(now[0] / top * v, now[1] / top * v, now[2] / top * v); h.material.color.setRGB(now[0] / top, now[1] / top, now[2] / top); } h.material.opacity = Math.min(level, 1) * (isLine(lamp.kind) ? 0.25 : 0.5); h.visible = level > 0.004; }
     for (const { material, on } of this.screens) material.color.setScalar(on ? 0.95 : 0.012);
   }
 
