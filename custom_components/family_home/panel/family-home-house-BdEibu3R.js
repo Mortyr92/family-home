@@ -181,6 +181,33 @@ var e = .06, t = .18, n = () => Math.random().toString(36).slice(2, 10), r = (e,
 		h: .4,
 		color: "#8f6a48"
 	},
+	oval: {
+		en: "Oval table",
+		nl: "Ovale tafel",
+		icon: "mdi:ellipse-outline",
+		w: 1.9,
+		d: 1,
+		h: .76,
+		color: "#a87f56"
+	},
+	highchair: {
+		en: "High chair",
+		nl: "Kinderstoel",
+		icon: "mdi:seat",
+		w: .46,
+		d: .55,
+		h: .86,
+		color: "#b9b7b0"
+	},
+	aquarium: {
+		en: "Aquarium",
+		nl: "Aquarium",
+		icon: "mdi:fishbowl-outline",
+		w: .75,
+		d: .5,
+		h: .7,
+		color: "#4f8f4a"
+	},
 	chair: {
 		en: "Chair",
 		nl: "Stoel",

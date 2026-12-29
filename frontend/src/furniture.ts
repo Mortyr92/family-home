@@ -1,3 +1,4 @@
+import { ShapeUtils, Vector2 } from "three";
 import type { Item } from "./house";
 import type { MeshBuilder, Paint } from "./mesh";
 import type { Block } from "./light";
@@ -27,6 +28,25 @@ export function drawItem(m: MeshBuilder, item: Item, room: number, index: number
         if (item.kind === "coffee") m.box(-0.15, 0, h, 0.3, 0.21, 0.03, p("#e6ddcf"), 0.004, 0.5);
         if (item.kind === "desk") { m.box(0, -d / 2 + 0.16, h, 0.2, 0.14, 0.015, dark, 0.004, 0.5); m.box(0, -d / 2 + 0.16, h, 0.03, 0.03, 0.14, dark, 0.004, 0.5); m.box(0, -d / 2 + 0.17, h + 0.12, 0.58, 0.025, 0.34, dark, 0.008); m.box(0, 0.08, h, 0.42, 0.13, 0.015, p("#d8d8d6"), 0.004, 0.5); }
         break;
+      case "oval": {
+        const count = 40, rim = Array.from({ length: count }, (_, i) => { const t = i / count * Math.PI * 2; return [Math.cos(t) * w / 2, Math.sin(t) * d / 2] as [number, number]; }), low = h - 0.045;
+        const fan = (shape: [number, number][]) => ShapeUtils.triangulateShape(shape.map(([x, y]) => new Vector2(x, y)), []);
+        m.polygon(rim, h, true, wood, fan); m.polygon(rim, low, false, wood, fan);
+        rim.forEach(([x, y], i) => { const [u, v] = rim[(i + 1) % count]; m.quad([x, y, low], [u, v, low], [x, y, h], [u, v, h], [(x + u) / (w * w), (y + v) / (d * d), 0], wood, 0.2); });
+        for (const i of [-1, 1]) m.box(i * w * 0.18, 0, 0, 0.09, 0.09, low, dark, 0.02, 0.4);
+        m.box(0, 0, 0, w * 0.55, 0.09, 0.04, dark, 0.01, 0.4); m.box(0, 0, 0, 0.09, d * 0.6, 0.04, dark, 0.01, 0.4);
+        break;
+      }
+      case "aquarium":
+        // An open frame, so the plants inside can be seen.
+        m.box(0, 0, 0, w, d, 0.05, dark, 0.008); m.box(0, 0, 0.05, w - 0.04, d - 0.04, 0.05, p("#b8a684"), 0.01); m.box(0, 0, h - 0.06, w, d, 0.06, dark, 0.008);
+        for (const i of [-1, 1]) for (const j of [-1, 1]) m.box(i * (w / 2 - 0.01), j * (d / 2 - 0.01), 0.05, 0.02, 0.02, h - 0.1, dark, 0.003, 0.5);
+        for (const [x, y, z_] of [[-0.25, -0.1, 0.35], [0.18, 0.08, 0.28], [0.02, -0.12, 0.45]]) m.leaves(x * w, y * d, z_ * h, [w * 0.2, d * 0.25, h * 0.22], 70, 0.05, main);
+        break;
+      case "highchair":
+        legs(w / 2 - 0.03, d / 2 - 0.03, 0.55, 0.035, main); m.box(0, 0, 0.55, w - 0.04, d - 0.15, 0.045, main, 0.015); m.box(0, d / 2 - 0.08, 0.25, w - 0.08, 0.16, 0.03, main, 0.01);
+        for (const i of [-1, 1]) m.box(i * (w / 2 - 0.04), -d / 2 + 0.07, 0.55, 0.035, 0.035, h - 0.55, main, 0.01);
+        m.box(0, -d / 2 + 0.07, h - 0.1, w - 0.06, 0.03, 0.1, main, 0.012); m.box(0, d / 2 - 0.09, 0.72, w - 0.04, 0.03, 0.035, main, 0.012); break;
       case "chair":
         legs(w / 2 - 0.05, d / 2 - 0.05, 0.42, 0.032); m.box(0, 0.01, 0.42, w, d - 0.02, 0.07, main, 0.03); m.box(0, -d / 2 + 0.035, 0.5, w, 0.055, h - 0.5, main, 0.026); break;
       case "bed": {
@@ -75,8 +95,8 @@ export function blocksOf(item: Item, index: number, z: number): Block[] {
   const make = (y: number, depth: number, low: number, high: number): Block => ({ x: item.x - y * sin, y: item.y + y * cos, cos, sin, w: w / 2, d: depth / 2, low: z + low, high: z + high, item: index });
   switch (item.kind) {
     case "rug": case "plant": case "device": case "shower": case "picture": case "tree": return [];
-    case "table": case "desk": case "coffee": return [make(0, d, h - 0.045, h)];
-    case "chair": return [make(0, d, 0.42, 0.49), make(-d / 2 + 0.03, 0.06, 0.5, h)];
+    case "table": case "oval": case "desk": case "coffee": return [make(0, d, h - 0.045, h)];
+    case "chair": case "highchair": return [make(0, d, 0.42, 0.49), make(-d / 2 + 0.03, 0.06, 0.5, h)];
     case "sofa": case "armchair": return [make(0, d, 0.1, h * 0.5), make(-d / 2 + 0.15, 0.3, 0.1, h)];
     case "stairs": return [make(0, d, 0, 0.3), make(-d / 4, d / 2, 0.3, h * 0.6), make(-d / 2 + d / 8, d / 4, h * 0.6, h)];
     default: return [make(0, d, 0, h)];

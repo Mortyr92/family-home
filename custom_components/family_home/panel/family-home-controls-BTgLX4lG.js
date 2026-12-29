@@ -1,5 +1,5 @@
 import { u as e } from "./family-home-decorate-CNNUJrGC.js";
-import { C as t, O as n, a as r, d as i, f as a, i as o, m as s, n as c, r as l, t as u, u as d } from "./family-home-house-B0sU1OIU.js";
+import { C as t, O as n, a as r, d as i, f as a, i as o, m as s, n as c, r as l, t as u, u as d } from "./family-home-house-BdEibu3R.js";
 // node_modules/@lit/reactive-element/decorators/base.js
 var f = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 // node_modules/@lit/reactive-element/decorators/query.js
@@ -12167,6 +12167,69 @@ function Qu(e, t, n, r, i) {
 					.13
 				], 26, .05, l("#5b8653"))), t.kind === "coffee" && e.box(-.15, 0, s, .3, .21, .03, l("#e6ddcf"), .004, .5), t.kind === "desk" && (e.box(0, -o / 2 + .16, s, .2, .14, .015, f, .004, .5), e.box(0, -o / 2 + .16, s, .03, .03, .14, f, .004, .5), e.box(0, -o / 2 + .17, s + .12, .58, .025, .34, f, .008), e.box(0, .08, s, .42, .13, .015, l("#d8d8d6"), .004, .5));
 				break;
+			case "oval": {
+				let t = Array.from({ length: 40 }, (e, t) => {
+					let n = t / 40 * Math.PI * 2;
+					return [Math.cos(n) * a / 2, Math.sin(n) * o / 2];
+				}), n = s - .045, r = (e) => io.triangulateShape(e.map(([e, t]) => new K(e, t)), []);
+				e.polygon(t, s, !0, d, r), e.polygon(t, n, !1, d, r), t.forEach(([r, i], c) => {
+					let [l, u] = t[(c + 1) % 40];
+					e.quad([
+						r,
+						i,
+						n
+					], [
+						l,
+						u,
+						n
+					], [
+						r,
+						i,
+						s
+					], [
+						l,
+						u,
+						s
+					], [
+						(r + l) / (a * a),
+						(i + u) / (o * o),
+						0
+					], d, .2);
+				});
+				for (let t of [-1, 1]) e.box(t * a * .18, 0, 0, .09, .09, n, f, .02, .4);
+				e.box(0, 0, 0, a * .55, .09, .04, f, .01, .4), e.box(0, 0, 0, .09, o * .6, .04, f, .01, .4);
+				break;
+			}
+			case "aquarium":
+				e.box(0, 0, 0, a, o, .05, f, .008), e.box(0, 0, .05, a - .04, o - .04, .05, l("#b8a684"), .01), e.box(0, 0, s - .06, a, o, .06, f, .008);
+				for (let t of [-1, 1]) for (let n of [-1, 1]) e.box(t * (a / 2 - .01), n * (o / 2 - .01), .05, .02, .02, s - .1, f, .003, .5);
+				for (let [t, n, r] of [
+					[
+						-.25,
+						-.1,
+						.35
+					],
+					[
+						.18,
+						.08,
+						.28
+					],
+					[
+						.02,
+						-.12,
+						.45
+					]
+				]) e.leaves(t * a, n * o, r * s, [
+					a * .2,
+					o * .25,
+					s * .22
+				], 70, .05, u);
+				break;
+			case "highchair":
+				h(a / 2 - .03, o / 2 - .03, .55, .035, u), e.box(0, 0, .55, a - .04, o - .15, .045, u, .015), e.box(0, o / 2 - .08, .25, a - .08, .16, .03, u, .01);
+				for (let t of [-1, 1]) e.box(t * (a / 2 - .04), -o / 2 + .07, .55, .035, .035, s - .55, u, .01);
+				e.box(0, -o / 2 + .07, s - .1, a - .06, .03, .1, u, .012), e.box(0, o / 2 - .09, .72, a - .04, .03, .035, u, .012);
+				break;
 			case "chair":
 				h(a / 2 - .05, o / 2 - .05, .42, .032), e.box(0, .01, .42, a, o - .02, .07, u, .03), e.box(0, -o / 2 + .035, .5, a, .055, s - .5, u, .026);
 				break;
@@ -12317,9 +12380,11 @@ function $u(e, t, n) {
 		case "picture":
 		case "tree": return [];
 		case "table":
+		case "oval":
 		case "desk":
 		case "coffee": return [l(0, s, c - .045, c)];
-		case "chair": return [l(0, s, .42, .49), l(-s / 2 + .03, .06, .5, c)];
+		case "chair":
+		case "highchair": return [l(0, s, .42, .49), l(-s / 2 + .03, .06, .5, c)];
 		case "sofa":
 		case "armchair": return [l(0, s, .1, c * .5), l(-s / 2 + .15, .3, .1, c)];
 		case "stairs": return [

@@ -1,6 +1,6 @@
 import { a as e, c as t, i as n, l as r, n as i, o as a, r as o, t as s, u as c } from "./family-home-decorate-CNNUJrGC.js";
-import { C as l, D as u, E as d, O as f, S as p, T as m, _ as h, a as g, b as _, c as v, f as y, g as b, h as x, i as S, l as C, m as w, o as T, p as E, r as D, s as O, u as k, v as A, x as j, y as M } from "./family-home-house-B0sU1OIU.js";
-import { l as N, n as ee, s as te, t as ne, z as P } from "./family-home-controls-CusETnj6.js";
+import { C as l, D as u, E as d, O as f, S as p, T as m, _ as h, a as g, b as _, c as v, f as y, g as b, h as x, i as S, l as C, m as w, o as T, p as E, r as D, s as O, u as k, v as A, x as j, y as M } from "./family-home-house-BdEibu3R.js";
+import { l as N, n as ee, s as te, t as ne, z as P } from "./family-home-controls-BTgLX4lG.js";
 // src/house-file.ts
 var F = (e) => JSON.stringify(e, null, 1), I = (e, t) => {
 	throw Error(`${e || "file"}: ${t}`);
@@ -855,7 +855,7 @@ var Z, Q = (e) => JSON.parse(JSON.stringify(e)), $ = class extends e {
 	async download3d() {
 		this.busy = !0;
 		try {
-			let { houseGlb: e } = await import("./family-home-export-3d-CIN6RC8r.js");
+			let { houseGlb: e } = await import("./family-home-export-3d-DY4ClUfY.js");
 			this.download(new Blob([await e(this.house)], { type: "model/gltf-binary" }), "family-home.glb");
 		} catch (e) {
 			console.error(e), this.notice = this.s("The 3D file could not be made.", "Het 3D-bestand kon niet worden gemaakt.");
