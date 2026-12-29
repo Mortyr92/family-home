@@ -386,7 +386,7 @@ var j = class extends e {
 	}
 	need(e) {
 		let t = e === "view" ? "family-home-view" : "family-home-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-B7lhwa6w.js") : import("./family-home-house-builder-BJN_VLkb.js")).then(() => this.requestUpdate(), () => {
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-Cm6MKA69.js") : import("./family-home-house-builder-CTDPdk8x.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}

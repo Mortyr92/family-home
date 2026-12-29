@@ -41,7 +41,7 @@ export class FloorModel {
   private stale = false; private started = false;
   private layers: { mesh: Mesh; layer: string; start: number }[] = [];
 
-  constructor(private house: House, public floor: Floor, cell: number, level: number) {
+  constructor(private house: House, public floor: Floor, cell: number, readonly level: number) {
     const m = new MeshBuilder(cell), runs = wallRuns(floor), placed = placeOpenings(floor, runs), high = floor.height, out = house.outside;
     const indoor = floor.rooms.filter(room => !room.outdoor), roomIndex = (p: Vec) => { let best = -1, size = Infinity; floor.rooms.forEach((room, i) => { const a = Math.abs(area(room.points)); if (!room.outdoor && a < size && inside(p, room.points)) { best = i; size = a; } }); return best; };
     const isIndoor = (x: number, y: number) => indoor.some(room => inside([x, y], room.points));

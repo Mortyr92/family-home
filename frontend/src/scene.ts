@@ -70,7 +70,10 @@ export class HouseScene {
 
   private model(floor: Floor) {
     let model = this.models.get(floor.id);
-    if (!model) { const level = this.view === "cut" ? 0 : this.levels.get(floor.id) || 0; model = new FloorModel(this.house!, floor, this.cell, level); this.models.set(floor.id, model); this.scene.add(model.group); if (this.source) model.aim(this.source); }
+    const level = this.view === "cut" ? 0 : this.levels.get(floor.id) || 0;
+    // A floor made for the view from above has its own ground: higher up it would hide the floors below.
+    if (model && !model.level !== !level) { model.dispose(); model.group.removeFromParent(); this.models.delete(floor.id); model = undefined; }
+    if (!model) { model = new FloorModel(this.house!, floor, this.cell, level); this.models.set(floor.id, model); this.scene.add(model.group); if (this.source) model.aim(this.source); }
     return model;
   }
   private refresh() {

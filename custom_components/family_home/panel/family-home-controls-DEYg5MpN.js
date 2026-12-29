@@ -12747,7 +12747,7 @@ function md() {
 }
 var hd = (e) => io.triangulateShape(e.map(([e, t]) => new K(e, t)), []), gd = class {
 	constructor(e, r, o, c) {
-		this.house = e, this.floor = r, this.group = new zn(), this.picks = [], this.lamps = [], this.openings = [], this.screens = [], this.moving = [], this.walls = [], this.blocks = [], this.attributes = [], this.staticCount = 0, this.sunKey = "", this.sunAt = 0, this.sunNow = {
+		this.house = e, this.floor = r, this.level = c, this.group = new zn(), this.picks = [], this.lamps = [], this.openings = [], this.screens = [], this.moving = [], this.walls = [], this.blocks = [], this.attributes = [], this.staticCount = 0, this.sunKey = "", this.sunAt = 0, this.sunNow = {
 			elevation: 0,
 			azimuth: 0
 		}, this.stale = !1, this.started = !1, this.layers = [];
@@ -14343,12 +14343,8 @@ var Qd = class {
 		this.paintSky(), this.draw();
 	}
 	model(e) {
-		let t = this.models.get(e.id);
-		if (!t) {
-			let n = this.view === "cut" ? 0 : this.levels.get(e.id) || 0;
-			t = new gd(this.house, e, this.cell, n), this.models.set(e.id, t), this.scene.add(t.group), this.source && t.aim(this.source);
-		}
-		return t;
+		let t = this.models.get(e.id), n = this.view === "cut" ? 0 : this.levels.get(e.id) || 0;
+		return t && !t.level != !n && (t.dispose(), t.group.removeFromParent(), this.models.delete(e.id), t = void 0), t || (t = new gd(this.house, e, this.cell, n), this.models.set(e.id, t), this.scene.add(t.group), this.source && t.aim(this.source)), t;
 	}
 	refresh() {
 		let e = this.view !== "cut";
