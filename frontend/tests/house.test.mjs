@@ -1,0 +1,90 @@
+// @ts-nocheck
+import test from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+// The sources leave out the extension, as the build does.
+registerHooks({ resolve: (name, context, next) => next(/^\.\.?\//.test(name) && !/\.\w+$/.test(name) ? `${name}.ts` : name, context) });
+const { emptyFloor, exampleHouse, inset, moveEdge, partsOf, placeOpenings, readHouse, roofFor, snap, wallRuns } = await import("../src/house.ts");
+const { closedOf, lightOf, openOf, sunOf, tapToggles } = await import("../src/devices.ts");
+const { coverPass, lightAt, openness, reach, sky, sources, sunReach, through } = await import("../src/light.ts");
+
+const room = (id, x, y, w, d, more = {}) => ({ id, name: id, floor: "wood", wall: "#ffffff", points: [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], ...more });
+const floorOf = (...rooms) => ({ ...emptyFloor("f"), rooms });
+
+test("two rooms share one wall, and the outside is known", () => {
+  const runs = wallRuns(floorOf(room("a", 0, 0, 4, 3), room("b", 4, 0, 3, 3)));
+  assert.equal(runs.filter(run => !run.exterior).length, 1);
+  assert.equal(runs.filter(run => run.exterior).length, 4); // top and bottom are one wall each
+  const total = runs.filter(run => run.exterior).reduce((sum, run) => sum + run.length, 0);
+  assert.ok(Math.abs(total - 20) < 1e-6);
+  for (const run of runs.filter(run => run.exterior)) { const x = (run.a[0] + run.b[0]) / 2 + run.out[0], y = (run.a[1] + run.b[1]) / 2 + run.out[1]; assert.ok(x < 0 || x > 7 || y < 0 || y > 3, "points outwards"); }
+});
+
+test("the direction in which a room is drawn makes no difference, and a garden has no walls", () => {
+  const a = room("a", 0, 0, 4, 3), back = { ...a, points: [...a.points].reverse() }, look = floor => wallRuns(floor).map(run => [run.length, run.exterior, run.out.map(Math.round).join()]).sort().join("|");
+  assert.equal(look(floorOf(a)), look(floorOf(back)));
+  assert.equal(wallRuns(floorOf(room("g", 0, 0, 4, 3, { outdoor: true }))).length, 0);
+  assert.deepEqual(inset(a.points, 0.1).map(p => p.map(v => Math.round(v * 100) / 100)), [[0.1, 0.1], [3.9, 0.1], [3.9, 2.9], [0.1, 2.9]]);
+});
+
+test("a window sits on its wall and moves along when a side of the room is moved", () => {
+  const floor = floorOf(room("a", 0, 0, 4, 3), room("b", 4, 0, 3, 3));
+  floor.openings = [{ id: "o", kind: "window", x: 4, y: 1.5, width: 1, height: 1, sill: 1 }]; floor.lamps = [{ id: "l", x: 1, y: 1 }];
+  assert.equal(placeOpenings(floor)[0].run.exterior, false);
+  assert.deepEqual([partsOf(floor, floor.rooms[0]).openings.length, partsOf(floor, floor.rooms[1]).lamps.length], [1, 0]);
+  moveEdge(floor, floor.rooms[0], 1, 0.5, 0);
+  assert.deepEqual([floor.rooms[0].points[1][0], floor.rooms[1].points[0][0], floor.openings[0].x], [4.5, 4.5, 4.5]);
+  assert.deepEqual(snap(floor, [4.56, 2.94]), [4.5, 3]);
+  const roof = roofFor(floor); assert.deepEqual([roof.x, roof.y, roof.w, roof.d], [3.5, 1.5, 7, 3]);
+});
+
+const wall = (holes = []) => [{ ax: 3, ay: -5, dx: 0, dy: 1, length: 10, height: 2.6, holes }];
+const spot = (more = {}) => sources({ id: "s", kind: "spot", x: 0, y: 0, z: -0.02, beam: 120, angle: 0, length: 0, lumen: 500, ...more }, 2.6);
+const on = (list, x, y, z = 0, walls = []) => list.reduce((sum, source) => sum + lightAt(source, walls, [], x, y, z, 0, 0, 1), 0);
+
+test("a spot of 120 degrees shines 60 degrees to each side and not above that", () => {
+  const list = spot(), high = 2.58, edge = Math.tan(60 * Math.PI / 180) * high;
+  assert.ok(on(list, 0, 0) > on(list, 1.5, 0) && on(list, 1.5, 0) > on(list, 3, 0));
+  assert.ok(on(list, edge - 0.6, 0) > 0, "just inside the beam");
+  assert.equal(on(list, edge + 0.3, 0), 0, "just outside the beam");
+  const narrow = spot({ beam: 40 }); assert.equal(on(narrow, 1.4, 0), 0); assert.ok(on(narrow, 0, 0) > on(list, 0, 0), "a narrow beam is brighter in the middle");
+});
+
+test("light stops at a wall, goes through a door, and a half closed shutter stops the upper half", () => {
+  const list = spot({ x: 2, z: 1.5, beam: 360, kind: "floor" }), hole = pass => wall([{ from: 4.5, to: 5.5, low: 0, high: 2, pass }]);
+  assert.equal(on(list, 4, 0, 0, wall()), 0);
+  assert.ok(on(list, 4, 0, 0, hole(() => 1)) > 0);
+  assert.equal(on(list, 4, 0, 0, hole(() => 0)), 0);
+  const half = [{ ax: 3, ay: -5, dx: 0, dy: 1, length: 10, height: 2.6, holes: [{ from: 4, to: 6, low: 1, high: 2, pass: (s, z) => coverPass("shutter", 0.5, (s - 4) / 2, z - 1) }] }];
+  assert.equal(through(half, [], 0, 0, 1.25, 6, 0, 1.25), 1); assert.equal(through(half, [], 0, 0, 1.75, 6, 0, 1.75), 0); assert.equal(through(half, [], 0, 0, 0.5, 6, 0, 0.5), 0);
+  assert.equal(coverPass("curtain", 0.5, 0.5, 0.5), 1); assert.ok(coverPass("curtain", 0.5, 0.05, 0.5) < 0.2); assert.equal(coverPass("shutter", 0, 0.5, 0.99), 1);
+});
+
+test("a table gives shade, and the sun only comes in through the window", () => {
+  const points = list => ({ count: list.length, position: Float32Array.from(list.flatMap(p => p.slice(0, 3))), normal: Float32Array.from(list.flatMap(() => [0, 0, 1])), item: new Int32Array(list.length).fill(-1) });
+  const table = [{ x: 0, y: 0, cos: 1, sin: 0, w: 0.6, d: 0.6, low: 0.7, high: 0.75, item: 0 }], at = points([[0, 0, 0], [2, 0, 0]]), found = reach(spot(), [], table, at);
+  assert.deepEqual([...found.index], [1]);
+  assert.ok(openness([], table, at)[0] < openness([], table, at)[1]);
+  const open = wall([{ from: 4, to: 6, low: 0.5, high: 2, pass: () => 1 }]), sun = [Math.cos(0.7), 0, Math.sin(0.7)], indoors = x => x < 3, floor = points([[2, 0, 0], [0.2, 0, 0], [2, 3, 0], [5, 0, 0]]);
+  assert.deepEqual([...sunReach(sun, open, [], floor, 2.6, indoors).index], [0, 3]);
+  assert.ok(sky(40)[0] > sky(-20)[0] * 4 && sky(40, 1)[0] > sky(40, 0)[0]);
+});
+
+test("the states of Home Assistant become light, and closed is counted the right way around", () => {
+  const states = { "cover.a": { state: "open", attributes: { current_position: 30 } }, "cover.b": { state: "closed", attributes: {} }, "cover.c": { state: "unavailable", attributes: { current_position: 0 } }, "light.a": { state: "on", attributes: { brightness: 128, rgb_color: [0, 0, 255], color_mode: "hs" } }, "light.b": { state: "off", attributes: {} }, "switch.a": { state: "on", attributes: {} }, "binary_sensor.d": { state: "on", attributes: {} } };
+  assert.ok(Math.abs(closedOf(states, "cover.a") - 0.7) < 1e-9); assert.ok(Math.abs(closedOf(states, "cover.a", true) - 0.3) < 1e-9);
+  assert.deepEqual(["cover.b", "cover.c", "cover.gone", undefined].map(id => closedOf(states, id)), [1, 0, 0, 0]);
+  const blue = lightOf(states, { entity: "light.a" }); assert.ok(Math.abs(blue.level - 0.5) < 0.01 && blue.color[2] > blue.color[0] * 3);
+  assert.deepEqual(["light.b", "switch.a", "light.gone", undefined].map(entity => lightOf(states, { entity }).level), [0, 1, 0, 0]);
+  assert.deepEqual([openOf(states, { kind: "door", entity: "binary_sensor.d" }), openOf(states, { kind: "door" }), openOf(states, { kind: "gap" }), openOf(states, { kind: "garage", entity: "cover.b" })], [1, 0, 1, 0]);
+  assert.equal(sunOf({}).elevation, 35);
+  assert.deepEqual(["light.a", "switch.a", "cover.a", "lock.a", "alarm_control_panel.a"].map(tapToggles), [true, true, false, false, false]);
+});
+
+test("the example is a house that can be saved, and an incomplete one still opens", () => {
+  const house = exampleHouse(true), floor = house.floors[0];
+  assert.equal(placeOpenings(floor).length, floor.openings.length, "every door and window has a wall");
+  assert.deepEqual(readHouse(JSON.parse(JSON.stringify(house))), JSON.parse(JSON.stringify(house)));
+  assert.deepEqual(readHouse({ floors: [{ id: "f", name: "x" }] }).floors[0].lamps, []);
+  assert.equal(readHouse(null), undefined); assert.equal(readHouse({ floors: [] }), undefined);
+});

@@ -43,21 +43,31 @@ export const houseStyles = css`
   .palette-colors { display:flex; padding:3px; border:1px solid var(--line); border-radius:999px; background:var(--surface); }
   .palette-colors i { width:16px; height:16px; border-radius:50%; } .palette-colors i+i { margin-left:-4px; }
 
+  .column { display:grid; gap:18px; } .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; } .row .primary { margin:0; }
+  main.full { max-width:none; height:100vh; height:100dvh; padding:0; display:flex; flex-direction:column; min-height:0; } main.full>:last-child { flex:1; min-height:0; } main[data-page=build] { padding:12px; }
+  .middle { display:grid; place-items:center; height:100%; min-height:50vh; padding:20px; } .start { max-width:440px; } .start h2 { margin-top:14px; }
+  .spinner { width:38px; height:38px; border:3px solid var(--line); border-top-color:var(--orange); border-radius:50%; animation:turn 1s linear infinite; } @keyframes turn { to { transform:rotate(1turn); } }
+  .problem { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; padding:10px 14px; border:1px solid var(--pink); border-radius:14px; background:var(--surface); color:var(--text); } main.full>.problem { flex:none; margin:12px; }
+  input { width:100%; min-width:0; min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--text); font:inherit; }
+  .menu-list { display:grid; gap:8px; margin:16px 0 0; padding:0; list-style:none; } .menu-list li { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding:12px; border:1px solid var(--line); border-radius:16px; background:var(--row,var(--soft)); } .menu-list li>ha-icon { height:44px; width:30px; } .menu-list li.off>ha-icon,.menu-list li.off label { opacity:.5; }
+  .menu-list label { flex:1 1 150px; display:grid; gap:4px; font-size:12.5px; font-weight:600; } .menu-acts { display:flex; gap:6px; } .menu-acts button { width:44px; padding:0; } button:disabled { opacity:.4; cursor:default; }
+
   /* Menu at the left or the right */
   .sidebar { position:sticky; top:0; display:flex; flex-direction:column; gap:12px; flex:none; width:240px; height:100vh; padding:24px 18px 18px; overflow-y:auto; border-right:1px solid var(--line); background:color-mix(in srgb,var(--surface) 90%,transparent); }
   .app[data-menu=right] .sidebar { order:2; border-right:0; border-left:1px solid var(--line); }
   .brand { display:flex; align-items:center; gap:11px; padding:10px 12px; border:1px solid var(--line); border-radius:22px; background:var(--surface); font-size:18px; line-height:1.15; letter-spacing:-.4px; box-shadow:var(--shadow); }
   .brand-symbol { display:grid; place-items:center; width:46px; height:46px; border-radius:16px; background:var(--today); color:#fff; } .brand-symbol ha-icon { --mdc-icon-size:28px; }
   .side-pages { display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--line); border-radius:20px; background:var(--surface); box-shadow:var(--shadow); }
-  .side-pages button { justify-content:flex-start; gap:11px; border-color:transparent; border-radius:14px; background:transparent; color:var(--muted); }
+  .side-pages button { justify-content:flex-start; text-align:left; line-height:1.2; gap:11px; border-color:transparent; border-radius:14px; background:transparent; color:var(--muted); }
   .side-pages button:hover { background:var(--soft); color:var(--text); }
   .side-pages button.active { color:var(--orange); background:var(--orange-soft); border-color:color-mix(in srgb,var(--orange) 18%,var(--line)); }
   .shell-button { justify-content:flex-start; border-radius:16px; background:var(--surface); color:var(--muted); }
-  .side-pages+.shell-button { margin-top:auto; }
+  .space { flex:1; } .side-pages small { padding:0 4px; font-size:12px; font-weight:600; color:var(--muted); }
 
   /* Menu at the top: the clock and tabs */
   .app[data-menu=top] { display:block; }
   .app[data-menu=top] main { max-width:1600px; padding:0 26px 40px; }
+  .app[data-menu=top]:has(main.full) { display:flex; flex-direction:column; height:100vh; height:100dvh; } .app[data-menu=top]:has(main.full) .top-header { width:100%; flex:none; padding-bottom:12px; } .app[data-menu=top]:has(main.full) .top-line { margin-bottom:12px; } .app[data-menu=top] main.full { width:100%; flex:1; min-height:0; height:auto; max-width:none; padding:0; } .app[data-menu=top] main.full[data-page=build] { padding:0 12px 12px; }
   .top-header { max-width:1600px; margin:0 auto; padding:22px 26px 18px; }
   .top-line { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:14px 20px; margin-bottom:18px; }
   .greeting { font-size:15px; font-weight:500; color:var(--muted); }
@@ -76,8 +86,8 @@ export const houseStyles = css`
   .app[data-skin=classic] .tabs button.active { color:var(--text); background:linear-gradient(135deg,rgba(99,102,241,.42),rgba(20,184,166,.3)); box-shadow:inset 0 0 0 1px rgba(255,255,255,.13); }
 
   /* Menu at the bottom */
-  .app[data-menu=bottom] main { padding-bottom:132px; }
-  .app>.floating-nav { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:50; transform:translateX(-50%); display:flex; gap:8px; max-width:calc(100vw - 32px); padding:10px 14px; overflow-x:auto; scrollbar-width:none; border:1px solid var(--line); border-radius:999px; background:color-mix(in srgb,var(--surface) 92%,transparent); box-shadow:0 18px 42px rgba(33,23,13,.18); backdrop-filter:blur(18px); }
+  .app[data-menu=bottom] main { padding-bottom:132px; } .app[data-menu=bottom] main.full { padding-bottom:104px; }
+  .app>.floating-nav { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:50; transform:translateX(-50%); display:flex; gap:4px; width:max-content; max-width:calc(100vw - 32px); padding:10px 14px; overflow-x:auto; scrollbar-width:none; border:1px solid var(--line); border-radius:999px; background:color-mix(in srgb,var(--surface) 92%,transparent); box-shadow:0 18px 42px rgba(33,23,13,.18); backdrop-filter:blur(18px); }
   .floating-nav button { flex:none; flex-direction:column; gap:4px; min-width:74px; min-height:54px; padding:8px 14px; border-color:transparent; border-radius:999px; background:transparent; font-size:11px; line-height:1.05; }
   .floating-nav ha-icon,.mobile-nav ha-icon { --mdc-icon-size:24px; }
   .floating-nav button.active { color:var(--orange); background:var(--orange-soft); }
@@ -89,11 +99,16 @@ export const houseStyles = css`
   .app[data-skin=frieren][data-theme=light] .chip { background:rgba(20,35,55,.45); color:#fffaf0; }
 
   @media(max-width:1200px) { .sidebar { width:200px; padding:24px 12px 16px; } main { padding:24px 24px 36px; } }
+  @media(max-width:900px) {
+    main.full[data-page=build],.app[data-menu=bottom] main.full[data-page=build] { height:auto; min-height:100dvh; padding:10px 10px calc(110px + env(safe-area-inset-bottom)); }
+    .app[data-menu=top]:has(main[data-page=build]) { height:auto; } .app[data-menu=top] main.full[data-page=build] { min-height:0; padding:0 10px 20px; }
+  }
   @media(max-width:700px) {
     .sidebar,.app>.floating-nav { display:none; }
     main,.app[data-menu=bottom] main { padding:20px 14px calc(110px + env(safe-area-inset-bottom)); }
     .app[data-menu=top] main { padding:0 14px 32px; }
-    .app>.mobile-nav { position:fixed; left:0; right:0; bottom:0; z-index:40; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:6px 4px max(6px,env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--surface); box-shadow:0 -3px 15px #00000014; }
+    main.full:not([data-page=build]),.app[data-menu=bottom] main.full:not([data-page=build]) { padding:0 0 calc(64px + env(safe-area-inset-bottom)); } 
+    .app>.mobile-nav { position:fixed; left:0; right:0; bottom:0; z-index:40; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(68px,1fr); overflow-x:auto; padding:6px 4px max(6px,env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--surface); box-shadow:0 -3px 15px #00000014; }
     .mobile-nav button { flex-direction:column; gap:1px; min-height:50px; padding:4px 2px; border:0; border-radius:8px; background:none; color:var(--muted); font-size:11px; font-weight:500; }
     .mobile-nav button.active { color:var(--orange); background:var(--orange-soft); }
     .top-header { padding:20px 14px 14px; } .top-line { margin-bottom:14px; }

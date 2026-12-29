@@ -13,7 +13,8 @@ FOLDER = Path(__file__).parents[1] / "custom_components" / DOMAIN
 @pytest.fixture(autouse=True)
 async def home(hass, enable_custom_integrations):
     hass.config.components.update({"frontend", "panel_custom"})
-    assert await async_setup_component(hass, "http", {})
+    for component in ("http", "websocket_api"):
+        assert await async_setup_component(hass, component, {})
 
 
 async def add(hass):

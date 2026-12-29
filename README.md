@@ -3,17 +3,40 @@
 The house side of Home Assistant, next to [Family Organizer](https://github.com/Mortyr92/family-organizer): one button in
 the sidebar for the family and one for the house, with the same look.
 
-Family House is built step by step. This first version has the look and its settings; there are no pages for the house yet.
+Family House is built step by step. It now has the house itself: a live 3D picture that you build in the page.
 
-## What it does now
+![The house in the evening](docs/screenshots/house.png)
 
-- A page of its own in the sidebar of Home Assistant
-- Settings: light, dark or the same as Home Assistant, six color themes, and the menu at the left, right, top or bottom
-- When Family Organizer (0.16.0 or newer) is installed too, those choices are the same in both, whichever you change them
-  in, and each has a button to the other. Without it Family House works on its own
+## The house
+
+- **Live.** A lamp that is on lights its room from where it hangs, with the walls, doors and furniture in between. A ceiling
+  spot shines 120 degrees down unless you choose another angle. A shutter that is half closed is half closed in the picture,
+  and lets in half the sun. Doors with a sensor open and close.
+- **Works with a tap.** Tap a lamp to switch it; tap a window for its shutter or curtains. Shutters, locks and garage doors
+  never move from a single tap.
+- **Three views:** from above, from the outside with the roof on, and inside, where you walk around at eye height.
+
+## Build it yourself
+
+Go to **Settings > Open management > Build house**. Only administrators of Home Assistant see this.
+
+1. Draw the rooms on the floor plan; the walls come by themselves. You can put a photo or drawing of your floor plan
+   underneath and trace it.
+2. Put in doors, windows, lamps and furniture, on the plan or in 3D, and drag them to their place.
+3. Choose the device of Home Assistant that belongs to a lamp, shutter, door or room.
+4. Add floors, a roof and the look of the outside walls, and save. Every device shows the new house at once.
+
+![The configurator](docs/screenshots/builder.png)
+
+Under **Edit menu** an administrator changes the names, icons and order of the menu, hides pages and adds links to other
+pages of Home Assistant.
+
+## Look
+
+- Light, dark or the same as Home Assistant, six color themes, and the menu at the left, right, top or bottom
+- When Family Organizer (0.16.0 or newer) is installed too, those choices are the same in both, and each has a button to
+  the other. Without it Family House works on its own
 - English and Dutch, on a computer, a tablet and a phone
-
-![Settings of Family House](docs/screenshots/settings.png)
 
 ## Install
 
