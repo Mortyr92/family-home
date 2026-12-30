@@ -24,8 +24,9 @@ export type Opening = {
   /** Small panes with bars between them; a garden door then has a closed panel at the bottom. */ bars?: boolean;
   /** A window can have one on the outside and one on the inside. */ cover?: Cover; cover2?: Cover;
 };
-export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip" | "chandelier" | "track" | "tube" | "updown" | "bollard" | "string" | "column";
+export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "table" | "strip" | "chandelier" | "track" | "tube" | "updown" | "bollard" | "string" | "column" | "gardenspot";
 export type Lamp = { id: string; kind: LampKind; x: number; y: number; z: number; beam: number; angle: number; length: number; lumen: number; entity?: string;
+  /** Where it shines: 0 is down, 90 sideways (to where `angle` points) and 180 up. Without it, the way its kind does. */ tilt?: number;
   /** The bulbs of a column lamp from top to bottom, each with its own device. Without one it goes along with the lamp itself. */ parts?: string[] };
 export type Item = { id: string; kind: string; x: number; y: number; w: number; d: number; h: number; angle: number; color: string; z?: number; /** Mirrored. */ flip?: boolean; entity?: string; name?: string; icon?: string };
 /** A roof lies on top of its floor. `angle` turns the ridge, which runs along `w`. */
@@ -89,7 +90,7 @@ export function setCover(opening: Opening, outside: boolean, kind: CoverKind | "
   if (kind) opening[slot] = { ...(coverSlot(opening, outside) ? opening[slot] : {}), kind }; else delete opening[slot];
 }
 /** `z` is the height above the floor; a lamp at the ceiling has a negative one, counted from the ceiling. */
-export const lampKinds: Record<LampKind, Named & { z: number; beam: number; lumen: number; length: number }> = {
+export const lampKinds: Record<LampKind, Named & { z: number; beam: number; lumen: number; length: number; tilt?: number }> = {
   spot: { en: "Ceiling spot", nl: "Inbouwspot", icon: "mdi:light-recessed", z: -0.02, beam: 120, lumen: 450, length: 0 },
   ceiling: { en: "Ceiling lamp", nl: "Plafondlamp", icon: "mdi:ceiling-light", z: -0.1, beam: 180, lumen: 1200, length: 0 },
   pendant: { en: "Hanging lamp", nl: "Hanglamp", icon: "mdi:ceiling-light-outline", z: 1.7, beam: 150, lumen: 900, length: 0 },
@@ -104,6 +105,7 @@ export const lampKinds: Record<LampKind, Named & { z: number; beam: number; lume
   bollard: { en: "Garden lamp", nl: "Tuinpaal", icon: "mdi:outdoor-lamp", z: 0.6, beam: 360, lumen: 300, length: 0 },
   string: { en: "String lights", nl: "Lichtslinger", icon: "mdi:string-lights", z: 2.3, beam: 360, lumen: 350, length: 4 },
   column: { en: "Column lamp (up to 6 bulbs)", nl: "Zuillamp (tot 6 lampen)", icon: "mdi:floor-lamp-torchiere-variant", z: 1.25, beam: 360, lumen: 1200, length: 0 },
+  gardenspot: { en: "Garden spot", nl: "Tuinspot", icon: "mdi:spotlight-beam", z: 0.2, beam: 50, lumen: 350, length: 0, tilt: 180 },
 };
 /** The bulbs above each other in a column lamp, each as a lamp of its own; every other lamp is just itself. */
 export function bulbsOf(lamp: Lamp): Lamp[] {
@@ -117,6 +119,16 @@ export const lampEntities = (lamp: Lamp) => [...new Set([lamp.entity, ...(lamp.k
 export const baseOf = (item: Item, ceiling: number) => item.z ?? (itemKinds[item.kind]?.top ? Math.max(ceiling - item.h, 0) : itemHeights[item.kind] ?? 0);
 /** Lamps that are a line instead of a point. */
 export const isLine = (kind: LampKind) => kind === "strip" || kind === "track" || kind === "tube" || kind === "string";
+/** Lamps that can be turned to shine another way. */
+export const canAim = (kind: LampKind) => !["ceiling", "string", "column"].includes(kind);
+/** The direction a turned lamp shines in, or nothing when it shines the way its kind does. A line turns around its own length. */
+export function aimOf(lamp: Lamp): [number, number, number] | undefined {
+  if (lamp.tilt === undefined || !canAim(lamp.kind)) return;
+  const turn = (lamp.angle + (isLine(lamp.kind) ? 90 : 0)) * Math.PI / 180, tilt = lamp.tilt * Math.PI / 180, side = Math.sin(tilt);
+  return [Math.cos(turn) * side, Math.sin(turn) * side, -Math.cos(tilt)];
+}
+/** How wide a turned lamp shines; one that shines all around gets a shade. */
+export const beamOf = (lamp: Lamp) => lamp.beam >= 330 ? 120 : lamp.beam;
 export const floorKinds: Record<RoomFloor, { en: string; nl: string; color: string }> = {
   planks: { en: "Parquet, top to bottom", nl: "Parket, van boven naar onder", color: "#a2745a" },
   slate: { en: "Dark tiles", nl: "Donkere tegels", color: "#4b4c50" },

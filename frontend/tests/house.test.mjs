@@ -194,3 +194,19 @@ test("groups, areas and hidden names stay in the house file", () => {
   assert.deepEqual(parseHouseFile(houseFile(house)), house); const again = readHouse(house); assert.deepEqual([again.groups, again.names], [house.groups, false]);
   house.floors[0].rooms[0].lights = ["group:g; drop"]; assert.throws(() => parseHouseFile(houseFile(house)), /lights/);
 });
+
+test("a lamp can shine up or sideways instead of down", () => {
+  const strip = { kind: "strip", z: 2.1, beam: 180, length: 2 }, at = (list, x, y, z, n) => list.reduce((sum, s) => sum + lightAt(s, [], [], x, y, z, ...n), 0), floor = [0, 0, 1], ceiling = [0, 0, -1];
+  const down = spot(strip), up = spot({ ...strip, tilt: 180 });
+  assert.ok(at(down, 0, 0, 0, floor) > 0 && at(down, 0, 0, 2.6, ceiling) === 0); assert.ok(at(up, 0, 0, 2.6, ceiling) > 0 && at(up, 0, 0, 0, floor) === 0);
+  assert.ok(Math.abs(at(spot({ ...strip, tilt: 0 }), 0.5, 1, 0, floor) - at(down, 0.5, 1, 0, floor)) < 1e-9, "tilt 0 is what a strip does");
+  // Under a ceiling the light comes back, softer than straight down; outside it is gone.
+  const lamp = { id: "s", x: 0, y: 0, angle: 0, lumen: 500, ...strip, tilt: 180 }, back = at(sources(lamp, 2.6, true), 0, 0, 0, floor); assert.ok(back > 0 && back < at(down, 0, 0, 0, floor)); assert.equal(sources({ ...lamp, tilt: 0 }, 2.6, true).length, sources(lamp, 2.6).length);
+  // Sideways to where it is turned; a strip across its length.
+  const garden = { kind: "gardenspot", z: 0.2, beam: 50, tilt: 90 }, wall = (list, x, y) => at(list, x, y, 0.3, [-Math.sign(x), -Math.sign(y), 0]);
+  assert.ok(wall(spot(garden), 2, 0) > 0 && wall(spot(garden), -2, 0) === 0 && wall(spot({ ...garden, angle: 90 }), 0, 2) > 0);
+  const side = spot({ ...strip, tilt: 90 }); assert.ok(at(side, 0, 1, 2.1, [0, -1, 0]) > 0 && at(side, 0, -1, 2.1, [0, 1, 0]) === 0);
+  // An up-downlight goes both ways until it is turned.
+  const both = spot({ kind: "updown", z: 1.5, beam: 60 }), one = spot({ kind: "updown", z: 1.5, beam: 60, tilt: 180 }); assert.ok(at(both, 0, 0, 0, floor) > 0 && at(both, 0, 0, 2.6, ceiling) > 0); assert.ok(at(one, 0, 0, 0, floor) === 0 && at(one, 0, 0, 2.6, ceiling) > at(both, 0, 0, 2.6, ceiling));
+  const house = exampleHouse(false); house.floors[0].lamps[0].tilt = 135; assert.deepEqual(parseHouseFile(houseFile(house)), house); house.floors[0].lamps[0].tilt = 200; assert.throws(() => parseHouseFile(houseFile(house)), /tilt/);
+});

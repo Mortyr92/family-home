@@ -1,6 +1,6 @@
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { HALF, OUTER, area, baseOf, bulbsOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, itemKinds, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
+import { HALF, OUTER, aimOf, area, beamOf, baseOf, bulbsOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, itemKinds, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
 import { bounce, coverLight, coverPass, openness, reach, sky, sources, sunColor, sunReach, type Block, type Hole, type Points, type Reach, type Wall } from "./light";
 import { blocksOf, drawItem } from "./furniture";
 import { MeshBuilder, linear, type P3, type Paint } from "./mesh";
@@ -12,7 +12,7 @@ import type { Air, Light, Rgb } from "./devices";
 export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; sun(): { elevation: number; azimuth: number } };
 export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean; /** Hangs over other things: those go first when tapped. */ over?: boolean };
 type Moving = { material: MeshBasicMaterial; color: Rgb; at: P3; room: number };
-type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; moving: Moving };
+type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; /** The light in the air outside. */ rays?: Mesh<Geometry, ShaderMaterial>; moving: Moving };
 type OpeningState = { placed: Placed; closed: number; closedAim: number; closed2: number; closed2Aim: number; open: number; openAim: number; show: () => void };
 
 const WALL = HALF + OUTER;
@@ -22,6 +22,14 @@ let glow: Texture | undefined;
 function halo() {
   if (!glow) { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d")!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,.9)"); r.addColorStop(0.25, "rgba(255,255,255,.35)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); glow = new CanvasTexture(c); }
   return glow;
+}
+/** A beam of light in the air, brightest at the lamp and in the middle. It opens to where the lamp shines. */
+function beam(aims: P3[], half: number, long: number) {
+  const near = 0.02, wide = near + long * Math.tan(half), cones = aims.map(d => new CylinderGeometry(wide, near, long, 40, 8, true).translate(0, long / 2 + 0.05, 0).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(d[0], d[2], d[1]))));
+  const material = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { color: { value: new Color() }, strength: { value: 0 } },
+    vertexShader: "varying vec3 n; varying vec3 e; varying float s; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; e = -p.xyz; s = uv.y; gl_Position = projectionMatrix * p; }",
+    fragmentShader: "uniform vec3 color; uniform float strength; varying vec3 n; varying vec3 e; varying float s; void main() { float face = abs(dot(normalize(n), normalize(e))); gl_FragColor = vec4(color, strength * pow(face, 2.2) * pow(1.0 - s, 1.7)); }" });
+  return new Mesh(mergeGeometries(cones), material);
 }
 const triangles = (shape: [number, number][]) => ShapeUtils.triangulateShape(shape.map(([x, y]) => new Vector2(x, y)), []);
 
@@ -246,8 +254,15 @@ export class FloorModel {
   private lamp(m: MeshBuilder, lamp: Lamp, room: number) {
     if (lamp.kind === "column") return this.column(m, lamp, room);
     const top = this.floor.height, z = lamp.z < 0 ? top + lamp.z : Math.min(lamp.z, top - 0.02), dark: Paint = { color: "#26272a", room }, white: Paint = { color: "#efeeea", room }, { x, y } = lamp, a = lamp.angle * Math.PI / 180;
-    let bulb: Geometry, bz = z, size = 0.55;
-    switch (lamp.kind) {
+    let bulb: Geometry, bz = z, size = 0.55, bx = x, by = y;
+    const aim = aimOf(lamp), small = lamp.kind === "spot" || lamp.kind === "updown" || lamp.kind === "gardenspot";
+    if (aim && small) {
+      // A small round spot that can be turned: on a wall, on a pin in the ground or under the ceiling.
+      const long = 0.11, head = new CylinderGeometry(0.04, 0.036, long, 18), to = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(aim[0], aim[2], aim[1])), shell = this.mesh(head, "#2c2d31", [x - aim[0] * 0.15, y - aim[1] * 0.15, z - aim[2] * 0.15], room);
+      shell.quaternion.copy(to); shell.position.set(x, z, y); this.group.add(shell);
+      if (lamp.kind === "updown") m.at(x, y, z, lamp.angle, () => m.box(-0.05, 0, -0.03, 0.05, 0.05, 0.06, dark, 0.005, 0.5)); else if (z < 1) m.lathe(x, y, 0, [[0.03, 0], [0.03, 0.012], [0.009, 0.018], [0.009, z]], dark, 10); else if (top - z < 0.6) m.lathe(x, y, z, [[0.009, 0], [0.009, top - z]], dark, 8);
+      bulb = new CylinderGeometry(0.031, 0.031, 0.006, 16).applyQuaternion(to); bx += aim[0] * (long / 2 + 0.002); by += aim[1] * (long / 2 + 0.002); bz += aim[2] * (long / 2 + 0.002); size = 0.4;
+    } else switch (lamp.kind) {
       case "spot": m.lathe(x, y, top, [[0.045, -0.012], [0.062, -0.012], [0.062, 0]], white, 14); bulb = new CylinderGeometry(0.044, 0.044, 0.008, 18); bz = top - 0.008; size = 0.4; break;
       case "ceiling": bulb = new SphereGeometry(0.17, 24, 10).scale(1, 0.36, 1); bz = top - 0.045; size = 0.9; break;
       case "pendant": m.lathe(x, y, z, [[0.17, -0.02], [0.13, 0.08], [0.04, 0.15], [0.02, 0.2]], dark); m.lathe(x, y, z, [[0.02, 0.19], [0.125, 0.075], [0.165, -0.02]], { color: "#e9dcc0", room }); m.lathe(x, y, z, [[0.005, 0.2], [0.005, top - z]], dark, 5); bulb = new SphereGeometry(0.055, 14, 10); bz = z + 0.03; break;
@@ -263,10 +278,15 @@ export class FloorModel {
       case "tube": m.at(x, y, 0, lamp.angle, () => m.box(0, 0, z + 0.02, lamp.length, 0.08, Math.max(top - z - 0.02, 0.03), white, 0.008, 0.4)); bulb = new CylinderGeometry(0.018, 0.018, lamp.length - 0.06, 12).rotateZ(Math.PI / 2); size = 0.5; break;
       case "string": { const n = Math.max(3, Math.round(lamp.length / 0.35)), parts: Geometry[] = [], sag = (u: number) => -Math.min(0.28, lamp.length * 0.07) * (1 - (u * 2 - 1) ** 2); m.at(x, y, z, lamp.angle, () => { for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n, l = lamp.length, p: P3 = [(u - 0.5) * l, 0, sag(u)], q: P3 = [(v - 0.5) * l, 0, sag(v)], up = (o: P3, k: number): P3 => [o[0], 0, o[2] + k]; for (const s of [-1, 1]) m.quad(p, q, up(p, 0.012), up(q, 0.012), [0, s, 0], dark, 1); } }); for (let i = 0; i <= n; i++) parts.push(new SphereGeometry(0.03, 10, 8).translate((i / n - 0.5) * lamp.length, sag(i / n) - 0.03, 0)); bulb = mergeGeometries(parts); size = 0.4; break; }
       default: m.at(x, y, z, lamp.angle, () => m.box(0, 0, 0, lamp.length, 0.03, 0.015, { color: "#c9cacb", room }, 0.003, 0.4)); bulb = new BoxGeometry(lamp.length, 0.012, 0.022); size = 0.35;
+        // The light is on the side it shines to.
+        if (aim) { bx += aim[0] * 0.016; by += aim[1] * 0.016; bz += 0.0075 + aim[2] * 0.0125; }
     }
-    const mesh = this.mesh(bulb, "#f2eee4", [x, y, bz - 0.12], room) as LampState["bulb"]; mesh.name = `lamp_${lamp.id}`; mesh.position.set(x, bz, y); mesh.rotation.y = -a; this.group.add(mesh);
-    const sprite = new Sprite(new SpriteMaterial({ map: halo(), blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); sprite.scale.setScalar(size); sprite.position.set(x, bz - 0.02, y); if (isLine(lamp.kind)) sprite.scale.set(lamp.length, 0.3, 1); this.group.add(sprite);
-    this.lamps.push({ lamp, room, now: [0, 0, 0], aim: [0, 0, 0], bulb: mesh, halo: sprite, moving: this.moving[this.moving.length - 1] });
+    const mesh = this.mesh(bulb, "#f2eee4", [x, y, bz - 0.12], room) as LampState["bulb"]; mesh.name = `lamp_${lamp.id}`; mesh.position.set(bx, bz, by); if (!(aim && small)) mesh.rotation.y = -a; this.group.add(mesh);
+    const sprite = new Sprite(new SpriteMaterial({ map: halo(), blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); sprite.scale.setScalar(size); sprite.position.set(bx + (aim?.[0] ?? 0) * 0.02, bz + (aim ? aim[2] : -1) * 0.02, by + (aim?.[1] ?? 0) * 0.02); if (isLine(lamp.kind)) sprite.scale.set(lamp.length, 0.3, 1); this.group.add(sprite);
+    // Outside there is often nothing for the light to fall on, so there the beam itself shows where it goes.
+    let rays: LampState["rays"]; const wide = beamOf(lamp), aims: P3[] = aim ? [aim] : lamp.kind === "updown" ? [[0, 0, 1], [0, 0, -1]] : [];
+    if (room < 0 && aims.length && !isLine(lamp.kind) && wide < 175) { rays = beam(aims, Math.min(wide, 90) / 2 * Math.PI / 180, 1.8); rays.position.set(x, z, y); rays.userData.air = true; rays.renderOrder = 3; rays.visible = false; this.group.add(rays); }
+    this.lamps.push({ lamp, room, now: [0, 0, 0], aim: [0, 0, 0], bulb: mesh, halo: sprite, rays, moving: this.moving[this.moving.length - 1] });
     const p = isLine(lamp.kind) ? lamp.length : 0.4; this.pick("lamp", lamp.id, p, lamp.kind === "floor" ? z + 0.2 : 0.42, 0.4, x, y, lamp.kind === "floor" ? z / 2 : bz, a);
   }
 
@@ -430,7 +450,7 @@ export class FloorModel {
     const ambient = this.floor.rooms.map((_, i) => sky(this.sunNow.elevation, own[i]).slice() as Rgb);
     for (const state of this.lamps) {
       const on = state.now.some(v => v > 0.002); if (!on) continue;
-      state.reach ??= reach(sources(state.lamp, this.floor.height), this.walls, this.blocks, points);
+      state.reach ??= reach(sources(state.lamp, this.floor.height, state.room >= 0), this.walls, this.blocks, points);
       if (state.room >= 0) { const shape = this.floor.rooms[state.room].points, size = Math.abs(area(shape)), around = shape.reduce((sum, p, i) => sum + Math.hypot(shape[(i + 1) % shape.length][0] - p[0], shape[(i + 1) % shape.length][1] - p[1]), 0), back = bounce(state.lamp.lumen, size * 2 + around * this.floor.height); for (let c = 0; c < 3; c++) ambient[state.room][c] += back * state.now[c] * 1.6; }
     }
     for (const { item, on } of this.screens) if (on) { const r = this.floor.rooms.findIndex(room => !room.outdoor && inside([item.x, item.y], room.points)); if (r >= 0) { ambient[r][0] += 0.015; ambient[r][1] += 0.022; ambient[r][2] += 0.035; } }
@@ -448,7 +468,7 @@ export class FloorModel {
     for (let k = 0; k < n * 3; k++) color[k] = base[k] * light[k];
     for (const attribute of this.attributes) attribute.needsUpdate = true;
     this.moving.forEach((moving, i) => { const k = (this.staticCount + i) * 3; moving.material.color.setRGB(color[k] * 1.15, color[k + 1] * 1.15, color[k + 2] * 1.15); });
-    for (const { now, bulb, halo: h, lamp } of this.lamps) { const level = Math.max(...now); if (level > 0.004) { const v = 0.55 + 0.75 * Math.min(level, 1), top = Math.max(...now); bulb.material.color.setRGB(now[0] / top * v, now[1] / top * v, now[2] / top * v); h.material.color.setRGB(now[0] / top, now[1] / top, now[2] / top); } h.material.opacity = Math.min(level, 1) * (isLine(lamp.kind) ? 0.25 : 0.5); h.visible = level > 0.004; }
+    for (const { now, bulb, halo: h, lamp, rays } of this.lamps) { const level = Math.max(...now); if (level > 0.004) { const v = 0.55 + 0.75 * Math.min(level, 1), top = Math.max(...now); bulb.material.color.setRGB(now[0] / top * v, now[1] / top * v, now[2] / top * v); h.material.color.setRGB(now[0] / top, now[1] / top, now[2] / top); } h.material.opacity = Math.min(level, 1) * (isLine(lamp.kind) ? 0.25 : 0.5); h.visible = level > 0.004; if (rays) { rays.material.uniforms.color.value.copy(h.material.color); rays.material.uniforms.strength.value = Math.min(level, 1) * 0.5; rays.visible = level > 0.004; } }
     for (const { color: shown, own, bulbs, step } of this.shades) {
       const mesh = shown.array as Float32Array, rows = 49, wide = mesh.length / 3 / rows, high = bulbs[0].lamp.z + bulbs[bulbs.length - 1].lamp.z, room = [own.color.r, own.color.g, own.color.b], tall = bulbs[0].lamp.z - bulbs[bulbs.length - 1].lamp.z + step;
       for (let row = 0; row < rows; row++) {

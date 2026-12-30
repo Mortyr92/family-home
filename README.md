@@ -23,6 +23,8 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
   alarm is on: on every page of Home Assistant, and without the photo frame of Family Organizer. It is a lock on the page, not on the
   tablet; use the kiosk mode of the tablet as well if nobody may leave the browser. Fully Kiosk Browser: switch on its JavaScript
   interface (PLUS), or switch off its own screensaver, so that does not cover the keys.
+- **Lamps that shine up or sideways.** A LED strip on top of a cabinet, a garden spot or an up-downlight can shine down, sideways,
+  up or anything in between. Inside, light that goes up comes back from the ceiling; outside you see the beam.
 - **Rooms and groups.** A room can be linked to an area of Home Assistant and then has its name. Tap a room for its lamps; in
   the configurator you choose which lamps and groups that are. Groups come from Home Assistant or are made here. Names of rooms
   can be hidden, one by one or all together.

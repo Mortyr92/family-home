@@ -1,0 +1,10 @@
+Lamps that shine the way they do at home.
+
+- In Build house, choose for a lamp whether it shines down, sideways or up, or set the tilt in degrees. For a LED strip on top of a cabinet, for example.
+- A lamp that shines sideways can be turned to any side.
+- An up-downlight can shine one way only.
+- New lamp: a garden spot on a pin in the ground. Outside, the beam of a spot is visible, also when there is nothing for the light to fall on.
+
+Lamps that are already in the house stay as they are.
+
+Restart Home Assistant after the update.

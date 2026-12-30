@@ -1,6 +1,6 @@
 // The light in the house. For every point of the floors, walls and furniture it is worked out which lamps reach it, with
 // the walls, doors, shutters and furniture in between. A lamp is worked out once; switching or dimming it only adds up.
-import { isLine, type Lamp } from "./house";
+import { aimOf, beamOf, isLine, type Lamp } from "./house";
 import type { Rgb } from "./devices";
 
 export type Hole = { from: number; to: number; low: number; high: number; /** How much light comes through at a place in the hole. */ pass: (s: number, z: number) => number };
@@ -13,12 +13,22 @@ export type Reach = { index: Uint32Array; value: Float32Array };
 const UNIT = 1 / 62; // One unit of light in the picture is about 62 lumen per square meter.
 const smooth = (a: number, b: number, v: number) => { const t = Math.min(Math.max((v - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
-/** The light a lamp gives in a direction, for one lumen. A beam of 120 degrees goes 60 degrees to each side. */
-export function sources(lamp: Lamp, ceiling: number): Source[] {
+/** The light a lamp gives in a direction, for one lumen. A beam of 120 degrees goes 60 degrees to each side.
+ *  Under a ceiling, what shines up comes back down from there. */
+export function sources(lamp: Lamp, ceiling: number, indoors = false): Source[] {
+  const list = direct(lamp, ceiling), up = aimOf(lamp)?.[2] ?? 0;
+  if (!indoors || up <= 0.25) return list;
+  const back = list.map(({ x, y, z, lumen }): Source => ({ x, y, z: ceiling - 0.03, lumen: lumen * up * 0.6, soft: 0.15 + (ceiling - z) ** 2, shine: (_x, _y, zz) => Math.max(-zz, 0) / Math.PI }));
+  return [...list, ...back];
+}
+function direct(lamp: Lamp, ceiling: number): Source[] {
   const z = lamp.z < 0 ? ceiling + lamp.z : Math.min(lamp.z, ceiling - 0.02), turn = lamp.angle * Math.PI / 180;
-  const half = Math.min(lamp.beam, 360) / 2 * Math.PI / 180, edge = Math.cos(half), soft = Math.cos(Math.max(half - 0.22, 0));
+  const aim = aimOf(lamp), wide = aim ? beamOf(lamp) : lamp.beam, half = Math.min(wide, 360) / 2 * Math.PI / 180, edge = Math.cos(half), soft = Math.cos(Math.max(half - 0.22, 0));
   let shine: Source["shine"];
-  if (lamp.beam >= 330) shine = () => 1 / (4 * Math.PI);
+  if (aim) {
+    const [ax, ay, az] = aim, power = 1 / (2 * Math.PI * (1 - edge));
+    shine = wide >= 175 ? (x, y, zz) => Math.max(x * ax + y * ay + zz * az, 0) / Math.PI : (x, y, zz) => power * smooth(edge, Math.max(soft, edge + 1e-4), x * ax + y * ay + zz * az);
+  } else if (lamp.beam >= 330) shine = () => 1 / (4 * Math.PI);
   else if (lamp.kind === "wall") { const dx = Math.cos(turn), dy = Math.sin(turn); shine = (x, y, zz) => Math.max(x * dx + y * dy, 0) / Math.PI * (1 + Math.abs(zz) * 0.6); }
   else if (lamp.kind === "updown") { const power = 1 / (4 * Math.PI * (1 - edge)); shine = (_x, _y, zz) => power * smooth(edge, Math.max(soft, edge + 1e-4), Math.abs(zz)); }
   else if (lamp.beam >= 175) shine = (_x, _y, zz) => Math.max(-zz, 0) / Math.PI;
