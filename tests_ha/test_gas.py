@@ -83,3 +83,17 @@ async def test_two_gas_meters_follow_the_boiler(hass, hass_ws_client, enable_cus
     assert (await client.receive_json())["success"]
     await hass.async_block_till_done()
     assert hass.states.get("sensor.family_home_gas_heating").state == "unavailable"
+
+
+async def test_house_keeps_weather(hass):
+    """The weather entity of the 3D picture is kept, and only weather entities or off are allowed."""
+    from custom_components.family_home.schema import HOUSE
+    import voluptuous as vol
+    base = {"version": 1, "north": 0, "floors": [{"id": "f1", "name": "Begane grond", "height": 2.6, "rooms": [], "openings": [], "lamps": [], "items": [], "roofs": []}], "outside": {"wall": "brick", "color": "#a98577", "frame": "#2c2e33", "door": "#2f4f49"}}
+    assert HOUSE({**base, "weather": "weather.forecast_thuis"})["weather"] == "weather.forecast_thuis"
+    assert HOUSE({**base, "weather": "off"})["weather"] == "off"
+    try:
+        HOUSE({**base, "weather": "sensor.temp"})
+        raise AssertionError("a sensor is not weather")
+    except vol.Invalid:
+        pass

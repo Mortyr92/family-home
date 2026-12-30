@@ -1,0 +1,17 @@
+Weather in 3D, and a much bigger energy page.
+
+- 3D: the sky follows the weather of Home Assistant. Clouds take away the sunlight, rain and snow fall around the house (blown by the wind), fog closes in, and with thunder there is lightning. Snow stays on the ground, the garden and the roof. A clear night has stars.
+- The sun shines from where it really is. In Build house, under the floor, turn the dial to where north is on your plan: the plan and the 3D picture show N, E, S and W there, and the sun follows it. The house itself shows no compass.
+- Build house, Weather in 3D: automatic (the weather entity for home), choose one, or off. Rain and snow move, which costs a tablet a bit more power; with "reduce motion" on the device they stand still.
+- Energy: tabs Overview, Electricity, Gas, Water and Devices.
+- Day, week, month or year, back and forth in time, and compare with the period before. Tap a bar to see that day or month.
+- Use per device for the chosen day, week, month or year, with the costs (about) and compared with the period before. Tap a device for its own chart. A table shows every device per month, day or hour.
+- Worth knowing: the month, day or hour with the most and the least electricity, the average, and the device that changed the most.
+- Energy meters that are in Home Assistant but not in the Energy dashboard are listed under Devices, so you see what is missing.
+- Download the chosen period for a spreadsheet.
+- Everything of the Energy dashboard: the grid both ways with costs and compensation, solar panels with the forecast, a home battery, gas, water, and devices, also devices inside other devices.
+- Where the energy came from and went, how self-sufficient the house was, how much of the sun was used, grid neutral, and how green the grid was (with Electricity Maps).
+- A table of all meters with amounts and costs, as in the Energy dashboard.
+- Gas split into heating and hot water per hour, day or month.
+
+Restart Home Assistant after the update.

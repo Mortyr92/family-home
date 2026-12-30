@@ -7,6 +7,7 @@ import { MACHINES, airOf, closedOf, machineOf, coverOf, isGone, itemOn, lightOf,
 import { roomAt, roomName, roomRows, rowState, type LampRow, type Registry } from "./rooms";
 import type { Pick, Source } from "./floor";
 import { HouseScene, type Hit, type View } from "./scene";
+import { skyOf, weatherEntity } from "./weather";
 import { controlStyles } from "./controls";
 
 type Hass = Registry & { states: States; callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown> };
@@ -53,10 +54,10 @@ export class FamilyHomeView extends LitElement {
   /** Home Assistant sends every change of every device; only those in the house count. */
   private changed() {
     const before = this.seen, now = this.hass!.states; if (!before) return true;
-    const used = new Set(["sun.sun"]); for (const floor of this.house!.floors) { for (const thing of [...floor.lamps, ...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity); for (const lamp of floor.lamps) for (const id of lampEntities(lamp)) used.add(id); for (const opening of floor.openings) for (const cover of [opening.cover, opening.cover2]) if (cover?.entity) used.add(cover.entity); for (const room of floor.rooms) { if (room.sensor) used.add(room.sensor); for (const id of room.air || []) used.add(id); } for (const item of floor.items) if (item.entity && MACHINES.includes(item.kind)) for (const id of machineOf(now, this.hass, item.entity).ids) used.add(id); }
+    const used = new Set(["sun.sun"]), weather = weatherEntity(now, this.house!.weather); if (weather) used.add(weather); for (const floor of this.house!.floors) { for (const thing of [...floor.lamps, ...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity); for (const lamp of floor.lamps) for (const id of lampEntities(lamp)) used.add(id); for (const opening of floor.openings) for (const cover of [opening.cover, opening.cover2]) if (cover?.entity) used.add(cover.entity); for (const room of floor.rooms) { if (room.sensor) used.add(room.sensor); for (const id of room.air || []) used.add(id); } for (const item of floor.items) if (item.entity && MACHINES.includes(item.kind)) for (const id of machineOf(now, this.hass, item.entity).ids) used.add(id); }
     return [...used].some(id => before[id] !== now[id]);
   }
-  private get source(): Source { const get = () => this.hass!.states; return { light: lamp => lightOf(get(), lamp), cover: (opening, index) => coverOf(get(), opening, index), open: opening => openOf(get(), opening), on: item => itemOn(get(), item), air: item => airOf(get(), item.entity), machine: item => machineOf(get(), this.hass, item.entity), quality: room => airOfRoom(get(), room.air).level, sun: () => sunOf(get()) }; }
+  private get source(): Source { const get = () => this.hass!.states; return { light: lamp => lightOf(get(), lamp), cover: (opening, index) => coverOf(get(), opening, index), open: opening => openOf(get(), opening), on: item => itemOn(get(), item), air: item => airOf(get(), item.entity), machine: item => machineOf(get(), this.hass, item.entity), quality: room => airOfRoom(get(), room.air).level, sun: () => sunOf(get()), weather: () => skyOf(get(), this.house?.weather) }; }
   private get floor() { return this.house?.floors.find(floor => floor.id === this.floorId); }
 
   private entityOf(pick: Pick, floorId: string) {

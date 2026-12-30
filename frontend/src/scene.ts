@@ -1,7 +1,9 @@
-import { BackSide, BoxGeometry, Color, ConeGeometry, EdgesGeometry, Fog, Group, LineBasicMaterial, LineSegments, Mesh, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, type Object3D } from "three";
+import { CanvasTexture, Sprite, SpriteMaterial, BackSide, BoxGeometry, Color, ConeGeometry, EdgesGeometry, Fog, FogExp2, Group, LineBasicMaterial, LineSegments, Mesh, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, type Object3D } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { aimOf, beamOf, bounds, center, inside, baseOf, isLine, type Floor, type House, type Item, type Lamp, type Placed, type Vec, placeOpenings } from "./house";
 import { FloorModel, type Pick, type Source } from "./floor";
+import { CLEAR, type Sky } from "./weather";
+import { WeatherFx } from "./weather-fx";
 
 export type View = "cut" | "outside" | "inside";
 export type Hit = { pick?: Pick; floor: string; point?: Vec };
@@ -22,6 +24,11 @@ export class HouseScene {
   private frame = 0; private last = 0; private drawing = false;
   private dome: Mesh<SphereGeometry, ShaderMaterial>;
   private marks = new Group();
+  private fx = new WeatherFx(); private sky: Sky = CLEAR;
+  /** N, E, S and W on the ground around the house, so you see where the sun comes from. */
+  private compass = new Group();
+  /** Only in Build house, where the direction of the house is set. */
+  showCompass = false;
   private eye = { yaw: 0, pitch: 0 }; private walk?: Vector3;
   private down?: { x: number; y: number; moved: boolean; id: number; grab?: Pick };
   private pointers = new Set<number>();
@@ -38,8 +45,8 @@ export class HouseScene {
     this.renderer.toneMapping = NeutralToneMapping; this.renderer.toneMappingExposure = 1.05;
     this.controls = new OrbitControls(this.camera, canvas); this.controls.enableDamping = true; this.controls.dampingFactor = 0.12; this.controls.screenSpacePanning = false;
     this.controls.addEventListener("change", () => this.draw());
-    this.dome = new Mesh(new SphereGeometry(110, 24, 16), new ShaderMaterial({ side: BackSide, depthWrite: false, fog: false, uniforms: { low: { value: new Color() }, high: { value: new Color() } }, vertexShader: "varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform vec3 low;uniform vec3 high;varying vec3 p;void main(){float t=pow(clamp(p.y*1.7+.02,0.,1.),.62);gl_FragColor=vec4(mix(low,high,t),1.);}" }));
-    this.scene.add(this.dome, this.marks);
+    this.dome = new Mesh(new SphereGeometry(110, 32, 20), new ShaderMaterial({ side: BackSide, depthWrite: false, fog: false, uniforms: { low: { value: new Color() }, high: { value: new Color() }, sun: { value: new Vector3(0, 1, 0) }, glow: { value: 0 }, cloud: { value: 0 }, grey: { value: new Color() }, stars: { value: 0 }, flash: { value: 0 } }, vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT }));
+    this.scene.add(this.dome, this.marks, this.fx.group, this.compass);
     canvas.addEventListener("pointerdown", this.pointerDown); canvas.addEventListener("pointermove", this.pointerMove); canvas.addEventListener("pointerup", this.pointerUp); canvas.addEventListener("pointercancel", this.pointerUp); canvas.addEventListener("wheel", this.wheel, { passive: true });
   }
 
@@ -56,17 +63,45 @@ export class HouseScene {
     for (const model of this.models.values()) model.dispose(); this.models.clear(); this.levels.clear();
     let level = 0; for (const floor of house.floors) { this.levels.set(floor.id, level); level += floor.height + 0.28; }
     if (!house.floors.some(floor => floor.id === this.active)) this.active = house.floors[0]?.id || "";
-    this.refresh(); if (first) this.look();
+    this.placeWeather(); this.refresh(); if (first) this.look();
   }
   /** Draw one floor again after a small change; the others stay as they are. */
-  updateFloor(house: House, id: string, quick = false) { if (this.view !== "cut" || !this.house) return this.setHouse(house, quick); this.house = house; this.cell = quick ? 0.35 : 0.12; const old = this.models.get(id); this.models.delete(id); this.refresh(); old?.dispose(); }
+  updateFloor(house: House, id: string, quick = false) { if (this.view !== "cut" || !this.house) return this.setHouse(house, quick); this.house = house; if (!quick) this.placeWeather(); this.cell = quick ? 0.35 : 0.12; const old = this.models.get(id); this.models.delete(id); this.refresh(); old?.dispose(); }
   setFloor(id: string) { if (id === this.active) return; this.active = id; this.refresh(); this.look(); }
   get floor(): Floor | undefined { return this.house?.floors.find(floor => floor.id === this.active); }
   setView(view: View, at?: Vec) {
     this.view = view; this.refresh();
     if (view === "inside") this.enter(at); else this.look();
   }
-  setStates(source: Source) { this.source = source; for (const model of this.models.values()) model.aim(source); this.paintSky(); this.draw(); }
+  setStates(source: Source) {
+    this.source = source; this.sky = source.weather?.() ?? CLEAR; for (const model of this.models.values()) model.aim(source);
+    this.fx.set(this.sky, this.night()); this.fog(); this.paintSky(); this.draw();
+  }
+  /** 0 by day, 1 deep in the night. */
+  private night() { const e = this.source?.sun().elevation ?? 35; return Math.min(Math.max((2 - e) / 12, 0), 1); }
+  /** Rain falls around the house, not in it. */
+  private placeWeather() {
+    const house = this.house; if (!house) return;
+    const rooms = house.floors.flatMap(floor => floor.rooms.filter(room => !room.outdoor)), all = house.floors.flatMap(floor => floor.rooms), [a, b, c, d] = bounds({ rooms: all.length ? all : [{ points: [[0, 0], [1, 1]] }] } as unknown as Floor);
+    this.fx.place({ x0: a - 9, x1: c + 9, z0: b - 9, z1: d + 9 }, (x, z) => rooms.some(room => inside([x, z], room.points)), house.north || 0);
+    for (const child of [...this.compass.children]) { const s = child as Sprite; s.material.map?.dispose(); s.material.dispose(); s.removeFromParent(); }
+    const cx = (a + c) / 2, cz = (b + d) / 2, radius = Math.hypot(c - a, d - b) / 2 + 1.6, n = (house.north || 0) * Math.PI / 180, nl = document.documentElement.lang?.startsWith("nl") || navigator.language.startsWith("nl");
+    this.compass.visible = this.showCompass && this.view !== "inside";
+    (nl ? ["N", "O", "Z", "W"] : ["N", "E", "S", "W"]).forEach((letter, i) => { const angle = i * Math.PI / 2 - n, sprite = new Sprite(new SpriteMaterial({ map: letterTexture(letter, i === 0), transparent: true, depthWrite: false, fog: false })); sprite.position.set(cx + Math.sin(angle) * radius, 0.35, cz - Math.cos(angle) * radius); sprite.scale.setScalar(i === 0 ? 0.85 : 0.65); sprite.renderOrder = 6; this.compass.add(sprite); });
+  }
+  private fog() {
+    const all = this.view !== "cut", f = this.sky.fog, wet = Math.max(this.sky.rain, this.sky.snow) * 0.5;
+    if (all) this.scene.fog = new Fog(0xffffff, Math.max(26 - f * 22 - wet * 8, 3), Math.max(85 - f * 68 - wet * 25, 14));
+    else this.scene.fog = f > 0.2 ? new FogExp2(0xffffff, f * 0.035) : null;
+  }
+  /** Where north is in the picture, in degrees: 0 is up, 90 to the right. */
+  northOnScreen(): number | undefined {
+    const house = this.house; if (!house) return undefined;
+    const n = (house.north || 0) * Math.PI / 180, at = this.controls.target.clone(), to = at.clone().add(new Vector3(-Math.sin(n), 0, -Math.cos(n)));
+    if (this.view === "inside") { at.copy(this.camera.position).add(new Vector3(0, -1.2, 0).add(this.camera.getWorldDirection(new Vector3()).setY(0).normalize().multiplyScalar(2))); to.copy(at).add(new Vector3(-Math.sin(n), 0, -Math.cos(n)).multiplyScalar(0.5)); }
+    const p = at.project(this.camera), q = to.project(this.camera), dx = (q.x - p.x) * this.size[0], dy = -(q.y - p.y) * this.size[1];
+    return Math.hypot(dx, dy) < 1e-6 ? 0 : Math.atan2(dx, -dy) * 180 / Math.PI;
+  }
 
   private model(floor: Floor) {
     let model = this.models.get(floor.id);
@@ -82,13 +117,17 @@ export class HouseScene {
       const shown = all || floor.id === this.active;
       if (shown) { const model = this.model(floor); model.group.visible = true; model.group.position.y = all ? this.levels.get(floor.id) || 0 : 0; model.show(this.view); } else if (this.models.has(floor.id)) this.models.get(floor.id)!.group.visible = false;
     }
-    this.dome.visible = all; this.scene.fog = all ? new Fog(0xffffff, 26, 85) : null; this.controls.enabled = this.view !== "inside"; this.paintSky(); this.draw();
+    this.dome.visible = all; this.compass.visible = this.showCompass && this.view !== "inside"; this.fog(); this.controls.enabled = this.view !== "inside"; this.paintSky(); this.draw();
   }
   private paintSky() {
-    const elevation = this.source?.sun().elevation ?? 35, mix = (stops: [number, string][]) => { let i = 0; while (i < stops.length - 2 && elevation > stops[i + 1][0]) i++; const [a, u] = stops[i], [b, v] = stops[i + 1]; return new Color(u).lerp(new Color(v), Math.min(Math.max((elevation - a) / (b - a), 0), 1)); };
-    const low = mix([[-14, "#141a2b"], [-5, "#8c6a75"], [0, "#eda983"], [8, "#d8dfe6"], [25, "#d3e3ef"]]), high = mix([[-14, "#05070f"], [-5, "#1d2b50"], [0, "#3f6199"], [8, "#6d9acb"], [25, "#5f97d3"]]);
+    const sun = this.source?.sun() ?? { elevation: 35, azimuth: 150 }, elevation = sun.elevation, mix = (stops: [number, string][]) => { let i = 0; while (i < stops.length - 2 && elevation > stops[i + 1][0]) i++; const [a, u] = stops[i], [b, v] = stops[i + 1]; return new Color(u).lerp(new Color(v), Math.min(Math.max((elevation - a) / (b - a), 0), 1)); };
+    const sky = this.sky, grey = mix([[-14, "#0b0d14"], [-5, "#3a3d48"], [0, "#7d7f86"], [10, "#a7abb2"], [25, "#b4b8be"]]), cloudy = Math.min(sky.cloud * 0.9 + sky.fog * 0.6, 1);
+    const low = mix([[-14, "#141a2b"], [-5, "#8c6a75"], [0, "#eda983"], [8, "#d8dfe6"], [25, "#d3e3ef"]]).lerp(grey, cloudy * 0.85), high = mix([[-14, "#05070f"], [-5, "#1d2b50"], [0, "#3f6199"], [8, "#6d9acb"], [25, "#5f97d3"]]).lerp(grey.clone().multiplyScalar(0.92), cloudy * 0.9);
+    const up = elevation * Math.PI / 180, a = (sun.azimuth - (this.house?.north || 0)) * Math.PI / 180, u = this.dome.material.uniforms;
     // The sky is drawn as it is, without the exposure of the house.
-    const show = (c: Color) => c.clone().convertLinearToSRGB(); this.dome.material.uniforms.low.value = show(low); this.dome.material.uniforms.high.value = show(high); if (this.scene.fog) (this.scene.fog as Fog).color = low;
+    const show = (c: Color) => c.clone().convertLinearToSRGB(); u.low.value = show(low); u.high.value = show(high); u.grey.value = show(grey);
+    (u.sun.value as Vector3).set(Math.sin(a) * Math.cos(up), Math.sin(up), -Math.cos(a) * Math.cos(up)); u.glow.value = Math.max(0, 1 - cloudy * 1.05) * Math.min(Math.max((elevation + 4) / 8, 0), 1); u.cloud.value = sky.kind === "none" ? 0.18 : sky.cloud; u.stars.value = this.night() * Math.max(0, 1 - sky.cloud * 1.2 - sky.fog);
+    if (this.scene.fog) this.scene.fog.color = low.clone().lerp(new Color(0xffffff), sky.fog * 0.25);
   }
 
   /** Put the camera where the whole house is in the picture. */
@@ -172,6 +211,8 @@ export class HouseScene {
     if (this.walk) { const gap = this.walk.clone().sub(this.camera.position); if (gap.length() < 0.02) this.walk = undefined; else { this.camera.position.addScaledVector(gap, Math.min(seconds * 5, 1)); busy = true; } }
     if (this.controls.enabled) this.controls.update();
     for (const model of this.models.values()) if (model.group.visible) stirred = model.stir(seconds, this.calm.matches) || stirred;
+    if (this.fx.step(seconds, this.calm.matches) && !this.calm.matches) stirred = true;
+    const flash = this.fx.flash; this.renderer.toneMappingExposure = 1.05 + flash * 1.6; this.dome.material.uniforms.flash.value = flash;
     this.dome.position.copy(this.camera.position); this.renderer.render(this.scene, this.camera); this.onDraw?.();
     this.last = busy || stirred ? time : 0; if (busy) this.draw();
     // Moving air is drawn 30 times per second, which is easier on a tablet on the wall.
@@ -182,9 +223,26 @@ export class HouseScene {
   get points() { return [...this.models.values()].reduce((sum, model) => sum + model.size, 0); }
 
   dispose() {
-    clearTimeout(this.rest); cancelAnimationFrame(this.frame); for (const model of this.models.values()) model.dispose(); this.controls.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
+    clearTimeout(this.rest); cancelAnimationFrame(this.frame); this.fx.dispose(); for (const model of this.models.values()) model.dispose(); this.controls.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
     for (const [name, handler] of [["pointerdown", this.pointerDown], ["pointermove", this.pointerMove], ["pointerup", this.pointerUp], ["pointercancel", this.pointerUp]] as const) this.canvas.removeEventListener(name, handler); this.canvas.removeEventListener("wheel", this.wheel);
   }
+}
+/** The sky: a gradient, the glow of the sun, clouds as many as the weather says, stars at night, and the flash of lightning. */
+const DOME_VERTEX = "varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}";
+const DOME_FRAGMENT = `uniform vec3 low;uniform vec3 high;uniform vec3 sun;uniform float glow;uniform float cloud;uniform vec3 grey;uniform float stars;uniform float flash;varying vec3 p;
+float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 q){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(q);q*=2.03;a*=.5;}return v;}
+void main(){float t=pow(clamp(p.y*1.7+.02,0.,1.),.62);vec3 c=mix(low,high,t);
+ float s=max(dot(p,normalize(sun)),0.);c+=vec3(1.,.86,.62)*glow*(pow(s,600.)*3.+pow(s,24.)*.28);
+ if(p.y>0.){vec2 q=p.xz/(p.y+.18)*1.6;float d=fbm(q)+fbm(q*2.7+7.)*.35;float k=smoothstep(1.05-cloud*.95,1.25-cloud*.8,d)*smoothstep(0.,.12,p.y);vec3 lit=mix(grey,vec3(1.),.35+glow*.4);c=mix(c,mix(grey*.85,lit,clamp(d-.4,0.,1.)),k*.92);
+  vec2 g=floor(p.xz/(p.y+.05)*140.);float st=step(.9965,h(g))*smoothstep(.05,.4,p.y)*stars;c+=vec3(st*.9);}
+ c=mix(c,vec3(.86,.9,1.),flash*.7);gl_FragColor=vec4(c,1.);}`;
+function letterTexture(letter: string, north: boolean) {
+  const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64; const g = canvas.getContext("2d")!;
+  g.fillStyle = north ? "rgba(224,72,60,.92)" : "rgba(20,24,34,.62)"; g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff"; g.font = "700 34px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(letter, 32, 34);
+  return new CanvasTexture(canvas);
 }
 const size = (points: Vec[]) => Math.abs(points.reduce((sum, [x, y], i) => { const [u, v] = points[(i + 1) % points.length]; return sum + x * v - u * y; }, 0) / 2);
 export type { Object3D };

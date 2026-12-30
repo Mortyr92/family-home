@@ -2247,6 +2247,7 @@ function Lt(e) {
 		north: t.north || 0,
 		...t.groups?.length ? { groups: t.groups } : {},
 		...t.names === !1 ? { names: !1 } : {},
+		...t.weather ? { weather: t.weather } : {},
 		outside: {
 			...nt,
 			...t.outside

@@ -33,10 +33,16 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
   the climate. Family Organizer has the same bar, with what goes on in the house.
 - **Air quality.** Link CO₂, fine dust, VOC or humidity sensors to a room. When the air is bad the room gets a colored haze and its
   name shows what to do, such as "Too much CO₂: open a window now".
-- **Energy.** A page with the power in the house right now, today against a normal day, what it costs, the price per hour with
-  the cheapest hours (Nord Pool, ENTSO-e, Tibber, Zonneplan, Frank Energie…), the devices that use most, each room in color, the
-  power that is always on at night, and looking back by day, week, month and year. It uses the Energy dashboard of Home
-  Assistant; set that up first.
+- **Energy.** Tabs for an overview, electricity, gas, water and the devices, for a day, week, month or year, back in time and
+  compared with the period before; tap a bar for that day or month. What each device used and cost in that period, with its
+  own chart and a table per month, day or hour, and a download for a spreadsheet. Everything of the Energy dashboard of Home Assistant: the
+  grid both ways with costs and compensation, solar panels with their forecast, a home battery, gas, water, devices inside
+  other devices, where the energy came from and went, how self-sufficient the house was, and how green the grid was (with
+  Electricity Maps). Also the power right now, the price per hour with the cheapest hours, each room in color and the power
+  that is always on at night. Set up the Energy dashboard first.
+- **Weather and the sun in 3D.** The sun shines from where it really is, by the time of day and the direction of the house.
+  Clouds dim it; rain, snow, fog and thunder come from the weather of Home Assistant; snow stays on the ground and the roof.
+  In Build house you turn a dial to where north is on your plan; then the sun comes in from the right side.
 - **Gas for heating and hot water.** On the boiler in Build house, the gas of the meter can be split in two meters of their own:
   by a rule (a thermostat heats, otherwise hot water; with the power of the boiler if you like) or by entities that say it, such
   as heating active and tapwater active of EMS-ESP.

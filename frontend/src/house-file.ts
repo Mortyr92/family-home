@@ -43,7 +43,7 @@ const roof = shape({ id, kind: oneOf("gable", "hip", "shed", "flat"), x: place, 
 // Only a picture that is in the file itself; never an address that would be loaded from somewhere else.
 const underlay = shape({ src: match(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/, "a JPEG picture inside the file", 1_500_000), x: place, y: place, width: number(0.1, 500), ratio: number(0.01, 100) });
 const floor = shape({ id, name: text(80), height: number(1, 10), rooms: list(room, 80), openings: list(opening, 200), lamps: list(lamp, 200), items: list(item, 400), roofs: optional(list(roof, 20)), underlay: optional(underlay) });
-const house = shape({ version: oneOf(1), north: number(-360, 360), floors: list(floor, 8, 1), outside: shape({ wall: oneOf("brick", "plaster", "boards"), color, frame: color, door: color }), groups: optional(list(group, 60)), names: optional(bool) });
+const house = shape({ version: oneOf(1), north: number(-360, 360), floors: list(floor, 8, 1), outside: shape({ wall: oneOf("brick", "plaster", "boards"), color, frame: color, door: color }), groups: optional(list(group, 60)), names: optional(bool), weather: optional(match(/^(off|weather\.[a-z0-9_]+)$/, "off or a weather entity like weather.home")) });
 
 /** Read a house file. Throws an error that says which part is wrong. */
 export function parseHouseFile(content: string): House {

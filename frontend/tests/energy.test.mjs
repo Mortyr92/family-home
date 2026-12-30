@@ -61,3 +61,19 @@ test("power per room and the biggest users", () => {
   assert.deepEqual(top.map(row => [row.name, row.watts]), [["Wasmachine vermogen", 1800], ["TV", 120]]);
   assert.deepEqual(topUsers(metersOf(prefs), states, registry, []).map(row => row.name), ["Wasmachine"]);
 });
+
+test("devices over a period: the same part of the period before, other meters and a spreadsheet file", async () => {
+  const { soFar, otherMeters, csvOf, averageCost } = await import("../src/energy-data.ts");
+  const at = (m, d = 1) => new Date(2025, m, d).getTime(), before = { "sensor.tv": [0, 1, 2].map(m => ({ start: at(m), end: at(m + 1), change: 31 })) };
+  const cut = soFar(before, at(0, 11)); assert.equal(cut["sensor.tv"].length, 1); assert.ok(Math.abs(total(cut, ["sensor.tv"]) - 10) < 1e-9, "ten of the 31 days of January");
+  assert.equal(total(soFar(before, at(3)), ["sensor.tv"]), 93); assert.equal(before["sensor.tv"][0].change, 31, "the original stays as it is");
+  const meters = metersOf({ energy_sources: [{ type: "grid", stat_energy_from: "sensor.p1_in" }], device_consumption: [{ stat_consumption: "sensor.washer_energy" }] });
+  const states = Object.fromEntries(["p1_in", "p1_in_t1", "washer_energy", "plug_energy_today", "plug_energy_total", "loose_kwh", "gas"].map(id => state(`sensor.${id}`, 1, { friendly_name: id })));
+  const registry = { entities: { "sensor.p1_in": { device_id: "p1" }, "sensor.p1_in_t1": { device_id: "p1" }, "sensor.plug_energy_today": { device_id: "plug" }, "sensor.plug_energy_total": { device_id: "plug" } }, devices: { plug: { name: "Droger" } } };
+  const list = Object.keys(states).map(statistic_id => ({ statistic_id, has_sum: true, unit_class: statistic_id === "sensor.gas" ? "volume" : "energy" }));
+  assert.deepEqual(otherMeters(list, meters, states, registry), [{ stat: "sensor.plug_energy_total", name: "Droger" }, { stat: "sensor.loose_kwh", name: "loose_kwh" }]);
+  assert.deepEqual(otherMeters(null, meters, states, registry), []);
+  assert.equal(csvOf([["Maand", "TV; groot"], ["2026-01", 1.5], ["2026-02", undefined]], true), '\ufeffMaand;"TV; groot"\r\n2026-01;1,5\r\n2026-02;\r\n');
+  assert.equal(csvOf([["a", 1.5]], false), "\ufeffa,1.5\r\n");
+  assert.equal(averageCost(2, 10), 0.2); assert.equal(averageCost(undefined, 10), undefined); assert.equal(averageCost(2, 0), undefined);
+});
