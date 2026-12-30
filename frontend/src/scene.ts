@@ -1,6 +1,6 @@
 import { BackSide, BoxGeometry, Color, ConeGeometry, EdgesGeometry, Fog, Group, LineBasicMaterial, LineSegments, Mesh, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, type Object3D } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { bounds, center, inside, baseOf, isLine, type Floor, type House, type Item, type Lamp, type Placed, type Vec, placeOpenings } from "./house";
+import { aimOf, beamOf, bounds, center, inside, baseOf, isLine, type Floor, type House, type Item, type Lamp, type Placed, type Vec, placeOpenings } from "./house";
 import { FloorModel, type Pick, type Source } from "./floor";
 
 export type View = "cut" | "outside" | "inside";
@@ -155,7 +155,9 @@ export class HouseScene {
     for (const child of [...this.marks.children]) { (child as LineSegments).geometry.dispose(); child.removeFromParent(); }
     const floor = this.floor, line = (geometry: BoxGeometry | ConeGeometry, x: number, y: number, z: number, angle: number, color = 0xff8a3c) => { const l = new LineSegments(new EdgesGeometry(geometry, 1), new LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 })); l.position.set(x, z, y); l.rotation.y = -angle; l.renderOrder = 9; this.marks.add(l); };
     if (pick && floor) {
-      if (pick.type === "lamp") { const lamp = floor.lamps.find(l => l.id === pick.id) as Lamp | undefined; if (lamp) { const z = lamp.z < 0 ? floor.height + lamp.z : lamp.z; line(new BoxGeometry(Math.max(0.25, lamp.length), 0.2, 0.25), lamp.x, lamp.y, z, lamp.angle * Math.PI / 180); if (lamp.beam < 175 && !isLine(lamp.kind) && lamp.kind !== "wall" && lamp.kind !== "updown") { const h = Math.min(z, 0.9); line(new ConeGeometry(Math.tan(lamp.beam / 360 * Math.PI) * h, h, 24, 1, true), lamp.x, lamp.y, z - h / 2, 0, 0xffc56b); } } }
+      if (pick.type === "lamp") { const lamp = floor.lamps.find(l => l.id === pick.id) as Lamp | undefined; if (lamp) { const z = lamp.z < 0 ? floor.height + lamp.z : lamp.z; line(new BoxGeometry(Math.max(0.25, lamp.length), 0.2, 0.25), lamp.x, lamp.y, z, lamp.angle * Math.PI / 180); const aim = aimOf(lamp);
+        if (aim) { const h = 0.9, to = new Vector3(aim[0], aim[2], aim[1]), cone = new LineSegments(new EdgesGeometry(new ConeGeometry(Math.tan(Math.min(beamOf(lamp), 100) / 360 * Math.PI) * h, h, 16, 1, true), 1), new LineBasicMaterial({ color: 0xffc56b, depthTest: false, transparent: true, opacity: 0.9 })); cone.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), to); cone.position.set(lamp.x, z, lamp.y).addScaledVector(to, h / 2); cone.renderOrder = 9; this.marks.add(cone); }
+        else if (lamp.beam < 175 && !isLine(lamp.kind) && lamp.kind !== "wall" && lamp.kind !== "updown") { const h = Math.min(z, 0.9); line(new ConeGeometry(Math.tan(lamp.beam / 360 * Math.PI) * h, h, 24, 1, true), lamp.x, lamp.y, z - h / 2, 0, 0xffc56b); } } }
       if (pick.type === "item") { const item = floor.items.find(i => i.id === pick.id) as Item | undefined; if (item) line(new BoxGeometry(item.w + 0.06, item.h + 0.04, item.d + 0.06), item.x, item.y, baseOf(item, floor.height) + item.h / 2, item.angle * Math.PI / 180); }
       if (pick.type === "opening") { const p = placeOpenings(floor).find(p => p.opening.id === pick.id) as Placed | undefined; if (p) line(new BoxGeometry(p.to - p.from + 0.05, p.opening.height + 0.05, 0.4), p.x, p.y, p.opening.sill + p.opening.height / 2, Math.atan2(p.run.dir[1], p.run.dir[0])); }
     }
