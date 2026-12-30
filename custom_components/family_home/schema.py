@@ -37,7 +37,7 @@ def shape(fields: dict):
 ROOM = shape({
     vol.Required("id"): ID, vol.Required("name"): text(80), vol.Required("floor"): text(20), vol.Required("wall"): COLOR,
     vol.Required("points"): vol.All([vol.All([PLACE], vol.Length(min=2, max=2))], vol.Length(min=3, max=60)),
-    vol.Optional("outdoor"): bool, vol.Optional("sensor"): ENTITY, vol.Optional("area"): text(100), vol.Optional("hidden"): bool,
+    vol.Optional("outdoor"): bool, vol.Optional("sensor"): ENTITY, vol.Optional("air"): vol.All([vol.All(str, vol.Match(r"^sensor\.[a-z0-9_]+$"))], vol.Length(max=8)), vol.Optional("area"): text(100), vol.Optional("hidden"): bool,
     vol.Optional("lights"): vol.All([vol.All(str, vol.Match(r"^(group:[A-Za-z0-9_-]{1,40}|[a-z0-9_]+\.[a-z0-9_]+)$"))], vol.Length(max=60)),
 })
 COVER = shape({

@@ -97,7 +97,7 @@ export class FamilyHomeBuilder extends LitElement {
   private light() {
     this.scene?.setStates({
       light: () => ({ level: this.lampsOn ? 0.9 : 0, color: kelvin(2800) }), cover: (opening, index) => this.tryout.get(`${opening.id}/${index}`) ?? 0, open: opening => opening.kind === "gap" ? 1 : this.tryout.get(`${opening.id}/open`) ?? (opening.open ? 1 : 0),
-      on: () => this.lampsOn, air: item => this.airOf(item), machine: () => this.lampsOn ? { stage: "run", left: 42, progress: 60, ids: [] } : { stage: "off", ids: [] }, sun: () => this.night ? { elevation: -9, azimuth: 280 } : { elevation: 38, azimuth: 200 },
+      on: () => this.lampsOn, air: item => this.airOf(item), quality: () => 0, machine: () => this.lampsOn ? { stage: "run", left: 42, progress: 60, ids: [] } : { stage: "off", ids: [] }, sun: () => this.night ? { elevation: -9, azimuth: 280 } : { elevation: 38, azimuth: 200 },
     });
   }
   /** What an air conditioner does while building: only to see it, nothing is switched. */
@@ -325,6 +325,7 @@ export class FamilyHomeBuilder extends LitElement {
     const floor = this.house.floors.find(floor => floor.id === p.floor)!, where = (x: number, y: number) => { const room = roomAt(floor, [x, y]); return room ? roomName(room, this.registry) : floor.name; }, name = (kind?: { en: string; nl: string }) => kind ? this.nl ? kind.nl : kind.en : "";
     if (p.type === "room") { const room = floor.rooms.find(room => room.id === p.id)!; return ["mdi:floor-plan", this.s(`Room ${room.name}`, `Kamer ${room.name}`), this.s(`area ${this.registry?.areas?.[p.area]?.name || p.area}`, `ruimte ${this.registry?.areas?.[p.area]?.name || p.area}`)]; }
     if (p.type === "sensor") { const room = floor.rooms.find(room => room.id === p.id)!; return ["mdi:thermometer", this.s(`Temperature in ${this.areaName(room)}`, `Temperatuur in ${this.areaName(room)}`), nameOf(this.states, p.entity)]; }
+    if (p.type === "air") { const room = floor.rooms.find(room => room.id === p.id)!; return ["mdi:air-filter", this.s(`Air in ${this.areaName(room)}`, `Lucht in ${this.areaName(room)}`), p.entities.map(id => nameOf(this.states, id)).join(", ")]; }
     if (p.type === "item") { const item = floor.items.find(item => item.id === p.id)!; return [itemKinds[item.kind]?.icon || "mdi:devices", this.s(`${name(itemKinds[item.kind])} in ${where(item.x, item.y)}`, `${name(itemKinds[item.kind])} in ${where(item.x, item.y)}`), nameOf(this.states, p.entity)]; }
     if (p.type === "lamp") { const lamps = floor.lamps.filter(lamp => p.ids.includes(lamp.id)), first = lamps[0]; return [lampKinds[first.kind].icon, `${lamps.length > 1 ? `${lamps.length}× ` : ""}${name(lampKinds[first.kind])} ${this.s("in", "in")} ${where(first.x, first.y)}`, nameOf(this.states, p.entity)]; }
     const placed = placeOpenings(floor).find(placed => placed.opening.id === p.id)!, cover = covers(placed.opening)[p.index]!;
@@ -389,6 +390,7 @@ export class FamilyHomeBuilder extends LitElement {
         ${square ? html`${this.number(this.s("Width", "Breedte"), x1 - x0, v => moveEdge(floor, room, side(0, x1), v - (x1 - x0), 0), { min: 0.5 })}${this.number(this.s("Depth", "Diepte"), y1 - y0, v => moveEdge(floor, room, side(1, y1), 0, v - (y1 - y0)), { min: 0.5 })}` : nothing}
         ${this.choose<RoomFloor>(this.s("Floor", "Vloer"), room.floor, names<RoomFloor>(floorKinds), v => room.floor = v as RoomFloor)}${room.outdoor ? nothing : this.color(this.s("Walls", "Muren"), room.wall, v => room.wall = v)}
         ${this.entity("sensor", this.s("Temperature", "Temperatuur"), room.sensor, ["sensor", "climate"], v => room.sensor = v)}
+        ${room.outdoor ? nothing : html`${[...(room.air || []), ""].slice(0, 8).map((id, i) => this.entity(`air${i}`, i ? "" : this.s("Air quality (CO₂, fine dust, VOC, humidity)", "Luchtkwaliteit (CO₂, fijnstof, VOC, vochtigheid)"), id || undefined, ["sensor"], v => { const list = [...(room.air || [])]; if (v) list[i] = v; else list.splice(i, 1); const clean = [...new Set(list.filter(Boolean))]; if (clean.length) room.air = clean; else delete room.air; }))}<p class="muted wide">${this.s("When the air is bad, the room gets a colored haze in the house, with what to do about it.", "Is de lucht slecht, dan krijgt de kamer een gekleurde waas in het huis, met advies wat je eraan doet.")}</p>`}
         ${this.roomLights(room)}
         <p class="muted wide">${this.s("Drag a side or a corner. Double-click a side to add a corner, and a corner to remove it.", "Sleep aan een zijde of hoek. Dubbelklik op een zijde voor een extra hoek, en op een hoek om die weg te halen.")}</p>${tools}`;
     }

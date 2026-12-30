@@ -3,11 +3,13 @@
 import { covers, hasGlass, lampEntities, placeOpenings, type Floor, type House, type Lamp, type LampKind } from "./house";
 import { itemKinds } from "./items";
 import { MACHINES, machineOf, nameOf, type States } from "./devices";
+import { airKind } from "./family-news";
 import { roomAt, type Registry } from "./rooms";
 
 export type Proposal =
   | { type: "room"; floor: string; id: string; area: string }
   | { type: "sensor"; floor: string; id: string; entity: string }
+  | { type: "air"; floor: string; id: string; entities: string[] }
   | { type: "item"; floor: string; id: string; entity: string }
   | { type: "lamp"; floor: string; ids: string[]; entity: string }
   | { type: "cover"; floor: string; id: string; index: 0 | 1; entity: string };
@@ -44,7 +46,7 @@ function lookup(states: States, registry: Registry = {}) {
 export function proposals(house: House, states: States, registry: Registry = {}): Proposal[] {
   const out: Proposal[] = [], R = lookup(states, registry), used = new Set<string>(), areasUsed = new Set<string>();
   for (const floor of house.floors) {
-    for (const room of floor.rooms) { if (room.area) areasUsed.add(room.area); if (room.sensor) used.add(room.sensor); }
+    for (const room of floor.rooms) { if (room.area) areasUsed.add(room.area); if (room.sensor) used.add(room.sensor); for (const id of room.air || []) used.add(id); }
     for (const thing of [...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity);
     for (const lamp of floor.lamps) for (const id of lampEntities(lamp)) used.add(id);
     for (const opening of floor.openings) for (const cover of covers(opening)) if (cover?.entity) used.add(cover.entity);
@@ -68,6 +70,15 @@ export function proposals(house: House, states: States, registry: Registry = {})
       const area = areaOf.get(room.id); if (!area || room.sensor || room.outdoor) continue;
       const found = R.all.filter(id => free(id) && id.startsWith("sensor.") && states[id]!.attributes.device_class === "temperature" && R.areaOf(id) === area && !/cpu|battery|batterij|device|chip|water|outdoor|buiten|fridge|koelkast|freezer|vriezer|oven/i.test(`${id} ${nameOf(states, id)} ${R.deviceName(id)}`));
       if (found.length === 1) out.push({ type: "sensor", floor: floor.id, id: room.id, entity: take(found[0]) });
+    }
+    // The air: CO₂, fine dust, VOC and humidity sensors of its area, one of each kind.
+    for (const room of floor.rooms) {
+      const area = areaOf.get(room.id); if (!area || room.air?.length || room.outdoor) continue;
+      const kinds = new Map<string, string[]>();
+      for (const id of R.all) { const kind = airKind(states[id]); if (kind && free(id) && R.areaOf(id) === area && !/outdoor|buiten|fridge|koelkast|freezer|vriezer|weather|weer/i.test(`${id} ${nameOf(states, id)} ${R.deviceName(id)}`)) kinds.set(kind, [...(kinds.get(kind) || []), id]); }
+      const entities = [...kinds.values()].filter(list => list.length === 1).map(list => list[0]);
+      // Humidity alone says little; only with a real air sensor.
+      if (entities.some(id => airKind(states[id]) !== "humidity")) out.push({ type: "air", floor: floor.id, id: room.id, entities: entities.map(take) });
     }
 
     // Furniture with a device: a washing machine, a TV, an air conditioner.
@@ -124,6 +135,7 @@ export function accept(house: House, proposal: Proposal) {
   const floor = house.floors.find(floor => floor.id === proposal.floor); if (!floor) return;
   if (proposal.type === "room") { const room = floor.rooms.find(room => room.id === proposal.id); if (room) room.area = proposal.area; }
   else if (proposal.type === "sensor") { const room = floor.rooms.find(room => room.id === proposal.id); if (room) room.sensor = proposal.entity; }
+  else if (proposal.type === "air") { const room = floor.rooms.find(room => room.id === proposal.id); if (room) room.air = [...proposal.entities]; }
   else if (proposal.type === "item") { const item = floor.items.find(item => item.id === proposal.id); if (item) item.entity = proposal.entity; }
   else if (proposal.type === "lamp") { for (const lamp of floor.lamps) if (proposal.ids.includes(lamp.id)) lamp.entity = proposal.entity; }
   else { const opening = floor.openings.find(opening => opening.id === proposal.id), cover = opening && covers(opening)[proposal.index]; if (cover) cover.entity = proposal.entity; }

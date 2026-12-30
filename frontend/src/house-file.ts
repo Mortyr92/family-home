@@ -32,7 +32,7 @@ const icon = match(/^([a-z0-9]+:[a-z0-9-]+)?$/, "an icon like mdi:fan", 80);
 const place = number(-500, 500), size = number(0, 100), angle = number(-3600, 3600);
 const point: Check = list(place, 2, 2);
 
-const room = shape({ id, name: text(80), floor: oneOf("wood", "tile", "carpet", "concrete", "grass", "paving", "slate", "planks"), wall: color, points: list(point, 60, 3), outdoor: optional(bool), sensor: optional(entity), area: optional(text(100)), hidden: optional(bool), lights: optional(list(match(/^(group:[A-Za-z0-9_-]{1,40}|[a-z0-9_]+\.[a-z0-9_]+)$/, "a lamp like light.kitchen or a group"), 60)) });
+const room = shape({ id, name: text(80), floor: oneOf("wood", "tile", "carpet", "concrete", "grass", "paving", "slate", "planks"), wall: color, points: list(point, 60, 3), outdoor: optional(bool), sensor: optional(entity), air: optional(list(match(/^sensor\.[a-z0-9_]+$/, "a sensor like sensor.co2"), 8)), area: optional(text(100)), hidden: optional(bool), lights: optional(list(match(/^(group:[A-Za-z0-9_-]{1,40}|[a-z0-9_]+\.[a-z0-9_]+)$/, "a lamp like light.kitchen or a group"), 60)) });
 const group = shape({ id, name: text(80), entities: list(entity, 100) });
 const cover = shape({ kind: oneOf(...Object.keys(coverKinds)), entity: optional(entity), invert: optional(bool) });
 const opening = shape({ id, kind: oneOf(...Object.keys(openingKinds)), x: place, y: place, width: size, height: size, sill: size, entity: optional(entity), open: optional(bool), flip: optional(bool), swing: optional(bool), bars: optional(bool), cover: optional(cover), cover2: optional(cover) });

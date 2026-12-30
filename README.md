@@ -28,6 +28,11 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
 - **Washing machines that run.** A washing machine or dryer linked to [WashData](https://github.com/3dg1luk43/ha_washdata), its own
   integration (Home Connect, Miele, LG, Samsung…) or a smart plug turns its drum while it runs, and its display shows the time
   left. Tap it for the program, the phase and when it is ready. A tap never switches it off.
+- **A bar at the top.** Wherever the menu is: the time and the date, the agenda and tasks of today from
+  [Family Organizer](https://github.com/Mortyr92/family-organizer), and the weather, doors and windows, the temperature inside and
+  the climate. Family Organizer has the same bar, with what goes on in the house.
+- **Air quality.** Link CO₂, fine dust, VOC or humidity sensors to a room. When the air is bad the room gets a colored haze and its
+  name shows what to do, such as "Too much CO₂: open a window now".
 - **Link automatically.** In Build house, one button finds the areas of the rooms and the devices of lamps, machines, TVs, air
   conditioners, shutters and thermometers by their area and name. You see the list first and untick what is not right.
 - **Rooms and groups.** A room can be linked to an area of Home Assistant and then has its name. Tap a room for its lamps; in
