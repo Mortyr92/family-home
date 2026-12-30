@@ -1,0 +1,7 @@
+A whole air quality device at once.
+
+- In Build house, the air quality of a room now takes a whole device: choose your air quality meter and all its sensors for CO2, fine dust, VOC and humidity are added at once. Temperature and diagnostic sensors are left out.
+- Single sensors can still be added, and each one can be removed again.
+- The search shows the air sensors first; type to find any other sensor.
+
+Restart Home Assistant after the update.

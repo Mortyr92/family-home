@@ -1405,6 +1405,49 @@ var gt = (e) => {
 			}, await this.updateComplete, this.renderRoot.querySelector("input[autofocus]")?.focus();
 		}}><ha-icon icon=${n ? "mdi:link-variant" : "mdi:link-variant-plus"}></ha-icon><span>${n ? this.states[n] ? C(this.states, n) : `${n} (${this.s("not found", "niet gevonden")})` : this.s("Choose a device", "Apparaat kiezen")}</span></button>`}</div>`;
 	}
+	airField(e) {
+		let t = `air-${e.id}`, n = this.picker?.key === t, r = e.air || [], i = (this.picker?.query || "").toLowerCase().split(/\s+/).filter(Boolean), a = this.registry?.entities || {}, o = this.registry?.devices || {}, s = (t) => this.edit(() => {
+			let n = [...new Set(t)].slice(0, 8);
+			n.length ? e.air = n : delete e.air;
+		}), c = (e) => {
+			let t = g(this.states[e]);
+			return t ? {
+				co2: "CO₂",
+				pm25: "PM2.5",
+				pm10: "PM10",
+				voc: "VOC",
+				aqi: "AQI",
+				humidity: this.s("humidity", "vochtigheid")
+			}[t] : "";
+		}, l = (e) => !a[e]?.hidden && !a[e]?.entity_category, u = Object.keys(this.states).filter((e) => e.startsWith("sensor.") && l(e) && g(this.states[e])), f = /* @__PURE__ */ new Map();
+		for (let e of u) {
+			let t = a[e]?.device_id;
+			t && f.set(t, [...f.get(t) || [], e]);
+		}
+		let p = (e) => i.every((t) => e.toLowerCase().includes(t)), h = n ? [...f].map(([e, t]) => ({
+			id: e,
+			list: t.filter((e) => !r.includes(e)),
+			name: o[e]?.name_by_user || o[e]?.name || e
+		})).filter((e) => e.list.length && p(`${e.name} ${e.list.join(" ")}`)).sort((e, t) => e.name.localeCompare(t.name, this.language)) : [], _ = n ? [...u, ...i.length ? Object.keys(this.states).filter((e) => e.startsWith("sensor.") && l(e) && !g(this.states[e])) : []].filter((e) => !r.includes(e) && p(`${C(this.states, e)} ${e}`)).sort((e, t) => C(this.states, e).localeCompare(C(this.states, t), this.language)) : [];
+		return m`<div class="field wide"><span>${this.s("Air quality (CO₂, fine dust, VOC, humidity)", "Luchtkwaliteit (CO₂, fijnstof, VOC, vochtigheid)")}</span>
+      ${r.length ? m`<ul class="chips">${r.map((e) => m`<li><ha-icon icon="mdi:air-filter"></ha-icon><span class="two"><b>${this.states[e] ? C(this.states, e) : e}</b><small>${[c(e), this.states[e] ? `${this.states[e].state} ${this.states[e].attributes.unit_of_measurement || ""}`.trim() : this.s("not found", "niet gevonden")].filter(Boolean).join(" · ")}</small></span><button class="round" aria-label=${this.s(`Remove ${C(this.states, e)}`, `${C(this.states, e)} verwijderen`)} @click=${() => s(r.filter((t) => t !== e))}><ha-icon icon="mdi:close"></ha-icon></button></li>`)}</ul>` : d}
+      ${r.length >= 8 ? d : n ? m`<input autofocus placeholder=${this.s("Search a device or sensor", "Zoek een apparaat of sensor")} .value=${this.picker.query} @input=${(e) => this.picker = {
+			key: t,
+			query: e.target.value
+		}}>
+        <div class="found">${h.map((e) => m`<button @click=${() => {
+			this.picker = void 0, s([...r, ...e.list]);
+		}}><ha-icon icon="mdi:devices"></ha-icon><span><b>${e.name}</b><small>${this.s(`Device · ${e.list.length} sensors: `, `Apparaat · ${e.list.length} sensoren: `)}${e.list.map(c).join(", ")}</small></span></button>`)}
+          ${_.slice(0, 40).map((e) => m`<button @click=${() => {
+			this.picker = void 0, s([...r, e]);
+		}}><ha-icon icon="mdi:air-filter"></ha-icon><span><b>${C(this.states, e)}</b><small>${[c(e), e].filter(Boolean).join(" · ")}</small></span></button>`)}
+          ${h.length || _.length ? d : m`<p class="muted">${this.s("Nothing found.", "Niets gevonden.")}</p>`}<button @click=${() => this.picker = void 0}>${this.s("Cancel", "Annuleren")}</button></div>` : m`<button class="pickbtn" @click=${async () => {
+			this.picker = {
+				key: t,
+				query: ""
+			}, await this.updateComplete, this.renderRoot.querySelector("input[autofocus]")?.focus();
+		}}><ha-icon icon="mdi:plus"></ha-icon><span>${this.s("Add a device or sensor", "Apparaat of sensor toevoegen")}</span></button>`}</div>`;
+	}
 	several(e, t, n, r, i, a = []) {
 		let o = this.picker?.key === e, s = (this.picker?.query || "").toLowerCase().split(/\s+/).filter(Boolean), c = [
 			"light",
@@ -1468,12 +1511,7 @@ var gt = (e) => {
         ${n ? m`${this.number(this.s("Width", "Breedte"), l - c, (n) => se(t, e, p(0, l), n - (l - c), 0), { min: .5 })}${this.number(this.s("Depth", "Diepte"), f - u, (n) => se(t, e, p(1, f), 0, n - (f - u)), { min: .5 })}` : d}
         ${this.choose(this.s("Floor", "Vloer"), e.floor, r(ee), (t) => e.floor = t)}${e.outdoor ? d : this.color(this.s("Walls", "Muren"), e.wall, (t) => e.wall = t)}
         ${this.entity("sensor", this.s("Temperature", "Temperatuur"), e.sensor, ["sensor", "climate"], (t) => e.sensor = t)}
-        ${e.outdoor ? d : m`${[...e.air || [], ""].slice(0, 8).map((t, n) => this.entity(`air${n}`, n ? "" : this.s("Air quality (CO₂, fine dust, VOC, humidity)", "Luchtkwaliteit (CO₂, fijnstof, VOC, vochtigheid)"), t || void 0, ["sensor"], (t) => {
-				let r = [...e.air || []];
-				t ? r[n] = t : r.splice(n, 1);
-				let i = [...new Set(r.filter(Boolean))];
-				i.length ? e.air = i : delete e.air;
-			}))}<p class="muted wide">${this.s("When the air is bad, the room gets a colored haze in the house, with what to do about it.", "Is de lucht slecht, dan krijgt de kamer een gekleurde waas in het huis, met advies wat je eraan doet.")}</p>`}
+        ${e.outdoor ? d : m`${this.airField(e)}<p class="muted wide">${this.s("When the air is bad, the room gets a colored haze in the house, with what to do about it.", "Is de lucht slecht, dan krijgt de kamer een gekleurde waas in het huis, met advies wat je eraan doet.")}</p>`}
         ${this.roomLights(e)}
         <p class="muted wide">${this.s("Drag a side or a corner. Double-click a side to add a corner, and a corner to remove it.", "Sleep aan een zijde of hoek. Dubbelklik op een zijde voor een extra hoek, en op een hoek om die weg te halen.")}</p>${o}`;
 		}
@@ -1906,7 +1944,7 @@ var gt = (e) => {
     .links { display:grid; gap:4px; } .link { display:flex; align-items:center; gap:10px; min-height:48px; padding:6px 8px; border-radius:12px; background:var(--row); font-size:13px; } .link ha-icon { flex:none; color:var(--orange); } .link span { display:grid; min-width:0; } .link small { color:var(--muted); font-weight:500; overflow-wrap:anywhere; }
     .tick { grid-column:1/-1; display:flex; align-items:center; gap:10px; min-height:36px; font-size:13px; font-weight:600; } .row { display:flex; flex-wrap:wrap; gap:8px; }
     .pickbtn,.suggest { justify-content:flex-start; text-align:left; font-size:13px; padding:7px 11px; } .pickbtn span,.suggest span { overflow-wrap:anywhere; } .suggest { border-style:dashed; } .found { display:grid; gap:4px; max-height:260px; overflow-y:auto; } .found button { justify-content:flex-start; text-align:left; min-height:42px; padding:6px 10px; } .found small { display:block; color:var(--muted); font-weight:500; overflow-wrap:anywhere; }
-    .chips,.homegroups ul { list-style:none; margin:0; padding:0; display:grid; gap:4px; } .chips li { display:flex; align-items:center; gap:8px; padding-left:10px; border:1px solid var(--line); border-radius:12px; } .chips span { flex:1; min-width:0; overflow-wrap:anywhere; } .chips .round { min-height:38px; width:38px; border-color:transparent; background:transparent; } .homegroups { grid-column:1/-1; display:grid; gap:6px; margin-top:6px; font-size:12.5px; min-width:180px; } .homegroups li { display:flex; align-items:center; gap:7px; min-height:26px; } .homegroups li span { flex:1; min-width:0; overflow-wrap:anywhere; } .homegroups ha-icon { --mdc-icon-size:16px; color:var(--muted); }
+    .chips,.homegroups ul { list-style:none; margin:0; padding:0; display:grid; gap:4px; } .chips li { display:flex; align-items:center; gap:8px; padding-left:10px; border:1px solid var(--line); border-radius:12px; } .chips span { flex:1; min-width:0; overflow-wrap:anywhere; } .chips .two { display:grid; } .chips small { color:var(--muted); font-size:12px; } .chips .round { min-height:38px; width:38px; border-color:transparent; background:transparent; } .homegroups { grid-column:1/-1; display:grid; gap:6px; margin-top:6px; font-size:12.5px; min-width:180px; } .homegroups li { display:flex; align-items:center; gap:7px; min-height:26px; } .homegroups li span { flex:1; min-width:0; overflow-wrap:anywhere; } .homegroups ha-icon { --mdc-icon-size:16px; color:var(--muted); }
     .filebtn { position:relative; display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 13px; border:1px solid var(--line); border-radius:14px; background:var(--surface); cursor:pointer; } .filebtn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
     @media(max-width:1250px) { .work { grid-template-columns:200px minmax(0,1fr) 244px; } }
     @media(max-width:1650px) { .views { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } .work[data-mode=plan] .views,.work[data-mode=solid] .views { grid-template-rows:1fr; } }
