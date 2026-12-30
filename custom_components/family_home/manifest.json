@@ -3,7 +3,7 @@
   "name": "Family Home",
   "codeowners": ["@Mortyr92"],
   "config_flow": true,
-  "dependencies": ["http", "panel_custom", "websocket_api"],
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
   "documentation": "https://github.com/Mortyr92/family-home",
   "integration_type": "service",
   "iot_class": "calculated",

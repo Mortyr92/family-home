@@ -1,5 +1,4 @@
-import { o as e, u as t } from "./family-home-decorate-C1F9qR-Z.js";
-import { C as n, L as r, R as i, S as a, a as o, b as s, c, d as l, g as u, h as d, i as f, j as p, n as m, o as h, r as g, t as _, v, y } from "./family-home-house-BmxO3a_8.js";
+import { D as e, E as t, G as n, H as r, K as i, O as a, P as o, R as s, T as c, U as l, V as u, b as d, et as f, g as p, j as m, k as h, ot as g, st as _, w as v, z as y } from "./family-home-decorate-IensERaL.js";
 // node_modules/@lit/reactive-element/decorators/base.js
 var b = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 // node_modules/@lit/reactive-element/decorators/query.js
@@ -12150,10 +12149,10 @@ var cd = 1 / 62, ld = (e, t, n) => {
 	return r * r * (3 - 2 * r);
 };
 function ud(e, t) {
-	let n = e.z < 0 ? t + e.z : Math.min(e.z, t - .02), r = e.angle * Math.PI / 180, i = Math.min(e.beam, 360) / 2 * Math.PI / 180, o = Math.cos(i), s = Math.cos(Math.max(i - .22, 0)), c;
+	let r = e.z < 0 ? t + e.z : Math.min(e.z, t - .02), i = e.angle * Math.PI / 180, a = Math.min(e.beam, 360) / 2 * Math.PI / 180, o = Math.cos(a), s = Math.cos(Math.max(a - .22, 0)), c;
 	if (e.beam >= 330) c = () => 1 / (4 * Math.PI);
 	else if (e.kind === "wall") {
-		let e = Math.cos(r), t = Math.sin(r);
+		let e = Math.cos(i), t = Math.sin(i);
 		c = (n, r, i) => Math.max(n * e + r * t, 0) / Math.PI * (1 + Math.abs(i) * .6);
 	} else if (e.kind === "updown") {
 		let e = 1 / (4 * Math.PI * (1 - o));
@@ -12170,33 +12169,33 @@ function ud(e, t) {
 	if (e.kind === "column") return [{
 		x: e.x,
 		y: e.y,
-		z: n,
+		z: r,
 		lumen: e.lumen,
 		soft: .3,
 		shine: c
 	}];
-	if (!a(e.kind)) return [
+	if (!n(e.kind)) return [
 		0,
 		1,
 		2,
 		3
 	].map((t) => {
-		let r = t * Math.PI / 2 + .6, i = .075;
+		let n = t * Math.PI / 2 + .6, i = .075;
 		return {
-			x: e.x + Math.cos(r) * i,
-			y: e.y + Math.sin(r) * i,
-			z: n - t % 2 * .03,
+			x: e.x + Math.cos(n) * i,
+			y: e.y + Math.sin(n) * i,
+			z: r - t % 2 * .03,
 			lumen: e.lumen / 4,
 			shine: c
 		};
 	});
 	let l = Math.max(2, Math.round(e.length / (e.kind === "track" ? .5 : .4)));
-	return Array.from({ length: l }, (t, i) => {
-		let a = ((i + .5) / l - .5) * e.length;
+	return Array.from({ length: l }, (t, n) => {
+		let a = ((n + .5) / l - .5) * e.length;
 		return {
-			x: e.x + Math.cos(r) * a,
-			y: e.y + Math.sin(r) * a,
-			z: n,
+			x: e.x + Math.cos(i) * a,
+			y: e.y + Math.sin(i) * a,
+			z: r,
 			lumen: e.lumen / l,
 			shine: c
 		};
@@ -14238,17 +14237,17 @@ function jd(e, t, n, r, i) {
 	}, t.flip);
 }
 function Md(e, t, n) {
-	let r = e.angle * Math.PI / 180, a = Math.cos(r), o = Math.sin(r), { w: s, d: c, h: l } = e, u = (r, i, s, c, l, u) => (r *= e.flip ? -1 : 1, {
-		x: e.x + r * a - i * o,
-		y: e.y + r * o + i * a,
-		cos: a,
-		sin: o,
+	let r = e.angle * Math.PI / 180, i = Math.cos(r), a = Math.sin(r), { w: o, d: s, h: c } = e, l = (r, o, s, c, l, u) => (r *= e.flip ? -1 : 1, {
+		x: e.x + r * i - o * a,
+		y: e.y + r * a + o * i,
+		cos: i,
+		sin: a,
 		w: s / 2,
 		d: c / 2,
 		low: n + l,
 		high: n + u,
 		item: t
-	}), d = (e, t, n, r) => u(0, e, s, t, n, r);
+	}), u = (e, t, n, r) => l(0, e, o, t, n, r);
 	switch (e.kind) {
 		case "table":
 		case "oval":
@@ -14257,33 +14256,33 @@ function Md(e, t, n) {
 		case "coffee":
 		case "roundcoffee":
 		case "sidetable":
-		case "bench": return [d(0, c, l - .045, l)];
+		case "bench": return [u(0, s, c - .045, c)];
 		case "chair":
-		case "highchair": return [d(0, c, .42, .49), d(-c / 2 + .03, .06, .5, l)];
-		case "officechair": return [u(0, 0, .5, .48, .43, .51), u(0, -.23, .46, .07, .55, l)];
+		case "highchair": return [u(0, s, .42, .49), u(-s / 2 + .03, .06, .5, c)];
+		case "officechair": return [l(0, 0, .5, .48, .43, .51), l(0, -.23, .46, .07, .55, c)];
 		case "sofa":
-		case "armchair": return [d(0, c, .1, l * .5), d(-c / 2 + .15, .3, .1, l)];
+		case "armchair": return [u(0, s, .1, c * .5), u(-s / 2 + .15, .3, .1, c)];
 		case "cornersofa":
 		case "loungeset": {
-			let e = Math.min(.95, c * .55);
+			let e = Math.min(.95, s * .55);
 			return [
-				d(-c / 2 + e / 2, e, .05, l * .55),
-				u(-s / 2 + e / 2, e / 2, e, c - e, .05, l * .55),
-				d(-c / 2 + .12, .24, .05, l),
-				u(-s / 2 + .12, 0, .24, c, .05, l)
+				u(-s / 2 + e / 2, e, .05, c * .55),
+				l(-o / 2 + e / 2, e / 2, e, s - e, .05, c * .55),
+				u(-s / 2 + .12, .24, .05, c),
+				l(-o / 2 + .12, 0, .24, s, .05, c)
 			];
 		}
-		case "cornerdesk": return [d(-c / 2 + .35, .7, l - .035, l), u(-s / 2 + .35, .35, .7, c - .7, l - .035, l)];
-		case "cornercabinet": return [d(-c / 2 + .3, .6, 0, l), u(-s / 2 + .3, .3, .6, c - .6, 0, l)];
+		case "cornerdesk": return [u(-s / 2 + .35, .7, c - .035, c), l(-o / 2 + .35, .35, .7, s - .7, c - .035, c)];
+		case "cornercabinet": return [u(-s / 2 + .3, .6, 0, c), l(-o / 2 + .3, .3, .6, s - .6, 0, c)];
 		case "stairs": return [
-			d(0, c, 0, .3),
-			d(-c / 4, c / 2, .3, l * .6),
-			d(-c / 2 + c / 8, c / 4, l * .6, l)
+			u(0, s, 0, .3),
+			u(-s / 4, s / 2, .3, c * .6),
+			u(-s / 2 + s / 8, s / 4, c * .6, c)
 		];
-		case "cornerstairs": return [u(-s / 2 + .45, 0, .9, c, 0, l * .3), d(-c / 2 + .45, .9, l * .3, l * .7)];
-		case "bunkbed": return [d(0, c, .25, .5), d(0, c, l - .45, l - .2)];
-		case "piano": return [d(-c * .18, c * .62, 0, l)];
-		default: return i[e.kind]?.open ? [] : [d(0, c, 0, l)];
+		case "cornerstairs": return [l(-o / 2 + .45, 0, .9, s, 0, c * .3), u(-s / 2 + .45, .9, c * .3, c * .7)];
+		case "bunkbed": return [u(0, s, .25, .5), u(0, s, c - .45, c - .2)];
+		case "piano": return [u(-s * .18, s * .62, 0, c)];
+		default: return _[e.kind]?.open ? [] : [u(0, s, 0, c)];
 	}
 }
 // src/textures.ts
@@ -14930,7 +14929,7 @@ var qd = class e {
 			e.scale.set(r * (2 - i), r * i, 1), e.position.y = n + (i - 1) * r * .2;
 		}), !0);
 	}
-}, Xd = _ + m, Zd = [
+}, Xd = v + c, Zd = [
 	.62,
 	.63,
 	.66
@@ -14945,107 +14944,107 @@ function $d() {
 	return Qd;
 }
 var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = class {
-	constructor(e, t, n, i) {
-		this.house = e, this.floor = t, this.level = i, this.group = new Xn(), this.picks = [], this.lamps = [], this.openings = [], this.screens = [], this.shades = [], this.waves = [], this.glows = [], this.spinners = [], this.moving = [], this.walls = [], this.blocks = [], this.attributes = [], this.staticCount = 0, this.sunKey = "", this.sunAt = 0, this.sunNow = {
+	constructor(n, i, a, o) {
+		this.house = n, this.floor = i, this.level = o, this.group = new Xn(), this.picks = [], this.lamps = [], this.openings = [], this.screens = [], this.shades = [], this.waves = [], this.glows = [], this.spinners = [], this.moving = [], this.walls = [], this.blocks = [], this.attributes = [], this.staticCount = 0, this.sunKey = "", this.sunAt = 0, this.sunNow = {
 			elevation: 0,
 			azimuth: 0
 		}, this.stale = !1, this.started = !1, this.layers = [];
-		let a = new Ud(n), o = r(t), s = p(t, o), c = t.height, l = e.outside, u = t.rooms.filter((e) => !e.outdoor), m = (e) => {
-			let n = -1, r = Infinity;
-			return t.rooms.forEach((t, i) => {
-				let a = Math.abs(g(t.points));
-				!t.outdoor && a < r && y(e, t.points) && (n = i, r = a);
+		let c = new Ud(a), l = g(i), d = f(i, l), p = i.height, m = n.outside, h = i.rooms.filter((e) => !e.outdoor), _ = (e) => {
+			let n = -1, a = Infinity;
+			return i.rooms.forEach((i, o) => {
+				let s = Math.abs(t(i.points));
+				!i.outdoor && s < a && r(e, i.points) && (n = o, a = s);
 			}), n;
-		}, h = (e, t) => u.some((n) => y([e, t], n.points));
-		t.rooms.forEach((e, t) => {
-			let n = e.outdoor ? e.points : v(e.points), r = e.outdoor ? -1 : t, i = Math.sign(g(e.points)) || 1;
-			a.polygon(n, e.outdoor ? -.02 - t * 4e-4 : 0, !0, {
+		}, y = (e, t) => h.some((n) => r([e, t], n.points));
+		i.rooms.forEach((e, n) => {
+			let r = e.outdoor ? e.points : u(e.points), i = e.outdoor ? -1 : n, a = Math.sign(t(e.points)) || 1;
+			c.polygon(r, e.outdoor ? -.02 - n * 4e-4 : 0, !0, {
 				mat: e.floor,
-				color: d[e.floor].color,
-				room: r
-			}, ef), e.outdoor || (a.polygon(n, c, !1, {
+				color: s[e.floor].color,
+				room: i
+			}, ef), e.outdoor || (c.polygon(r, p, !1, {
 				mat: "plain@inside",
 				color: "#f3f1ec",
-				room: t
-			}, ef), n.forEach((r, o) => {
-				let l = n[(o + 1) % n.length], u = e.points[o];
-				e.points[(o + 1) % n.length];
-				let d = Math.hypot(l[0] - r[0], l[1] - r[1]);
-				if (d < .02) return;
-				let f = [(l[0] - r[0]) / d, (l[1] - r[1]) / d], p = [
-					-f[1] * i,
-					f[0] * i,
+				room: n
+			}, ef), r.forEach((t, i) => {
+				let o = r[(i + 1) % r.length], s = e.points[i];
+				e.points[(i + 1) % r.length];
+				let l = Math.hypot(o[0] - t[0], o[1] - t[1]);
+				if (l < .02) return;
+				let u = [(o[0] - t[0]) / l, (o[1] - t[1]) / l], f = [
+					-u[1] * a,
+					u[0] * a,
 					0
-				], m = s.flatMap(({ opening: e, x: t, y: n, from: i, to: a }) => {
-					let o = Math.abs(-(t - u[0]) * f[1] + (n - u[1]) * f[0]), s = (t - r[0]) * f[0] + (n - r[1]) * f[1], l = (a - i) / 2;
-					return o < .05 && s + l > 0 && s - l < d ? [{
-						from: s - l,
-						to: s + l,
+				], m = d.flatMap(({ opening: e, x: n, y: r, from: i, to: a }) => {
+					let o = Math.abs(-(n - s[0]) * u[1] + (r - s[1]) * u[0]), c = (n - t[0]) * u[0] + (r - t[1]) * u[1], d = (a - i) / 2;
+					return o < .05 && c + d > 0 && c - d < l ? [{
+						from: c - d,
+						to: c + d,
 						low: e.sill,
-						high: Math.min(e.sill + e.height, c)
+						high: Math.min(e.sill + e.height, p)
 					}] : [];
 				});
-				this.wall(a, [r[0], r[1]], f, p, d, 0, c, m, {
+				this.wall(c, [t[0], t[1]], u, f, l, 0, p, m, {
 					color: e.wall,
-					room: t
+					room: n
 				});
 				let h = m.filter((e) => e.low < .05).sort((e, t) => e.from - t.from), g = 0;
 				for (let e of [...h, {
-					from: d,
-					to: d
-				}]) e.from - g > .05 && a.patch([
-					r[0] + f[0] * g + p[0] * .012,
-					r[1] + f[1] * g + p[1] * .012,
+					from: l,
+					to: l
+				}]) e.from - g > .05 && c.patch([
+					t[0] + u[0] * g + f[0] * .012,
+					t[1] + u[1] * g + f[1] * .012,
 					0
 				], [
-					f[0] * (e.from - g),
-					f[1] * (e.from - g),
+					u[0] * (e.from - g),
+					u[1] * (e.from - g),
 					0
 				], [
 					0,
 					0,
 					.09
-				], p, {
+				], f, {
 					color: "#f6f5f1",
-					room: t
+					room: n
 				}, [0, 0], .3), g = e.to;
 			}));
 		});
-		for (let e of o) {
-			let t = s.filter((t) => t.run === e).map((e) => ({
+		for (let e of l) {
+			let t = d.filter((t) => t.run === e).map((e) => ({
 				from: e.from,
 				to: e.to,
 				low: e.opening.sill,
-				high: Math.min(e.opening.sill + e.opening.height, c)
+				high: Math.min(e.opening.sill + e.opening.height, p)
 			})), n = (t, n) => {
-				let r = (r) => h(t[0] + e.dir[0] * n * .1 + e.out[0] * r, t[1] + e.dir[1] * n * .1 + e.out[1] * r);
+				let r = (r) => y(t[0] + e.dir[0] * n * .1 + e.out[0] * r, t[1] + e.dir[1] * n * .1 + e.out[1] * r);
 				return !r(.1) && !r(-.1);
-			}, r = e.exterior && n(e.a, -1) ? Xd : 0, o = e.exterior && n(e.b, 1) ? Xd : 0, u = e.length + r + o, d = e.dir, f = e.out, p = e.a[0] - d[0] * r, m = e.a[1] - d[1] * r;
-			e.exterior && this.wall(a, [p + f[0] * Xd, m + f[1] * Xd], d, [
-				f[0],
-				f[1],
+			}, r = e.exterior && n(e.a, -1) ? Xd : 0, i = e.exterior && n(e.b, 1) ? Xd : 0, a = e.length + r + i, s = e.dir, l = e.out, u = e.a[0] - s[0] * r, f = e.a[1] - s[1] * r;
+			e.exterior && this.wall(c, [u + l[0] * Xd, f + l[1] * Xd], s, [
+				l[0],
+				l[1],
 				0
-			], u, i ? -.3 : -.12, c, t.map((e) => ({
+			], a, o ? -.3 : -.12, p, t.map((e) => ({
 				...e,
 				from: e.from + r,
 				to: e.to + r
 			})), {
-				mat: l.wall === "plaster" ? "plain" : l.wall,
-				color: l.color,
+				mat: m.wall === "plaster" ? "plain" : m.wall,
+				color: m.color,
 				room: -1
 			});
-			let g = -_, v = e.exterior ? Xd : _;
-			a.patch([
-				p + f[0] * g,
-				m + f[1] * g,
-				c
+			let h = -v, g = e.exterior ? Xd : v;
+			c.patch([
+				u + l[0] * h,
+				f + l[1] * h,
+				p
 			], [
-				d[0] * u,
-				d[1] * u,
+				s[0] * a,
+				s[1] * a,
 				0
 			], [
-				f[0] * (v - g),
-				f[1] * (v - g),
+				l[0] * (g - h),
+				l[1] * (g - h),
 				0
 			], [
 				0,
@@ -15058,21 +15057,21 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 			}, [0, 0], .5), this.walls.push({
 				ax: e.a[0],
 				ay: e.a[1],
-				dx: d[0],
-				dy: d[1],
+				dx: s[0],
+				dy: s[1],
 				length: e.length,
-				height: c,
+				height: p,
 				holes: []
 			});
 		}
-		t.items.forEach((e, t) => {
-			let n = f(e, c);
-			jd(a, e, m([e.x, e.y]), t, n), this.blocks.push(...Md(e, t, n));
+		i.items.forEach((t, n) => {
+			let r = e(t, p);
+			jd(c, t, _([t.x, t.y]), n, r), this.blocks.push(...Md(t, n, r));
 		});
-		for (let e of s) this.opening(a, e, this.walls[o.indexOf(e.run)], m([e.x - e.run.out[0] * .3, e.y - e.run.out[1] * .3]), m([e.x + e.run.out[0] * .3, e.y + e.run.out[1] * .3]));
-		for (let e of t.lamps) this.lamp(a, e, m([e.x, e.y]));
-		for (let e of t.items) this.item(e);
-		this.roofs(a), i || this.ground(a), this.finish(a), this.group.position.y = i, this.indoors = h;
+		for (let e of d) this.opening(c, e, this.walls[l.indexOf(e.run)], _([e.x - e.run.out[0] * .3, e.y - e.run.out[1] * .3]), _([e.x + e.run.out[0] * .3, e.y + e.run.out[1] * .3]));
+		for (let e of i.lamps) this.lamp(c, e, _([e.x, e.y]));
+		for (let e of i.items) this.item(e);
+		this.roofs(c), o || this.ground(c), this.finish(c), this.group.position.y = o, this.indoors = y;
 	}
 	wall(e, t, n, r, i, a, o, s, c) {
 		let l = [.../* @__PURE__ */ new Set([
@@ -15143,11 +15142,11 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 		}, this.group.add(u), this.picks.push(u);
 	}
 	opening(e, t, n, r, i) {
-		let { opening: a, run: o, x: c, y: d } = t, f = t.to - t.from, p = Math.min(a.sill + a.height, this.floor.height), m = p - a.sill, h = a.sill, g = Math.atan2(o.dir[1], o.dir[0]), v = g * 180 / Math.PI, y = Math.sign(-o.dir[1] * o.out[0] + o.dir[0] * o.out[1]) || 1, b = o.exterior ? Xd : _, x = b + _, S = this.house.outside.frame, C = u(a.kind), w = s(a.kind), T = a.flip ? -1 : 1, E = a.swing ? -1 : 1, D = (e) => [
-			c + o.out[0] * e,
-			d + o.out[1] * e,
-			h + m / 2
-		], O = (e) => y * e, ee = {
+		let { opening: a, run: s, x: c, y: u } = t, d = t.to - t.from, f = Math.min(a.sill + a.height, this.floor.height), p = f - a.sill, m = a.sill, h = Math.atan2(s.dir[1], s.dir[0]), g = h * 180 / Math.PI, _ = Math.sign(-s.dir[1] * s.out[0] + s.dir[0] * s.out[1]) || 1, b = s.exterior ? Xd : v, x = b + v, S = this.house.outside.frame, C = y(a.kind), w = l(a.kind), T = a.flip ? -1 : 1, E = a.swing ? -1 : 1, D = (e) => [
+			c + s.out[0] * e,
+			u + s.out[1] * e,
+			m + p / 2
+		], O = (e) => _ * e, ee = {
 			color: "#edeae3",
 			room: r
 		}, k = {
@@ -15160,12 +15159,12 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 			openAim: 0,
 			show: () => {}
 		}, A = [];
-		k.show = () => A.forEach((e) => e()), this.openings.push(k), e.at(c, d, 0, v, () => {
-			let t = O(-_), n = y * x;
+		k.show = () => A.forEach((e) => e()), this.openings.push(k), e.at(c, u, 0, g, () => {
+			let t = O(-v), n = _ * x;
 			for (let r of [-1, 1]) e.patch([
-				r * f / 2,
+				r * d / 2,
 				t,
-				h
+				m
 			], [
 				0,
 				n,
@@ -15173,18 +15172,18 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 			], [
 				0,
 				0,
-				m
+				p
 			], [
 				-r,
 				0,
 				0
 			], ee, [0, 0], .15);
 			if (e.patch([
-				-f / 2,
+				-d / 2,
 				t,
-				p
+				f
 			], [
-				f,
+				d,
 				0,
 				0
 			], [
@@ -15196,11 +15195,11 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 				0,
 				-1
 			], ee, [0, 0], .15), e.patch([
-				-f / 2,
+				-d / 2,
 				t,
-				h + .001
+				m + .001
 			], [
-				f,
+				d,
 				0,
 				0
 			], [
@@ -15211,45 +15210,45 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 				0,
 				0,
 				1
-			], h > .05 ? ee : {
+			], m > .05 ? ee : {
 				color: "#8d8a84",
 				room: r
 			}, [0, 0], .15), a.kind === "gap") return;
-			let s = .055, c = O(o.exterior ? .08 : 0), l = {
-				color: w && !o.exterior ? "#f1efe9" : S,
+			let o = .055, c = O(s.exterior ? .08 : 0), l = {
+				color: w && !s.exterior ? "#f1efe9" : S,
 				room: r
 			};
-			for (let t of [-1, 1]) e.box(t * (f / 2 - s / 2), c, h, s, .09, m, l, .006, .4);
-			if (e.box(0, c, p - s, f, .09, s, l, .006, .4), a.kind === "slidingdoor" && e.box(T * f / 2, O(E < 0 ? b + .045 : -_ - .045), p + .02, f * 2 + .05, .05, .05, {
+			for (let t of [-1, 1]) e.box(t * (d / 2 - o / 2), c, m, o, .09, p, l, .006, .4);
+			if (e.box(0, c, f - o, d, .09, o, l, .006, .4), a.kind === "slidingdoor" && e.box(T * d / 2, O(E < 0 ? b + .045 : -v - .045), f + .02, d * 2 + .05, .05, .05, {
 				color: "#3a3b3e",
-				room: E < 0 ? o.exterior ? -1 : i : r
+				room: E < 0 ? s.exterior ? -1 : i : r
 			}, .008, .4), C) {
-				e.box(0, c, h, f, .09, s, l, .006, .4);
-				let t = a.kind === "french" || a.kind === "gardendoor" ? 1 : a.kind === "glassdoor" ? Math.max(2, Math.round(f / 1.2)) : Math.max(1, Math.round(f / .95));
-				for (let n = 1; n < t; n++) e.box(n / t * f - f / 2, c, h, s, .075, m, l, .006, .4);
-				o.exterior && h > .1 && (e.box(0, O(b + .02), h - .05, f + .1, .14, .05, {
+				e.box(0, c, m, d, .09, o, l, .006, .4);
+				let t = a.kind === "french" || a.kind === "gardendoor" ? 1 : a.kind === "glassdoor" ? Math.max(2, Math.round(d / 1.2)) : Math.max(1, Math.round(d / .95));
+				for (let n = 1; n < t; n++) e.box(n / t * d - d / 2, c, m, o, .075, p, l, .006, .4);
+				s.exterior && m > .1 && (e.box(0, O(b + .02), m - .05, d + .1, .14, .05, {
 					color: "#b9b7b1",
 					room: -1
-				}, .008, .4), e.box(0, O(-_ - .05), h - .02, f + .08, .17, .03, {
+				}, .008, .4), e.box(0, O(-v - .05), m - .02, d + .08, .17, .03, {
 					color: "#f4f2ed",
 					room: r
 				}, .008, .2));
 			}
-			o.exterior && h < .05 && e.box(0, O(b + .12), -.1, f + .2, .36, .09, {
+			s.exterior && m < .05 && e.box(0, O(b + .12), -.1, d + .2, .36, .09, {
 				color: "#a7a5a0",
 				room: -1,
 				mat: "concrete"
 			}, .01, .4);
 		});
 		let te = new Xn();
-		te.name = `${a.kind}_${a.id}`, te.position.set(c, 0, d), te.rotation.y = -g, this.group.add(te);
-		let j = (e, t, n, r, i = te) => (e.position.set(t, r, n), i.add(e), e), ne = O(o.exterior ? .08 : 0), M = (e, t) => new Qi(new yo(e, t), new Pi({
+		te.name = `${a.kind}_${a.id}`, te.position.set(c, 0, u), te.rotation.y = -h, this.group.add(te);
+		let j = (e, t, n, r, i = te) => (e.position.set(t, r, n), i.add(e), e), ne = O(s.exterior ? .08 : 0), M = (e, t) => new Qi(new yo(e, t), new Pi({
 			color: "#a9c4d2",
 			transparent: !0,
 			opacity: .13,
 			side: 2,
 			depthWrite: !1
-		})), N = [D(y * .14), y > 0 ? i : r], P = [D(-y * .14), y > 0 ? r : i], re = (e, t, n, r, i, a, o = 0, s) => {
+		})), N = [D(_ * .14), _ > 0 ? i : r], P = [D(-_ * .14), _ > 0 ? r : i], re = (e, t, n, r, i, a, o = 0, s) => {
 			if (s) {
 				let [c, l] = s, u = t - i * 2, d = n - i * 2;
 				for (let t = 1; t < c; t++) j(this.leaf(.024, d, .034, a, N, P), r * (i + u * t / c), 0, o + n / 2, e);
@@ -15283,110 +15282,110 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 			]) j(this.leaf(l, u, .045, a, N, P), r * s, 0, o + c, e);
 			j(M(t - i * 2, n - i * 2), r * t / 2, 0, o + n / 2, e);
 		}, ie = (e, t) => {
-			for (let n of [-1, 1]) j(this.mesh(new Da(.13, .022, .022), "#8e9194", D(-.1), r), t, n * .05, m * .49, e);
+			for (let n of [-1, 1]) j(this.mesh(new Da(.13, .022, .022), "#8e9194", D(-.1), r), t, n * .05, p * .49, e);
 		}, ae = (e, t) => {
-			let n = new Xn(), r = m - .06, i = a.kind === "french" || a.kind === "gardendoor", s = a.bars ? [Math.max(2, Math.round(t / .42)), 3] : void 0, c = i ? S : o.exterior ? this.house.outside.door : "#f4f2ec";
-			if (j(n, -e * (f / 2 - .055), ne, h), i && s) {
+			let n = new Xn(), r = p - .06, i = a.kind === "french" || a.kind === "gardendoor", o = a.bars ? [Math.max(2, Math.round(t / .42)), 3] : void 0, c = i ? S : s.exterior ? this.house.outside.door : "#f4f2ec";
+			if (j(n, -e * (d / 2 - .055), ne, m), i && o) {
 				let i = r * .2;
-				j(this.leaf(t, i, .045, c, N, P), e * t / 2, 0, i / 2, n), j(this.leaf(t - .24, i - .16, .056, c, N, P), e * t / 2, 0, i / 2 + .03, n), re(n, t, r - i, e, .1, c, i, s);
+				j(this.leaf(t, i, .045, c, N, P), e * t / 2, 0, i / 2, n), j(this.leaf(t - .24, i - .16, .056, c, N, P), e * t / 2, 0, i / 2 + .03, n), re(n, t, r - i, e, .1, c, i, o);
 			} else if (i) re(n, t, r, e, .075, c);
 			else if (a.kind === "frontdoor") {
-				let i = m * .36;
-				j(this.leaf(t, i, .045, c, N, P), e * t / 2, 0, i / 2, n), re(n, t, r - i, e, .13, c, i, s);
+				let i = p * .36;
+				j(this.leaf(t, i, .045, c, N, P), e * t / 2, 0, i / 2, n), re(n, t, r - i, e, .13, c, i, o);
 			} else {
 				j(this.leaf(t, r, .045, c, N, P), e * t / 2, 0, r / 2, n);
-				for (let [r, i] of [[m * .28, m * .36], [m * .72, m * .38]]) j(this.leaf(t * .68, i, .054, o.exterior ? c : "#e9e6df", N, P), e * t / 2, 0, r, n);
+				for (let [r, i] of [[p * .28, p * .36], [p * .72, p * .38]]) j(this.leaf(t * .68, i, .054, s.exterior ? c : "#e9e6df", N, P), e * t / 2, 0, r, n);
 			}
 			ie(n, e * (t - .12)), A.push(() => {
-				n.rotation.y = y * e * E * k.open * 1.4;
+				n.rotation.y = _ * e * E * k.open * 1.4;
 			});
 		};
 		if (a.kind === "window" || a.kind === "glassdoor") {
-			let e = new Xn(), t = Math.max(2, Math.round(f / 1.2)), n = f / t;
-			if (j(e, 0, ne, h), a.kind === "window") {
-				if (j(M(f - .1, m - .1), 0, 0, m / 2, e), a.bars) {
-					let t = Math.max(2, Math.round(f / .42)), n = Math.max(2, Math.round(m / .45));
-					for (let n = 1; n < t; n++) j(this.leaf(.024, m - .11, .034, S, N, P), (n / t - .5) * (f - .11), 0, m / 2, e);
-					for (let t = 1; t < n; t++) j(this.leaf(f - .11, .024, .033, S, N, P), 0, 0, .055 + (m - .11) * t / n, e);
+			let e = new Xn(), t = Math.max(2, Math.round(d / 1.2)), n = d / t;
+			if (j(e, 0, ne, m), a.kind === "window") {
+				if (j(M(d - .1, p - .1), 0, 0, p / 2, e), a.bars) {
+					let t = Math.max(2, Math.round(d / .42)), n = Math.max(2, Math.round(p / .45));
+					for (let n = 1; n < t; n++) j(this.leaf(.024, p - .11, .034, S, N, P), (n / t - .5) * (d - .11), 0, p / 2, e);
+					for (let t = 1; t < n; t++) j(this.leaf(d - .11, .024, .033, S, N, P), 0, 0, .055 + (p - .11) * t / n, e);
 				}
 				if (a.entity) for (let [t, n, i, a] of [
 					[
-						-f / 2 + .08,
-						m / 2,
+						-d / 2 + .08,
+						p / 2,
 						.04,
-						m - .12
+						p - .12
 					],
 					[
-						f / 2 - .08,
-						m / 2,
+						d / 2 - .08,
+						p / 2,
 						.04,
-						m - .12
+						p - .12
 					],
 					[
 						0,
 						.08,
-						f - .12,
+						d - .12,
 						.04
 					],
 					[
 						0,
-						m - .08,
-						f - .12,
+						p - .08,
+						d - .12,
 						.04
 					]
 				]) j(this.mesh(new Da(i, a, .05), S, D(0), r), t, 0, n, e);
 				A.push(() => {
-					e.rotation.x = -y * k.open * .24;
+					e.rotation.x = -_ * k.open * .24;
 				});
 			} else {
-				for (let r = 0; r < t; r++) r !== (T > 0 ? 0 : t - 1) && j(M(n - .05, m - .1), (r + .5) * n - f / 2, 0, m / 2, e);
+				for (let r = 0; r < t; r++) r !== (T > 0 ? 0 : t - 1) && j(M(n - .05, p - .1), (r + .5) * n - d / 2, 0, p / 2, e);
 				let r = new Xn();
-				j(r, 0, O(-.045), .03, e), re(r, n, m - .07, T, .06, S), A.push(() => {
-					r.position.x = T * (-f / 2 + k.open * (n - .06));
+				j(r, 0, O(-.045), .03, e), re(r, n, p - .07, T, .06, S), A.push(() => {
+					r.position.x = T * (-d / 2 + k.open * (n - .06));
 				});
 			}
 		}
-		if ((a.kind === "door" || a.kind === "frontdoor" || a.kind === "gardendoor") && ae(T, f - .11), a.kind === "doubledoor" || a.kind === "french") for (let e of [-1, 1]) ae(e, (f - .115) / 2);
+		if ((a.kind === "door" || a.kind === "frontdoor" || a.kind === "gardendoor") && ae(T, d - .11), a.kind === "doubledoor" || a.kind === "french") for (let e of [-1, 1]) ae(e, (d - .115) / 2);
 		if (a.kind === "slidingdoor") {
-			let e = new Xn(), t = f + .04, n = o.exterior ? this.house.outside.door : "#f4f2ec";
-			j(e, 0, O(E < 0 ? b + .04 : -_ - .04), h), j(this.leaf(t, m + .02, .04, n, N, P), 0, 0, m / 2 + .012, e);
+			let e = new Xn(), t = d + .04, n = s.exterior ? this.house.outside.door : "#f4f2ec";
+			j(e, 0, O(E < 0 ? b + .04 : -v - .04), m), j(this.leaf(t, p + .02, .04, n, N, P), 0, 0, p / 2 + .012, e);
 			for (let n of [
 				-.3,
 				0,
 				.3
-			]) j(this.leaf(.012, m - .1, .046, "#d9d5cb", N, P), n * t, 0, m / 2, e);
+			]) j(this.leaf(.012, p - .1, .046, "#d9d5cb", N, P), n * t, 0, p / 2, e);
 			ie(e, -T * (t / 2 - .1)), A.push(() => {
-				e.position.x = T * k.open * (f - .03);
+				e.position.x = T * k.open * (d - .03);
 			});
 		}
-		let oe = (e, t, n, i, a, s, c, l = {}) => {
+		let oe = (e, t, n, i, a, o, c, l = {}) => {
 			let u = zd(t).clone();
 			u.needsUpdate = !0;
-			let d = this.mesh(new Da(i, 1, .025).translate(0, -.5, 0), e, D(n), o.exterior && n > .1 ? -1 : r, u, l);
+			let d = this.mesh(new Da(i, 1, .025).translate(0, -.5, 0), e, D(n), s.exterior && n > .1 ? -1 : r, u, l);
 			j(d, 0, O(n), c), A.push(() => {
-				let e = Math.max(s(), .02) * a;
+				let e = Math.max(o(), .02) * a;
 				d.scale.y = e, u.repeat.set(1, e / .4);
 			});
 		};
-		a.kind === "garage" && oe(nf(S), "slats", .06, f - .08, m - .05, () => 1 - k.open, p - .04);
-		let se = l(a);
+		a.kind === "garage" && oe(nf(S), "slats", .06, d - .08, p - .05, () => 1 - k.open, f - .04);
+		let se = o(a);
 		se.forEach((t, n) => {
 			if (!t) return;
-			let a = () => n ? k.closed2 : k.closed, s = (t, n, r, i, a, o, s = .01, l = i) => e.at(c, d, 0, v, () => e.box(0, O(t), n, r, i, l, {
+			let a = () => n ? k.closed2 : k.closed, o = (t, n, r, i, a, o, s = .01, l = i) => e.at(c, u, 0, g, () => e.box(0, O(t), n, r, i, l, {
 				color: a,
 				room: o
 			}, s, .4)), l = (e, t, n = {}) => {
-				oe(e, t, -_ - .05, f + .06, m + .06, a, p + .04, n), s(-_ - .05, p + .02, f + .1, .07, "#efece5", r, .02);
-			}, u = o.exterior ? -1 : i;
+				oe(e, t, -v - .05, d + .06, p + .06, a, f + .04, n), o(-v - .05, f + .02, d + .1, .07, "#efece5", r, .02);
+			}, h = s.exterior ? -1 : i;
 			switch (t.kind) {
 				case "shutter":
-					oe("#a9adb1", "slats", b - .05, f - .02, m, a, p), s(b - .03, p - .1, f, .1, "#8f9397", u);
+					oe("#a9adb1", "slats", b - .05, d - .02, p, a, f), o(b - .03, f - .1, d, .1, "#8f9397", h);
 					break;
 				case "screen":
-					oe("#4d5258", "carpet", b - .04, f - .02, m, a, p, {
+					oe("#4d5258", "carpet", b - .04, d - .02, p, a, f, {
 						transparent: !0,
 						opacity: .86
-					}), s(b - .02, p - .09, f, .1, S, u);
+					}), o(b - .02, f - .09, d, .1, S, h);
 					break;
 				case "blind":
 					l("#d9cdb9", "carpet");
@@ -15401,10 +15400,10 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 					});
 					break;
 				case "awning": {
-					let e = this.mesh(new Da(f + .4, .02, 1).translate(0, 0, .5), "#b98a5a", D(b + .6), u, zd("boards"));
-					j(e, 0, O(b), p + .12), e.rotation.x = y * .32, y < 0 && (e.rotation.y = Math.PI), A.push(() => {
+					let e = this.mesh(new Da(d + .4, .02, 1).translate(0, 0, .5), "#b98a5a", D(b + .6), h, zd("boards"));
+					j(e, 0, O(b), f + .12), e.rotation.x = _ * .32, _ < 0 && (e.rotation.y = Math.PI), A.push(() => {
 						e.scale.z = .08 + 1.7 * a();
-					}), s(b + .06, p + .06, f + .44, .12, "#d6d3cc", u, .03);
+					}), o(b + .06, f + .06, d + .44, .12, "#d6d3cc", h, .03);
 					break;
 				}
 				default: {
@@ -15424,32 +15423,32 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 						"#cfc3b0",
 						7,
 						{}
-					], o = h > .1 ? .18 : .09, c = h > .5 ? h - .2 : .02, l = Math.min(p + .14, this.floor.height - .03) - c, u = f / 2 + .16, d = t.kind === "vertical", m = (e) => d ? e * n % 1 * 2 - 1 : Math.sin(e * Math.PI * 2 * n);
+					], s = m > .1 ? .18 : .09, c = m > .5 ? m - .2 : .02, l = Math.min(f + .14, this.floor.height - .03) - c, u = d / 2 + .16, p = t.kind === "vertical", h = (e) => p ? e * n % 1 * 2 - 1 : Math.sin(e * Math.PI * 2 * n);
 					for (let t of [-1, 1]) {
-						let s = new yo(1, l, n * 8, 1), f = s.attributes.position;
-						for (let e = 0; e < f.count; e++) f.setZ(e, m(f.getX(e) + .5) * (d ? .02 : .035));
-						let p = new Float32Array(f.count * 3);
-						for (let e = 0; e < f.count; e++) p.fill(.8 + .2 * (d ? m(f.getX(e) + .5) : Math.sin((f.getX(e) + .5) * Math.PI * 2 * n + .7)), e * 3, e * 3 + 3);
-						s.setAttribute("color", new zr(p, 3));
-						let h = this.mesh(s.translate(-t * .5, 0, 0), e, D(-.15), r, null, {
+						let o = new yo(1, l, n * 8, 1), d = o.attributes.position;
+						for (let e = 0; e < d.count; e++) d.setZ(e, h(d.getX(e) + .5) * (p ? .02 : .035));
+						let f = new Float32Array(d.count * 3);
+						for (let e = 0; e < d.count; e++) f.fill(.8 + .2 * (p ? h(d.getX(e) + .5) : Math.sin((d.getX(e) + .5) * Math.PI * 2 * n + .7)), e * 3, e * 3 + 3);
+						o.setAttribute("color", new zr(f, 3));
+						let m = this.mesh(o.translate(-t * .5, 0, 0), e, D(-.15), r, null, {
 							vertexColors: !0,
 							...i
 						});
-						j(h, t * u, O(-_ - o), c + l / 2), A.push(() => {
-							h.scale.x = u * (.2 + .8 * a());
+						j(m, t * u, O(-v - s), c + l / 2), A.push(() => {
+							m.scale.x = u * (.2 + .8 * a());
 						});
 					}
-					s(-_ - o, c + l, u * 2, .025, "#3a3b3e", r);
+					o(-v - s, c + l, u * 2, .025, "#3a3b3e", r);
 				}
 			}
-		}), this.pick("opening", a.id, f, m, .4, c, d, h + m / 2, g);
+		}), this.pick("opening", a.id, d, p, .4, c, u, m + p / 2, h);
 		let ce = {
 			from: t.from,
 			to: t.to,
-			low: h,
-			high: p,
+			low: m,
+			high: f,
 			pass: (e, n) => {
-				let r = (e - t.from) / f, i = (n - h) / m;
+				let r = (e - t.from) / d, i = (n - m) / p;
 				return a.kind === "slidingdoor" ? +(T > 0 ? r < k.open : r > 1 - k.open) : a.kind === "frontdoor" && k.open <= .4 ? r > .18 && r < .82 && i > .42 && i < .92 ? .75 : 0 : w ? +(k.open > .4) : a.bars && (a.kind === "french" || a.kind === "gardendoor") && k.open <= .4 && i < .2 ? 0 : a.kind === "garage" ? +(i < k.open) : bd(se[0]?.kind, k.closed, r, i) * bd(se[1]?.kind, k.closed2, r, i);
 			}
 		};
@@ -15537,76 +15536,76 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 			step: l
 		}), this.pick("lamp", t.id, .28, a, .28, r, i, a / 2, 0);
 	}
-	lamp(e, t, n) {
-		if (t.kind === "column") return this.column(e, t, n);
-		let r = this.floor.height, i = t.z < 0 ? r + t.z : Math.min(t.z, r - .02), o = {
+	lamp(e, t, r) {
+		if (t.kind === "column") return this.column(e, t, r);
+		let i = this.floor.height, a = t.z < 0 ? i + t.z : Math.min(t.z, i - .02), o = {
 			color: "#26272a",
-			room: n
+			room: r
 		}, s = {
 			color: "#efeeea",
-			room: n
-		}, { x: c, y: l } = t, u = t.angle * Math.PI / 180, d, f = i, p = .55;
+			room: r
+		}, { x: c, y: l } = t, u = t.angle * Math.PI / 180, d, f = a, p = .55;
 		switch (t.kind) {
 			case "spot":
-				e.lathe(c, l, r, [
+				e.lathe(c, l, i, [
 					[.045, -.012],
 					[.062, -.012],
 					[.062, 0]
-				], s, 14), d = new Oa(.044, .044, .008, 18), f = r - .008, p = .4;
+				], s, 14), d = new Oa(.044, .044, .008, 18), f = i - .008, p = .4;
 				break;
 			case "ceiling":
-				d = new bo(.17, 24, 10).scale(1, .36, 1), f = r - .045, p = .9;
+				d = new bo(.17, 24, 10).scale(1, .36, 1), f = i - .045, p = .9;
 				break;
 			case "pendant":
-				e.lathe(c, l, i, [
+				e.lathe(c, l, a, [
 					[.17, -.02],
 					[.13, .08],
 					[.04, .15],
 					[.02, .2]
-				], o), e.lathe(c, l, i, [
+				], o), e.lathe(c, l, a, [
 					[.02, .19],
 					[.125, .075],
 					[.165, -.02]
 				], {
 					color: "#e9dcc0",
-					room: n
-				}), e.lathe(c, l, i, [[.005, .2], [.005, r - i]], o, 5), d = new bo(.055, 14, 10), f = i + .03;
+					room: r
+				}), e.lathe(c, l, a, [[.005, .2], [.005, i - a]], o, 5), d = new bo(.055, 14, 10), f = a + .03;
 				break;
 			case "wall":
-				e.at(c, l, i, t.angle, () => e.box(-.045, 0, -.06, .03, .1, .12, o, .01, .5)), d = new Oa(.05, .05, .22, 16);
+				e.at(c, l, a, t.angle, () => e.box(-.045, 0, -.06, .03, .1, .12, o, .01, .5)), d = new Oa(.05, .05, .22, 16);
 				break;
 			case "floor":
 			case "table": {
-				let n = t.kind === "floor" ? 0 : Math.max(i - .45, 0), r = t.kind === "floor" ? .2 : .14;
+				let n = t.kind === "floor" ? 0 : Math.max(a - .45, 0), r = t.kind === "floor" ? .2 : .14;
 				e.lathe(c, l, n, [
 					[r * .7, 0],
 					[r * .7, .02],
 					[.012, .03],
-					[.012, i - n - .08]
+					[.012, a - n - .08]
 				], o, 14), d = new Oa(r * .68, r, r * 1.35, 20, 1, !0), p = .9;
 				break;
 			}
 			case "chandelier": {
-				e.lathe(c, l, i, [[.004, .1], [.004, r - i]], o, 5), e.lathe(c, l, i, [
+				e.lathe(c, l, a, [[.004, .1], [.004, i - a]], o, 5), e.lathe(c, l, a, [
 					[.05, 0],
 					[.03, .1],
 					[0, .12]
 				], o, 12);
 				let t = [];
 				for (let n = 0; n < 6; n++) {
-					let r = n / 6 * Math.PI * 2, a = Math.cos(r), u = Math.sin(r);
-					e.at(c, l, i, r * 180 / Math.PI, () => e.box(.17, 0, .02, .32, .016, .016, o, .005, .5)), e.lathe(c + a * .33, l + u * .33, i, [[.012, .02], [.012, .07]], s, 8), t.push(new bo(.042, 12, 9).translate(a * .33, .1, u * .33));
+					let r = n / 6 * Math.PI * 2, i = Math.cos(r), u = Math.sin(r);
+					e.at(c, l, a, r * 180 / Math.PI, () => e.box(.17, 0, .02, .32, .016, .016, o, .005, .5)), e.lathe(c + i * .33, l + u * .33, a, [[.012, .02], [.012, .07]], s, 8), t.push(new bo(.042, 12, 9).translate(i * .33, .1, u * .33));
 				}
 				d = od(t), p = 1.1;
 				break;
 			}
 			case "updown":
-				e.at(c, l, i, t.angle, () => {
+				e.at(c, l, a, t.angle, () => {
 					e.box(-.05, 0, -.03, .03, .06, .06, o, .005, .5), e.box(0, 0, -.08, .075, .075, .16, o, .01, .5);
 				}), d = od([-.084, .084].map((e) => new Oa(.026, .026, .006, 14).translate(0, e, 0))), p = .45;
 				break;
 			case "bollard":
-				e.lathe(c, l, 0, [[.055, 0], [.055, Math.max(i - .09, .02)]], o, 14), e.lathe(c, l, i + .06, [
+				e.lathe(c, l, 0, [[.055, 0], [.055, Math.max(a - .09, .02)]], o, 14), e.lathe(c, l, a + .06, [
 					[0, 0],
 					[.07, 0],
 					[.07, .025],
@@ -15614,36 +15613,36 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 				], o, 14), d = new Oa(.047, .047, .14, 14);
 				break;
 			case "track": {
-				let n = Math.max(2, Math.round(t.length / .5)), a = [];
+				let n = Math.max(2, Math.round(t.length / .5)), r = [];
 				e.at(c, l, 0, t.angle, () => {
-					e.box(0, 0, r - .025, t.length, .035, .025, o, .004, .4);
+					e.box(0, 0, i - .025, t.length, .035, .025, o, .004, .4);
 					for (let s = 0; s < n; s++) {
 						let c = ((s + .5) / n - .5) * t.length;
-						e.lathe(c, 0, i, [
+						e.lathe(c, 0, a, [
 							[.038, 0],
 							[.038, .09],
 							[.012, .1],
-							[.012, Math.max(r - i - .02, .1)]
-						], o, 12), a.push(new Oa(.032, .032, .006, 14).translate(c, .004, 0));
+							[.012, Math.max(i - a - .02, .1)]
+						], o, 12), r.push(new Oa(.032, .032, .006, 14).translate(c, .004, 0));
 					}
-				}), d = od(a), p = .35;
+				}), d = od(r), p = .35;
 				break;
 			}
 			case "tube":
-				e.at(c, l, 0, t.angle, () => e.box(0, 0, i + .02, t.length, .08, Math.max(r - i - .02, .03), s, .008, .4)), d = new Oa(.018, .018, t.length - .06, 12).rotateZ(Math.PI / 2), p = .5;
+				e.at(c, l, 0, t.angle, () => e.box(0, 0, a + .02, t.length, .08, Math.max(i - a - .02, .03), s, .008, .4)), d = new Oa(.018, .018, t.length - .06, 12).rotateZ(Math.PI / 2), p = .5;
 				break;
 			case "string": {
-				let n = Math.max(3, Math.round(t.length / .35)), r = [], a = (e) => -Math.min(.28, t.length * .07) * (1 - (e * 2 - 1) ** 2);
-				e.at(c, l, i, t.angle, () => {
+				let n = Math.max(3, Math.round(t.length / .35)), r = [], i = (e) => -Math.min(.28, t.length * .07) * (1 - (e * 2 - 1) ** 2);
+				e.at(c, l, a, t.angle, () => {
 					for (let r = 0; r < n; r++) {
-						let i = r / n, s = (r + 1) / n, c = t.length, l = [
-							(i - .5) * c,
+						let a = r / n, s = (r + 1) / n, c = t.length, l = [
+							(a - .5) * c,
 							0,
-							a(i)
+							i(a)
 						], u = [
 							(s - .5) * c,
 							0,
-							a(s)
+							i(s)
 						], d = (e, t) => [
 							e[0],
 							0,
@@ -15656,20 +15655,20 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 						], o, 1);
 					}
 				});
-				for (let e = 0; e <= n; e++) r.push(new bo(.03, 10, 8).translate((e / n - .5) * t.length, a(e / n) - .03, 0));
+				for (let e = 0; e <= n; e++) r.push(new bo(.03, 10, 8).translate((e / n - .5) * t.length, i(e / n) - .03, 0));
 				d = od(r), p = .4;
 				break;
 			}
-			default: e.at(c, l, i, t.angle, () => e.box(0, 0, 0, t.length, .03, .015, {
+			default: e.at(c, l, a, t.angle, () => e.box(0, 0, 0, t.length, .03, .015, {
 				color: "#c9cacb",
-				room: n
+				room: r
 			}, .003, .4)), d = new Da(t.length, .012, .022), p = .35;
 		}
 		let m = this.mesh(d, "#f2eee4", [
 			c,
 			l,
 			f - .12
-		], n);
+		], r);
 		m.name = `lamp_${t.id}`, m.position.set(c, f, l), m.rotation.y = -u, this.group.add(m);
 		let h = new Di(new pi({
 			map: $d(),
@@ -15678,9 +15677,9 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 			depthWrite: !1,
 			opacity: 0
 		}));
-		h.scale.setScalar(p), h.position.set(c, f - .02, l), a(t.kind) && h.scale.set(t.length, .3, 1), this.group.add(h), this.lamps.push({
+		h.scale.setScalar(p), h.position.set(c, f - .02, l), n(t.kind) && h.scale.set(t.length, .3, 1), this.group.add(h), this.lamps.push({
 			lamp: t,
-			room: n,
+			room: r,
 			now: [
 				0,
 				0,
@@ -15695,80 +15694,80 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 			halo: h,
 			moving: this.moving[this.moving.length - 1]
 		});
-		let g = a(t.kind) ? t.length : .4;
-		this.pick("lamp", t.id, g, t.kind === "floor" ? i + .2 : .42, .4, c, l, t.kind === "floor" ? i / 2 : f, u);
+		let g = n(t.kind) ? t.length : .4;
+		this.pick("lamp", t.id, g, t.kind === "floor" ? a + .2 : .42, .4, c, l, t.kind === "floor" ? a / 2 : f, u);
 	}
-	item(e) {
-		let t = f(e, this.floor.height), n = e.angle * Math.PI / 180, r = new Xn(), a = e.flip ? -1 : 1;
-		r.position.set(e.x, t, e.y), r.rotation.y = -n;
-		let o = (e, t, n, i) => (e.position.set(t * a, i, n), r.add(e), e), s = {
+	item(t) {
+		let n = e(t, this.floor.height), i = t.angle * Math.PI / 180, a = new Xn(), o = t.flip ? -1 : 1;
+		a.position.set(t.x, n, t.y), a.rotation.y = -i;
+		let s = (e, t, n, r) => (e.position.set(t * o, r, n), a.add(e), e), c = {
 			tv: [
 				.04,
-				Math.min(e.d, .05) / 2 + .004,
+				Math.min(t.d, .05) / 2 + .004,
 				.02,
-				e.h - .02
+				t.h - .02
 			],
 			monitor: [
 				.03,
 				.019,
-				e.h * .24 + .015,
-				e.h - .015
+				t.h * .24 + .015,
+				t.h - .015
 			],
 			tablet: [
 				.024,
-				e.d / 2 + .006,
+				t.d / 2 + .006,
 				.012,
-				e.h - .012
+				t.h - .012
 			]
-		}[e.kind];
-		if (s) {
-			let t = document.createElement("canvas");
-			t.width = 64, t.height = 36;
-			let n = t.getContext("2d"), r = n.createLinearGradient(0, 0, 64, 36);
+		}[t.kind];
+		if (c) {
+			let e = document.createElement("canvas");
+			e.width = 64, e.height = 36;
+			let n = e.getContext("2d"), r = n.createLinearGradient(0, 0, 64, 36);
 			r.addColorStop(0, "#3a6ea8"), r.addColorStop(.5, "#9cc4d8"), r.addColorStop(1, "#d99a62"), n.fillStyle = r, n.fillRect(0, 0, 64, 36);
-			let [i, a, c, l] = s, u = new Pi({
-				map: new Ca(t),
+			let [i, a, o, l] = c, u = new Pi({
+				map: new Ca(e),
 				color: 0,
 				side: 2
 			});
-			o(new Qi(new yo(e.w - i, l - c), u), 0, a, (c + l) / 2), this.screens.push({
-				item: e,
+			s(new Qi(new yo(t.w - i, l - o), u), 0, a, (o + l) / 2), this.screens.push({
+				item: t,
 				material: u,
 				on: !1
 			});
 		}
-		let c = qd.of(e);
-		c && (o(c.mesh, 0, 0, 0), this.waves.push(c));
-		let l = Yd.of(e, $d());
-		if (l) {
-			for (let e of l.sprites) o(e, e.position.x, e.position.z, e.position.y);
-			this.glows.push(l);
+		let l = qd.of(t);
+		l && (s(l.mesh, 0, 0, 0), this.waves.push(l));
+		let u = Yd.of(t, $d());
+		if (u) {
+			for (let e of u.sprites) s(e, e.position.x, e.position.z, e.position.y);
+			this.glows.push(u);
 		}
-		if (e.kind === "fan" || e.kind === "ceilingfan") {
-			let n = new Xn(), r = e.kind === "fan", i = e.w / 2, a = this.floor.rooms.findIndex((t) => !t.outdoor && y([e.x, e.y], t.points)), s = [
-				e.x,
-				e.y,
-				t + (r ? e.h - i : .03)
+		if (t.kind === "fan" || t.kind === "ceilingfan") {
+			let e = new Xn(), i = t.kind === "fan", a = t.w / 2, o = this.floor.rooms.findIndex((e) => !e.outdoor && r([t.x, t.y], e.points)), c = [
+				t.x,
+				t.y,
+				n + (i ? t.h - a : .03)
 			];
-			for (let t = 0; t < (r ? 3 : 5); t++) {
-				let o = new Xn(), c = this.mesh(r ? new Da(i * .78, i * .42, .008).translate(i * .46, 0, 0) : new Da(i - .1, .012, .14).translate(i / 2 + .05, 0, 0), r ? "#b9c4cb" : e.color, s, a);
-				c.rotation[r ? "y" : "x"] = .22, o.add(c), o.rotation[r ? "z" : "y"] = t / (r ? 3 : 5) * Math.PI * 2, n.add(o);
+			for (let n = 0; n < (i ? 3 : 5); n++) {
+				let r = new Xn(), s = this.mesh(i ? new Da(a * .78, a * .42, .008).translate(a * .46, 0, 0) : new Da(a - .1, .012, .14).translate(a / 2 + .05, 0, 0), i ? "#b9c4cb" : t.color, c, o);
+				s.rotation[i ? "y" : "x"] = .22, r.add(s), r.rotation[i ? "z" : "y"] = n / (i ? 3 : 5) * Math.PI * 2, e.add(r);
 			}
-			if (r) for (let [t, n] of [
-				[i, .07],
-				[i, -.03],
-				[i * .55, .075],
+			if (i) for (let [e, n] of [
+				[a, .07],
+				[a, -.03],
+				[a * .55, .075],
 				[.05, .08]
-			]) o(this.mesh(new xo(t, .006, 5, 30), "#d5d8da", s, a), 0, n, e.h - i);
-			o(n, 0, r ? .02 : 0, r ? e.h - i : .06), this.spinners.push({
-				item: e,
-				group: n,
+			]) s(this.mesh(new xo(e, .006, 5, 30), "#d5d8da", c, o), 0, n, t.h - a);
+			s(e, 0, i ? .02 : 0, i ? t.h - a : .06), this.spinners.push({
+				item: t,
+				group: e,
 				on: !1,
-				speed: r ? 14 : 5,
-				axis: r ? "z" : "y"
+				speed: i ? 14 : 5,
+				axis: i ? "z" : "y"
 			});
 		}
-		r.children.length && this.group.add(r), this.pick("item", e.id, e.w, Math.max(e.h, .1), Math.max(e.d, .15), e.x, e.y, t + e.h / 2, n, e.kind === "solar"), this.picks[this.picks.length - 1].userData.over = !!i[e.kind]?.over;
+		a.children.length && this.group.add(a), this.pick("item", t.id, t.w, Math.max(t.h, .1), Math.max(t.d, .15), t.x, t.y, n + t.h / 2, i, t.kind === "solar"), this.picks[this.picks.length - 1].userData.over = !!_[t.kind]?.over;
 	}
 	roofs(e) {
 		let t = this.house.outside;
@@ -16181,67 +16180,67 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 	}
 	windows() {
 		let e = new Float32Array(this.floor.rooms.length);
-		for (let { placed: t, closed: n, closed2: r, open: i } of this.openings) {
-			let a = t.opening;
-			if (!t.run.exterior || s(a.kind) && a.kind !== "frontdoor" && i < .4) continue;
-			let o = l(a), c = a.kind === "garage" ? i : a.kind === "frontdoor" ? Math.max(i, .3) : (o[0] ? xd(o[0].kind, n) : 1) * (o[1] ? xd(o[1].kind, r) : 1), u = this.floor.rooms.findIndex((e) => !e.outdoor && y([t.x - t.run.out[0] * .3, t.y - t.run.out[1] * .3], e.points));
-			u >= 0 && (e[u] += (t.to - t.from) * a.height * c);
+		for (let { placed: t, closed: n, closed2: i, open: a } of this.openings) {
+			let s = t.opening;
+			if (!t.run.exterior || l(s.kind) && s.kind !== "frontdoor" && a < .4) continue;
+			let c = o(s), u = s.kind === "garage" ? a : s.kind === "frontdoor" ? Math.max(a, .3) : (c[0] ? xd(c[0].kind, n) : 1) * (c[1] ? xd(c[1].kind, i) : 1), d = this.floor.rooms.findIndex((e) => !e.outdoor && r([t.x - t.run.out[0] * .3, t.y - t.run.out[1] * .3], e.points));
+			d >= 0 && (e[d] += (t.to - t.from) * s.height * u);
 		}
-		let t = this.floor.rooms.map((t, n) => Math.min(1, e[n] / Math.max(Math.abs(g(t.points)) * .12, .5)));
-		for (let { placed: e, open: n } of this.openings) {
-			if (e.run.exterior || n < .4) continue;
-			let r = [.3, -.3].map((t) => this.floor.rooms.findIndex((n) => !n.outdoor && y([e.x + e.run.out[0] * t, e.y + e.run.out[1] * t], n.points)));
-			if (r.includes(-1)) continue;
-			let i = Math.min(.7, (e.to - e.from) * .4), [a, o] = [t[r[0]], t[r[1]]];
-			t[r[0]] = Math.max(a, o * i), t[r[1]] = Math.max(o, a * i);
+		let n = this.floor.rooms.map((n, r) => Math.min(1, e[r] / Math.max(Math.abs(t(n.points)) * .12, .5)));
+		for (let { placed: e, open: t } of this.openings) {
+			if (e.run.exterior || t < .4) continue;
+			let i = [.3, -.3].map((t) => this.floor.rooms.findIndex((n) => !n.outdoor && r([e.x + e.run.out[0] * t, e.y + e.run.out[1] * t], n.points)));
+			if (i.includes(-1)) continue;
+			let a = Math.min(.7, (e.to - e.from) * .4), [o, s] = [n[i[0]], n[i[1]]];
+			n[i[0]] = Math.max(o, s * a), n[i[1]] = Math.max(s, o * a);
 		}
-		return t;
+		return n;
 	}
 	compose(e) {
-		let { light: t, base: n, color: r, points: i, rooms: o, free: s } = this, c = _d(this.sunNow.elevation).map((e) => .07 + e * .95), l = this.windows(), u = i.count, d = i.normal, f = this.floor.rooms.map((e, t) => _d(this.sunNow.elevation, l[t]).slice());
-		for (let e of this.lamps) if (e.now.some((e) => e > .002) && (e.reach ??= pd(ud(e.lamp, this.floor.height), this.walls, this.blocks, i), e.room >= 0)) {
-			let t = this.floor.rooms[e.room].points, n = Math.abs(g(t)), r = t.reduce((e, n, r) => e + Math.hypot(t[(r + 1) % t.length][0] - n[0], t[(r + 1) % t.length][1] - n[1]), 0), i = gd(e.lamp.lumen, n * 2 + r * this.floor.height);
-			for (let t = 0; t < 3; t++) f[e.room][t] += i * e.now[t] * 1.6;
+		let { light: i, base: a, color: o, points: s, rooms: c, free: l } = this, u = _d(this.sunNow.elevation).map((e) => .07 + e * .95), d = this.windows(), f = s.count, p = s.normal, m = this.floor.rooms.map((e, t) => _d(this.sunNow.elevation, d[t]).slice());
+		for (let e of this.lamps) if (e.now.some((e) => e > .002) && (e.reach ??= pd(ud(e.lamp, this.floor.height), this.walls, this.blocks, s), e.room >= 0)) {
+			let n = this.floor.rooms[e.room].points, r = Math.abs(t(n)), i = n.reduce((e, t, r) => e + Math.hypot(n[(r + 1) % n.length][0] - t[0], n[(r + 1) % n.length][1] - t[1]), 0), a = gd(e.lamp.lumen, r * 2 + i * this.floor.height);
+			for (let t = 0; t < 3; t++) m[e.room][t] += a * e.now[t] * 1.6;
 		}
 		for (let { item: e, on: t } of this.screens) if (t) {
-			let t = this.floor.rooms.findIndex((t) => !t.outdoor && y([e.x, e.y], t.points));
-			t >= 0 && (f[t][0] += .015, f[t][1] += .022, f[t][2] += .035);
+			let t = this.floor.rooms.findIndex((t) => !t.outdoor && r([e.x, e.y], t.points));
+			t >= 0 && (m[t][0] += .015, m[t][1] += .022, m[t][2] += .035);
 		}
-		for (let e = 0, n = 0; e < u; e++, n += 3) {
-			let r = o[e] === -2 ? Zd : o[e] < 0 ? c : f[o[e]], i = .86 + .1 * d[n + 2] + .05 * d[n] - .03 * d[n + 1], a = s[e] * i;
-			t[n] = r[0] * a, t[n + 1] = r[1] * a, t[n + 2] = r[2] * a;
+		for (let e = 0, t = 0; e < f; e++, t += 3) {
+			let n = c[e] === -2 ? Zd : c[e] < 0 ? u : m[c[e]], r = .86 + .1 * p[t + 2] + .05 * p[t] - .03 * p[t + 1], a = l[e] * r;
+			i[t] = n[0] * a, i[t + 1] = n[1] * a, i[t + 2] = n[2] * a;
 		}
-		for (let { reach: e, now: n } of this.lamps) if (e && n.some((e) => e > .002)) for (let r = 0; r < e.index.length; r++) {
-			let i = e.index[r] * 3, a = e.value[r];
-			t[i] += a * n[0], t[i + 1] += a * n[1], t[i + 2] += a * n[2];
+		for (let { reach: e, now: t } of this.lamps) if (e && t.some((e) => e > .002)) for (let n = 0; n < e.index.length; n++) {
+			let r = e.index[n] * 3, a = e.value[n];
+			i[r] += a * t[0], i[r + 1] += a * t[1], i[r + 2] += a * t[2];
 		}
-		let p = this.keyOfSun();
-		if (this.sunKey !== p || !this.sun) {
+		let h = this.keyOfSun();
+		if (this.sunKey !== h || !this.sun) {
 			let e = this.sunNow.elevation * Math.PI / 180, t = (this.sunNow.azimuth - this.house.north) * Math.PI / 180;
 			this.sun = md([
 				Math.sin(t) * Math.cos(e),
 				-Math.cos(t) * Math.cos(e),
 				Math.sin(e)
-			], this.walls, this.blocks, i, this.floor.height, this.indoors), this.sunKey = p, this.sunAt = performance.now();
+			], this.walls, this.blocks, s, this.floor.height, this.indoors), this.sunKey = h, this.sunAt = performance.now();
 		}
-		let m = vd(this.sunNow.elevation);
-		if (m[0] > 0) for (let e = 0; e < this.sun.index.length; e++) {
-			let n = this.sun.index[e] * 3, r = this.sun.value[e];
-			t[n] += r * m[0], t[n + 1] += r * m[1], t[n + 2] += r * m[2];
+		let g = vd(this.sunNow.elevation);
+		if (g[0] > 0) for (let e = 0; e < this.sun.index.length; e++) {
+			let t = this.sun.index[e] * 3, n = this.sun.value[e];
+			i[t] += n * g[0], i[t + 1] += n * g[1], i[t + 2] += n * g[2];
 		}
-		for (let e = 0; e < u * 3; e++) r[e] = n[e] * t[e];
+		for (let e = 0; e < f * 3; e++) o[e] = a[e] * i[e];
 		for (let e of this.attributes) e.needsUpdate = !0;
 		this.moving.forEach((e, t) => {
 			let n = (this.staticCount + t) * 3;
-			e.material.color.setRGB(r[n] * 1.15, r[n + 1] * 1.15, r[n + 2] * 1.15);
+			e.material.color.setRGB(o[n] * 1.15, o[n + 1] * 1.15, o[n + 2] * 1.15);
 		});
-		for (let { now: e, bulb: t, halo: n, lamp: r } of this.lamps) {
-			let i = Math.max(...e);
-			if (i > .004) {
-				let r = .55 + .75 * Math.min(i, 1), a = Math.max(...e);
-				t.material.color.setRGB(e[0] / a * r, e[1] / a * r, e[2] / a * r), n.material.color.setRGB(e[0] / a, e[1] / a, e[2] / a);
+		for (let { now: e, bulb: t, halo: r, lamp: i } of this.lamps) {
+			let a = Math.max(...e);
+			if (a > .004) {
+				let n = .55 + .75 * Math.min(a, 1), i = Math.max(...e);
+				t.material.color.setRGB(e[0] / i * n, e[1] / i * n, e[2] / i * n), r.material.color.setRGB(e[0] / i, e[1] / i, e[2] / i);
 			}
-			n.material.opacity = Math.min(i, 1) * (a(r.kind) ? .25 : .5), n.visible = i > .004;
+			r.material.opacity = Math.min(a, 1) * (n(i.kind) ? .25 : .5), r.visible = a > .004;
 		}
 		for (let { color: e, own: t, bulbs: n, step: r } of this.shades) {
 			let i = e.array, a = i.length / 3 / 49, o = n[0].lamp.z + n[n.length - 1].lamp.z, s = [
@@ -16294,7 +16293,7 @@ var ef = (e) => go.triangulateShape(e.map(([e, t]) => new U(e, t)), []), tf = cl
 	"switch",
 	"input_boolean",
 	"group"
-].includes(e.split(".")[0]), af = (e, t) => e.area && t?.areas?.[e.area]?.name || e.name, of = (e, t) => e.rooms.filter((e) => y(t, e.points)).sort((e, t) => Math.abs(g(e.points)) - Math.abs(g(t.points)))[0];
+].includes(e.split(".")[0]), af = (e, t) => e.area && t?.areas?.[e.area]?.name || e.name, of = (e, n) => e.rooms.filter((e) => r(n, e.points)).sort((e, n) => Math.abs(t(e.points)) - Math.abs(t(n.points)))[0];
 function sf(e) {
 	let t = e?.attributes.entity_id;
 	return Array.isArray(t) ? t.filter((e) => typeof e == "string") : [];
@@ -16303,41 +16302,41 @@ var cf = (e) => Object.values(e).filter((e) => !!e && [
 	"light",
 	"switch",
 	"group"
-].includes(e.entity_id.split(".")[0]) && (sf(e).some(rf) || !!e.attributes.is_hue_group || !!e.attributes.is_deconz_group)).sort((n, r) => t(e, n.entity_id).localeCompare(t(e, r.entity_id))), lf = (e) => `group:${e.id}`;
-function uf(e, n, r) {
+].includes(e.entity_id.split(".")[0]) && (sf(e).some(rf) || !!e.attributes.is_hue_group || !!e.attributes.is_deconz_group)).sort((t, n) => d(e, t.entity_id).localeCompare(d(e, n.entity_id))), lf = (e) => `group:${e.id}`;
+function uf(e, t, n) {
 	if (!e.startsWith("group:")) return {
 		ref: e,
-		name: t(r, e),
+		name: d(n, e),
 		entities: [e],
-		group: sf(r[e]).length > 0,
+		group: sf(n[e]).length > 0,
 		own: !1
 	};
-	let i = n.groups?.find((t) => lf(t) === e);
-	return i && {
+	let r = t.groups?.find((t) => lf(t) === e);
+	return r && {
 		ref: e,
-		name: i.name,
-		entities: i.entities,
+		name: r.name,
+		entities: r.entities,
 		group: !0,
 		own: !0
 	};
 }
-function df(e, r, i, a, o) {
-	let s = r.lamps.filter((t) => of(r, [t.x, t.y])?.id === e.id).flatMap(n), c = e.area ? Object.entries(o?.entities || {}).filter(([t, n]) => n && t.startsWith("light.") && a[t] && !n.hidden && !n.entity_category && (n.area_id || n.device_id && o?.devices?.[n.device_id]?.area_id) === e.area).map(([e]) => e).sort((e, n) => t(a, e).localeCompare(t(a, n))) : [], l = [.../* @__PURE__ */ new Set([...s, ...c])], u = new Set(l.flatMap((e) => sf(a[e])));
-	l = l.filter((e) => !u.has(e));
-	for (let e of i.groups || []) if (e.entities.length > 1 && e.entities.every((e) => l.includes(e))) {
-		let t = l.findIndex((t) => e.entities.includes(t));
-		l[t] = lf(e), l = l.filter((t) => !e.entities.includes(t));
+function df(e, t, n, r, a) {
+	let o = t.lamps.filter((n) => of(t, [n.x, n.y])?.id === e.id).flatMap(i), s = e.area ? Object.entries(a?.entities || {}).filter(([t, n]) => n && t.startsWith("light.") && r[t] && !n.hidden && !n.entity_category && (n.area_id || n.device_id && a?.devices?.[n.device_id]?.area_id) === e.area).map(([e]) => e).sort((e, t) => d(r, e).localeCompare(d(r, t))) : [], c = [.../* @__PURE__ */ new Set([...o, ...s])], l = new Set(c.flatMap((e) => sf(r[e])));
+	c = c.filter((e) => !l.has(e));
+	for (let e of n.groups || []) if (e.entities.length > 1 && e.entities.every((e) => c.includes(e))) {
+		let t = c.findIndex((t) => e.entities.includes(t));
+		c[t] = lf(e), c = c.filter((t) => !e.entities.includes(t));
 	}
-	return l;
+	return c;
 }
 var ff = (e, t, n, r, i) => (e.lights || df(e, t, n, r, i)).map((e) => uf(e, n, r)).filter((e) => !!e);
-function pf(t, n) {
-	let r = t.entities.map((e) => n[e]).filter((e) => e?.state === "on"), i = r.filter((e) => typeof e.attributes.brightness == "number"), a = t.entities.filter((e) => e.startsWith("light.") && (n[e]?.attributes.supported_color_modes || []).some((e) => e !== "onoff"));
+function pf(e, t) {
+	let n = e.entities.map((e) => t[e]).filter((e) => e?.state === "on"), r = n.filter((e) => typeof e.attributes.brightness == "number"), i = e.entities.filter((e) => e.startsWith("light.") && (t[e]?.attributes.supported_color_modes || []).some((e) => e !== "onoff"));
 	return {
-		on: r.length > 0,
-		gone: t.entities.every((t) => e(n, t)),
-		dimmable: a,
-		level: r.length ? i.length ? Math.max(1, Math.round(i.reduce((e, t) => e + t.attributes.brightness, 0) / i.length / 2.55)) : 100 : 0
+		on: n.length > 0,
+		gone: e.entities.every((e) => p(t, e)),
+		dimmable: i,
+		level: n.length ? r.length ? Math.max(1, Math.round(r.reduce((e, t) => e + t.attributes.brightness, 0) / r.length / 2.55)) : 100 : 0
 	};
 }
 // node_modules/three/examples/jsm/controls/OrbitControls.js
@@ -16826,7 +16825,7 @@ var If = class {
 			}
 			if (t.moved || e.type === "pointercancel") return;
 			let n = this.hit(e.clientX, e.clientY);
-			this.view === "inside" && !n.pick && n.point && this.floor?.rooms.some((e) => y(n.point, e.points)) ? (this.walk = new W(n.point[0], this.camera.position.y, n.point[1]), this.draw()) : this.onTap?.(n);
+			this.view === "inside" && !n.pick && n.point && this.floor?.rooms.some((e) => r(n.point, e.points)) ? (this.walk = new W(n.point[0], this.camera.position.y, n.point[1]), this.draw()) : this.onTap?.(n);
 		}, this.wheel = (e) => {
 			this.view === "inside" && (this.camera.fov = Math.min(Math.max(this.camera.fov + e.deltaY * .03, 32), 80), this.camera.updateProjectionMatrix(), this.draw());
 		}, this.calm = matchMedia("(prefers-reduced-motion: reduce)"), this.rest = 0, this.tick = (e) => {
@@ -16927,23 +16926,23 @@ var If = class {
 	look() {
 		let e = this.floor;
 		if (!e || this.view === "inside") return;
-		let [t, n, r, i] = o(this.view === "outside" ? { rooms: e.rooms.filter((e) => !e.outdoor) } : e), a = r - t, s = i - n, c = this.view === "outside", l = c ? [...this.levels.values()].at(-1) + 4 : 0;
+		let [t, n, r, i] = a(this.view === "outside" ? { rooms: e.rooms.filter((e) => !e.outdoor) } : e), o = r - t, s = i - n, c = this.view === "outside", l = c ? [...this.levels.values()].at(-1) + 4 : 0;
 		this.camera.fov = 36, this.camera.updateProjectionMatrix();
-		let u = Math.tan(this.camera.fov / 2 * Math.PI / 180), d = c ? Math.max((a + s) * .95 / this.camera.aspect, l * 2.05) / 2 / u + s / 2 : Math.max((a * 1.14 + 1.6) / this.camera.aspect, s * .95 + 2.6) / 2 / u, f = new W((t + r) / 2, c ? l * .42 : .2, (n + i) / 2), p = c ? 1.36 : .42, m = c ? .55 : 0;
+		let u = Math.tan(this.camera.fov / 2 * Math.PI / 180), d = c ? Math.max((o + s) * .95 / this.camera.aspect, l * 2.05) / 2 / u + s / 2 : Math.max((o * 1.14 + 1.6) / this.camera.aspect, s * .95 + 2.6) / 2 / u, f = new W((t + r) / 2, c ? l * .42 : .2, (n + i) / 2), p = c ? 1.36 : .42, m = c ? .55 : 0;
 		this.controls.target.copy(f), this.controls.minDistance = 2, this.controls.maxDistance = Math.max(d * 2.2, 14), this.controls.maxPolarAngle = c ? 1.53 : 1.25, this.camera.position.set(f.x + Math.sin(m) * Math.sin(p) * d, f.y + Math.cos(p) * d, f.z + Math.cos(m) * Math.sin(p) * d), this.controls.update(), this.draw();
 	}
 	enter(e) {
 		let t = this.floor;
 		if (!t) return;
-		let n = t.rooms.filter((e) => !e.outdoor), r = e ? void 0 : [...n].sort((e, t) => Lf(t.points) - Lf(e.points))[0], [i, a] = e || (r ? c(r.points) : [0, 0]), o = n.find((e) => y([i, a], e.points)), s = [i, a];
-		if (o && !e) {
-			let e = [...o.points].sort((e, t) => Math.hypot(t[0] - i, t[1] - a) - Math.hypot(e[0] - i, e[1] - a))[0];
-			s = [i + (e[0] - i) * .72, a + (e[1] - a) * .72], this.eye = {
-				yaw: Math.atan2(-(i - s[0]), -(a - s[1])),
+		let n = t.rooms.filter((e) => !e.outdoor), i = e ? void 0 : [...n].sort((e, t) => Lf(t.points) - Lf(e.points))[0], [a, o] = e || (i ? m(i.points) : [0, 0]), s = n.find((e) => r([a, o], e.points)), c = [a, o];
+		if (s && !e) {
+			let e = [...s.points].sort((e, t) => Math.hypot(t[0] - a, t[1] - o) - Math.hypot(e[0] - a, e[1] - o))[0];
+			c = [a + (e[0] - a) * .72, o + (e[1] - o) * .72], this.eye = {
+				yaw: Math.atan2(-(a - c[0]), -(o - c[1])),
 				pitch: -.12
 			};
 		}
-		this.camera.position.set(s[0], (this.levels.get(t.id) || 0) + 1.6, s[1]), this.camera.fov = 64, this.camera.updateProjectionMatrix(), this.turn();
+		this.camera.position.set(c[0], (this.levels.get(t.id) || 0) + 1.6, c[1]), this.camera.fov = 64, this.camera.updateProjectionMatrix(), this.turn();
 	}
 	turn() {
 		this.camera.rotation.set(this.eye.pitch, this.eye.yaw, 0, "YXZ"), this.draw();
@@ -16968,9 +16967,9 @@ var If = class {
 		let r = new W(e, n + (this.view === "cut" ? 0 : this.levels.get(this.active) || 0), t).project(this.camera);
 		return r.z > 1 || r.z < -1 ? void 0 : [(r.x + 1) / 2 * this.size[0], (1 - r.y) / 2 * this.size[1]];
 	}
-	mark(e) {
+	mark(t) {
 		for (let e of [...this.marks.children]) e.geometry.dispose(), e.removeFromParent();
-		let t = this.floor, n = (e, t, n, r, i, a = 16747068) => {
+		let r = this.floor, i = (e, t, n, r, i, a = 16747068) => {
 			let o = new ba(new Pa(e, 1), new ca({
 				color: a,
 				depthTest: !1,
@@ -16979,24 +16978,24 @@ var If = class {
 			}));
 			o.position.set(t, r, n), o.rotation.y = -i, o.renderOrder = 9, this.marks.add(o);
 		};
-		if (e && t) {
-			if (e.type === "lamp") {
-				let r = t.lamps.find((t) => t.id === e.id);
-				if (r) {
-					let e = r.z < 0 ? t.height + r.z : r.z;
-					if (n(new Da(Math.max(.25, r.length), .2, .25), r.x, r.y, e, r.angle * Math.PI / 180), r.beam < 175 && !a(r.kind) && r.kind !== "wall" && r.kind !== "updown") {
-						let t = Math.min(e, .9);
-						n(new ka(Math.tan(r.beam / 360 * Math.PI) * t, t, 24, 1, !0), r.x, r.y, e - t / 2, 0, 16762219);
+		if (t && r) {
+			if (t.type === "lamp") {
+				let e = r.lamps.find((e) => e.id === t.id);
+				if (e) {
+					let t = e.z < 0 ? r.height + e.z : e.z;
+					if (i(new Da(Math.max(.25, e.length), .2, .25), e.x, e.y, t, e.angle * Math.PI / 180), e.beam < 175 && !n(e.kind) && e.kind !== "wall" && e.kind !== "updown") {
+						let n = Math.min(t, .9);
+						i(new ka(Math.tan(e.beam / 360 * Math.PI) * n, n, 24, 1, !0), e.x, e.y, t - n / 2, 0, 16762219);
 					}
 				}
 			}
-			if (e.type === "item") {
-				let r = t.items.find((t) => t.id === e.id);
-				r && n(new Da(r.w + .06, r.h + .04, r.d + .06), r.x, r.y, f(r, t.height) + r.h / 2, r.angle * Math.PI / 180);
+			if (t.type === "item") {
+				let n = r.items.find((e) => e.id === t.id);
+				n && i(new Da(n.w + .06, n.h + .04, n.d + .06), n.x, n.y, e(n, r.height) + n.h / 2, n.angle * Math.PI / 180);
 			}
-			if (e.type === "opening") {
-				let r = p(t).find((t) => t.opening.id === e.id);
-				r && n(new Da(r.to - r.from + .05, r.opening.height + .05, .4), r.x, r.y, r.opening.sill + r.opening.height / 2, Math.atan2(r.run.dir[1], r.run.dir[0]));
+			if (t.type === "opening") {
+				let e = f(r).find((e) => e.opening.id === t.id);
+				e && i(new Da(e.to - e.from + .05, e.opening.height + .05, .4), e.x, e.y, e.opening.sill + e.opening.height / 2, Math.atan2(e.run.dir[1], e.run.dir[0]));
 			}
 		}
 		this.draw();

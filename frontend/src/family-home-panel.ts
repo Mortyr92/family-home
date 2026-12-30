@@ -6,9 +6,11 @@ import { houseStyles } from "./styles";
 import { isEmpty, readHouse, type House } from "./house";
 import type { States } from "./devices";
 import type { SaveResult } from "./house-builder";
-import { AlarmLink, alarmIcon, lookOf, type AlarmSettings } from "./alarm";
+import { AlarmLink, alarmIcon, lookOf, modesOf, type AlarmSettings, type Mode } from "./alarm";
 import { nameOf } from "./devices";
 import "./alarm-page";
+import "./lock";
+import { readOnAlarm, saveOnAlarm, type OnAlarm } from "./device";
 
 type Hass = {
   user?: { name?: string; is_admin?: boolean };
@@ -67,6 +69,7 @@ export class FamilyHomePanel extends LitElement {
   @state() private problem = "";
   @state() private alarm: AlarmSettings = {};
   @state() private alarmTick = 0;
+  @state() private onAlarm: OnAlarm = readOnAlarm();
   private link = new AlarmLink(() => this.alarmTick++);
   private unsubscribe?: () => void;
   @state() private now = new Date();
@@ -228,6 +231,16 @@ export class FamilyHomePanel extends LitElement {
   private choice(title: string, key: "theme" | "menu", choices: readonly { id: string; icon: string; en: string; nl: string }[]) {
     return html`<h3>${title}</h3><div class="options" role="group" aria-label=${title}>${choices.map(item => html`<button type="button" class=${this.look[key] === item.id ? "active" : ""} aria-pressed=${this.look[key] === item.id} @click=${() => saveLook({ [key]: item.id })}><span class="option-icon" aria-hidden="true">${item.icon}</span>${this.s(item.en, item.nl)}</button>`)}</div>`;
   }
+  /** What this device does when the alarm is on; every tablet and phone has its own choice. */
+  private alarmChoice() {
+    const value = this.onAlarm, save = (change: Partial<OnAlarm>) => { const next = { ...value, ...change }; if (!next.modes) delete next.modes; saveOnAlarm(next); this.onAlarm = next; }, alarm = this.link.found === "yes" ? this.link.state : undefined, all = modesOf(alarm), title = this.s("When the alarm is on", "Als het alarm aan staat");
+    const option = (action: OnAlarm["action"], icon: string, label: string) => html`<button type="button" class=${value.action === action ? "active" : ""} aria-pressed=${value.action === action} @click=${() => save({ action })}><ha-icon icon=${icon}></ha-icon>${label}</button>`, on = (mode: Mode) => !value.modes || value.modes.includes(mode);
+    return html`<section class="surface"><h2>${this.icon("mdi:tablet-dashboard", "green")}${title}</h2><p class="muted">${this.s("Only for this device.", "Alleen voor dit apparaat.")}</p><div class="options on-alarm" role="group" aria-label=${title}>${option("nothing", "mdi:tablet", this.s("Nothing changes", "Niets veranderen"))}${option("lock", "mdi:tablet-dashboard", this.s("Only show the code", "Alleen de pincode tonen"))}</div>
+      ${value.action === "lock" ? html`<p class="muted">${this.s("As soon as the alarm is switched on, this screen only shows the keys for the code, on every page of Home Assistant and without the photo frame, until the alarm is off.", "Zodra het alarm wordt ingeschakeld, toont dit scherm alleen het toetsenblok, op elke pagina van Home Assistant en zonder fotolijst, tot het alarm weer uit is.")}</p>
+        ${all.length > 1 ? html`<h3>${this.s("With", "Bij")}</h3><div class="options" role="group" aria-label=${this.s("With", "Bij")}>${all.map(mode => html`<button type="button" class=${on(mode.id) ? "active" : ""} aria-pressed=${on(mode.id)} @click=${() => { const modes = all.map(({ id }) => id).filter(id => id === mode.id ? !on(id) : on(id)); if (modes.length) save({ modes: modes.length === all.length ? undefined : modes }); }}><ha-icon icon=${mode.icon}></ha-icon>${this.s(mode.en, mode.nl)}</button>`)}</div>` : nothing}
+        ${alarm && !alarm.attributes.code_format ? html`<p class="warn" role="status"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${this.s("Alarmo does not ask for a code to switch off yet, so anyone can unlock this screen. Set a code in Alarmo.", "Alarmo vraagt nog geen pincode om uit te schakelen, dus iedereen kan dit scherm openen. Stel in Alarmo een pincode in.")}</span></p>` : nothing}
+        ${this.link.found === "no" ? html`<p class="muted">${this.s("Alarmo is not installed yet. This works as soon as it is.", "Alarmo is nog niet geïnstalleerd. Dit werkt zodra het er is.")}</p>` : nothing}` : nothing}</section>`;
+  }
   private settings() {
     const colors = this.s("Color theme", "Kleurthema");
     return html`<h1>${this.icon("mdi:cog", "violet")}${this.s("Settings", "Instellingen")}</h1>
@@ -237,7 +250,7 @@ export class FamilyHomePanel extends LitElement {
           <h3>${colors}</h3><div class="options palettes" role="group" aria-label=${colors}>${palettes.map(item => html`<button type="button" class=${this.look.palette === item.id ? "active" : ""} aria-pressed=${this.look.palette === item.id} @click=${() => saveLook({ palette: item.id })}><span class="palette-colors" aria-hidden="true">${item.colors.map(color => html`<i style=${`background:${color}`}></i>`)}</span>${this.s(item.en, item.nl)}</button>`)}</div>
           ${this.choice(this.s("Menu", "Menu"), "menu", menus)}
         </section>
-        <div class="column">${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
+        <div class="column">${this.alarmChoice()}${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
           ${this.admin ? html`<div class="row"><button type="button" class="primary" @click=${() => void this.go("build")}><ha-icon icon="mdi:home-edit-outline"></ha-icon>${this.s("Build house", "Huis bouwen")}</button><button type="button" class="primary" @click=${() => void this.go("menu")}><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${this.s("Edit menu", "Menu aanpassen")}</button><button type="button" @click=${() => this.closeAdmin()}>${this.s("Close management", "Beheer sluiten")}</button></div>` : html`<button type="button" class="primary" @click=${() => this.admin = true}>${this.s("Open management", "Beheer openen")}</button>`}</section>` : nothing}
         <section class="surface"><h2>${this.icon("mdi:account-group", "blue")}Family Organizer</h2>
           ${this.hasFamily

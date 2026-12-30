@@ -19,6 +19,10 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
 - **Alarm.** The page to use [Alarmo](https://github.com/nielsfaber/alarmo), the alarm center for Home Assistant: switch it on and off,
   with a code if Alarmo asks for one, see which door or window is open, also on the floor plan, and look at the cameras. A red bar
   on every page when the alarm goes off. Alarmo itself is installed separately and guards the house, also when no page is open.
+- **A tablet on the wall that locks with the alarm.** In Settings each device can choose to only show the keys for the code while the
+  alarm is on: on every page of Home Assistant, and without the photo frame of Family Organizer. It is a lock on the page, not on the
+  tablet; use the kiosk mode of the tablet as well if nobody may leave the browser. Fully Kiosk Browser: switch on its JavaScript
+  interface (PLUS), or switch off its own screensaver, so that does not cover the keys.
 - **Rooms and groups.** A room can be linked to an area of Home Assistant and then has its name. Tap a room for its lamps; in
   the configurator you choose which lamps and groups that are. Groups come from Home Assistant or are made here. Names of rooms
   can be hidden, one by one or all together.

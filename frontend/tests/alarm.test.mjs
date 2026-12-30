@@ -20,6 +20,17 @@ function home(options = {}) {
 }
 const context = calls => calls.at(-1)[2].context_id;
 
+test("the screen locks with the alarm, and a restart does not open it", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("../src/alarm-lock.ts", import.meta.url), "utf8"), body = source.slice(source.indexOf("export function locks"), source.indexOf("/** The whole screen"));
+  const locks = new Function(`${(await import("node:module")).stripTypeScriptTypes(body).replace("export ", "")}; return locks`)(), lock = { action: "lock" }, some = { action: "lock", modes: ["away", "night"] };
+  assert.equal(locks(lock, "yes", "off", undefined, true), false); for (const look of ["on", "busy", "alarm"]) assert.equal(locks(lock, "yes", look, "away", false), true);
+  assert.equal(locks({ action: "nothing" }, "yes", "on", "away", true), false);
+  assert.equal(locks(some, "yes", "on", "home", false), false); assert.equal(locks(some, "yes", "busy", "night", false), true);
+  // Alarmo or Home Assistant is away for a moment: as it was. Alarmo is gone for good: open.
+  for (const was of [true, false]) { assert.equal(locks(lock, "searching", "gone", undefined, was), was); assert.equal(locks(lock, "wait", "gone", undefined, was), was); assert.equal(locks(lock, "yes", "gone", undefined, was), was); } assert.equal(locks(lock, "no", "gone", undefined, true), false);
+  assert.equal(locks(lock, "yes", "alarm", undefined, false), false, "a smoke alarm while the alarm was off");
+});
+
 test("the state, the mode and whether a code is needed", () => {
   assert.deepEqual(["disarmed", "armed_night", "arming", "pending", "triggered", "unavailable"].map(value => lookOf(state(value))), ["off", "on", "busy", "busy", "alarm", "gone"]); assert.equal(lookOf(undefined), "gone");
   assert.deepEqual(["armed_away", "arm_home", "armed_custom_bypass", "disarmed", undefined].map(value => modeOf(value)?.id), ["away", "home", "custom", undefined, undefined]);
