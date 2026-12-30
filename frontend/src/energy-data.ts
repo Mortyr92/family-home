@@ -199,3 +199,37 @@ export function range(period: Period, now = new Date()): { start: Date; end: Dat
   for (const at = new Date(start); at < end;) { slots.push(new Date(at)); if (step === "hour") at.setHours(at.getHours() + 1); else if (step === "day") at.setDate(at.getDate() + 1); else at.setMonth(at.getMonth() + 1); }
   return { start, end, step, slots };
 }
+
+/** A period that is still going on is compared with the same part of the one before. The slot that `until` falls in counts for the part that has passed. */
+export function soFar(stats: Stats, until: number): Stats {
+  const out: Stats = {};
+  for (const [id, rows] of Object.entries(stats)) out[id] = rows?.filter(row => time(row.start) < until).map(row => {
+    const start = time(row.start), end = row.end === undefined ? NaN : time(row.end);
+    return row.change != null && end > until ? { ...row, change: row.change * (until - start) / (end - start) } : row;
+  });
+  return out;
+}
+/** What a kWh cost on average in a period, for the costs of each device. */
+export const averageCost = (cost: number | undefined, kwh: number) => cost !== undefined && kwh > 0.01 ? cost / kwh : undefined;
+
+/** Energy meters in Home Assistant that the Energy dashboard does not use yet: one for each device, without the meters it already has. */
+export type Listed = { statistic_id: string; name?: string | null; has_sum?: boolean; unit_class?: string | null };
+export function otherMeters(listed: Listed[] | undefined | null, meters: Meters, states: States, registry?: Registry): { stat: string; name: string }[] {
+  const known = new Set([...meters.rows.map(row => row.stat), ...flatDevices(meters.devices).map(d => d.device.stat)]), deviceOf = (id: string) => registry?.entities?.[id]?.device_id || undefined;
+  const taken = new Set([...known].map(deviceOf).filter(Boolean)), best = new Map<string, string>();
+  // Of the sensors of one device, the one that counts on, not that of today or last month.
+  const part = (id: string) => /today|daily|yesterday|week|month|year|vandaag|gisteren|maand|jaar|cost|return|export|produc|teruglever/.test(id) ? 1 : 0;
+  for (const { statistic_id: id, has_sum, unit_class } of listed || []) {
+    const entry = registry?.entities?.[id], device = deviceOf(id);
+    if (!id.startsWith("sensor.") || has_sum === false || unit_class !== "energy" || known.has(id) || entry?.hidden || !states[id] || (device && taken.has(device))) continue;
+    const key = device || id, old = best.get(key);
+    if (!old || part(id) < part(old) || (part(id) === part(old) && id.length < old.length)) best.set(key, id);
+  }
+  return [...best].map(([key, stat]) => { const device = registry?.devices?.[key]; return { stat, name: device?.name_by_user || device?.name || String(states[stat]?.attributes.friendly_name || stat) }; }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** A file for a spreadsheet. In Dutch a spreadsheet expects a comma in numbers and a semicolon between columns. */
+export function csvOf(rows: (string | number | undefined)[][], dutch: boolean): string {
+  const cell = (value: string | number | undefined) => { if (value === undefined) return ""; if (typeof value === "number") { const text = String(Math.round(value * 1000) / 1000); return dutch ? text.replace(".", ",") : text; } const safe = /^[=+@-]/.test(value) ? `'${value}` : value; return /[";,\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
+  return `\ufeff${rows.map(row => row.map(cell).join(dutch ? ";" : ",")).join("\r\n")}\r\n`;
+}

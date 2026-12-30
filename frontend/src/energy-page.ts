@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, svg, type PropertyValues, type Template
 import { customElement, property, state } from "lit/decorators.js";
 import { controlStyles } from "./controls";
 import { nameOf, type States } from "./devices";
-import { balance, baseLoad, cheapest, flatDevices, forecastOf, fossilSensor, metersOf, perPeriod, powerNow, priceNow, pricesOf, range, roomPower, series, shifted, topUsers, total, livePower, type Info, type Kind, type Meters, type Period, type Prefs, type Stats } from "./energy-data";
+import { averageCost, balance, baseLoad, cheapest, csvOf, flatDevices, forecastOf, fossilSensor, metersOf, otherMeters, perPeriod, powerNow, priceNow, pricesOf, range, roomPower, series, shifted, soFar, topUsers, total, livePower, watts, type Device, type Info, type Kind, type Listed, type Meters, type Period, type Prefs, type Stats } from "./energy-data";
 import { bounds, type House } from "./house";
 
 type Hass = { states: States; language?: string; locale?: { time_format?: string }; entities?: Record<string, any>; devices?: Record<string, any>; areas?: Record<string, any>; callWS<T>(message: Record<string, unknown>): Promise<T> };
@@ -33,6 +33,12 @@ export class FamilyHomeEnergy extends LitElement {
   @state() private at = new Date();
   @state() private compare = false;
   @state() private failed = false;
+  @state() private busy = false;
+  /** The device whose own chart is open, by its statistic. */
+  @state() private device?: string;
+  /** Every energy statistic of Home Assistant, to find meters that are not in the Energy dashboard. */
+  private listed?: Listed[] | null;
+  private turn = 0;
   private timer = 0;
   private loading = false;
 
@@ -40,7 +46,7 @@ export class FamilyHomeEnergy extends LitElement {
   private n(value: number, digits = 0) { return value.toLocaleString(this.language, { minimumFractionDigits: digits, maximumFractionDigits: digits }); }
   private money(value: number) { return value.toLocaleString(this.language, { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   private time(at: number) { return new Date(at).toLocaleTimeString(this.language, { hour: "2-digit", minute: "2-digit", ...(this.hass?.locale?.time_format === "12" ? { hour12: true } : { hourCycle: "h23" }) }); }
-  private kwh(value: number) { return Math.abs(value) >= 1000 ? `${this.n(value / 1000, 2)} MWh` : `${this.n(value, Math.abs(value) < 10 ? 2 : 1)} kWh`; }
+  private kwh(value: number) { const size = Math.abs(value); return `${this.n(value, size < 10 ? 2 : size < 1000 ? 1 : 0)} kWh`; }
   private get meters(): Meters { return metersOf(this.prefs, this.info); }
   private get range() { return range(this.period, this.at); }
 
@@ -52,17 +58,19 @@ export class FamilyHomeEnergy extends LitElement {
     this.loading = true;
     try {
       const [prefs, info] = await Promise.all([this.hass!.callWS<Prefs>({ type: "energy/get_prefs" }).catch(() => null), this.hass!.callWS<Info>({ type: "energy/info" }).catch(() => null)]);
+      this.listed = await this.hass!.callWS<Listed[]>({ type: "recorder/list_statistic_ids", statistic_type: "sum" }).catch(() => null);
       this.prefs = prefs; this.info = info;
       await this.loadStats();
     } finally { this.loading = false; }
   }
   private async stats(start: Date, end: Date, period: "hour" | "day" | "month", ids: string[]): Promise<Stats> {
     const wanted = [...new Set(ids.filter(Boolean))]; if (!wanted.length || !this.hass) return {};
-    return this.hass.callWS<Stats>({ type: "recorder/statistics_during_period", start_time: start.toISOString(), end_time: end.toISOString(), statistic_ids: wanted, period, types: ["change"] });
+    return this.hass.callWS<Stats>({ type: "recorder/statistics_during_period", start_time: start.toISOString(), end_time: end.toISOString(), statistic_ids: wanted, period, types: ["change"], units: { energy: "kWh" } });
   }
+  private others() { return otherMeters(this.listed, this.meters, this.hass!.states, this.hass); }
   private ids() {
     const m = this.meters;
-    return [...m.gridIn, ...m.gridOut, ...m.solar, ...m.gas, ...m.costIn, ...m.gasCost, ...m.batteryIn, ...m.batteryOut, ...m.water, ...m.waterCost, ...m.compensation, ...flatDevices(m.devices).map(d => d.device.stat), HEAT, HOT];
+    return [...m.gridIn, ...m.gridOut, ...m.solar, ...m.gas, ...m.costIn, ...m.gasCost, ...m.batteryIn, ...m.batteryOut, ...m.water, ...m.waterCost, ...m.compensation, ...flatDevices(m.devices).map(d => d.device.stat), ...this.others().map(d => d.stat), HEAT, HOT];
   }
   private async loadStats() {
     if (!this.hass || !this.prefs) return;
@@ -75,19 +83,22 @@ export class FamilyHomeEnergy extends LitElement {
   }
   /** The statistics of the chosen period and of the one before, the fossil part of the grid and the solar forecast. */
   private async loadPeriod() {
-    const m = this.meters, r = this.range, back = shifted(this.period, -1, this.at), ids = this.ids(), co2 = fossilSensor(this.hass!.states);
+    // Tapping on quickly asks for several periods; only the last one counts.
+    const turn = ++this.turn, m = this.meters, r = this.range, back = shifted(this.period, -1, this.at), ids = this.ids(), co2 = fossilSensor(this.hass!.states);
     const [now, before, fossil, forecast] = await Promise.all([
       this.stats(r.start, r.end, r.step, ids), this.stats(back.start, back.end, back.step, ids),
       co2 && m.gridIn.length ? this.hass!.callWS<Record<string, number>>({ type: "energy/fossil_energy_consumption", start_time: r.start.toISOString(), end_time: r.end.toISOString(), energy_statistic_ids: m.gridIn, co2_statistic_id: co2, period: r.step === "month" ? "month" : r.step }).catch(() => undefined) : undefined,
       m.forecasts.length && this.period === "day" ? this.hass!.callWS<Record<string, { wh_hours?: Record<string, number> }>>({ type: "energy/solar_forecast" }).catch(() => undefined) : undefined,
     ]);
+    if (turn !== this.turn) return;
     this.now_ = now; this.prior = before;
     this.fossil = fossil ? new Map(Object.entries(fossil).map(([k, v]) => [Number.isFinite(Number(k)) ? Number(k) : Date.parse(k), v])) : undefined;
     this.forecast = forecast ? forecastOf(forecast, m.forecasts) : undefined;
   }
   private async go(change: Partial<{ period: Period; at: Date }>) {
     if (change.period) this.period = change.period; if (change.at) this.at = change.at;
-    try { await this.loadPeriod(); this.failed = false; } catch { this.failed = true; }
+    this.busy = true;
+    try { await this.loadPeriod(); this.failed = false; } catch { this.failed = true; } finally { this.busy = false; }
   }
 
   /** Electricity the house used: from the grid, plus the sun, minus what went back. */
@@ -121,7 +132,7 @@ export class FamilyHomeEnergy extends LitElement {
     const elCost = m.gridIn.length ? this.cost(stats, m.costIn, t.gridIn, m.price, undefined, undefined, m.gridIn) : undefined, back = m.compensation.length ? total(stats, m.compensation) : undefined;
     return { ...t, ...balance(t), elCost, back, gasCost: m.gas.length ? this.cost(stats, m.gasCost, t.gas, m.gasPrice) : undefined, waterCost: m.water.length ? this.cost(stats, m.waterCost, t.water, m.waterPrice) : undefined, any: total(stats, [...m.gridIn, ...m.gas, ...m.water, ...m.solar]) !== undefined };
   }
-  private unit(stat: string, fallback: string) { const u = this.hass!.states[stat]?.attributes.unit_of_measurement; return typeof u === "string" && u ? u : fallback; }
+  private unit(stat: string, fallback: string) { const u = this.hass!.states[stat]?.attributes.unit_of_measurement; return typeof u === "string" && u ? (/^[kMGT]?(Wh|J|cal)$/.test(u) ? "kWh" : u) : fallback; }
   private name(stat: string, own?: string) { return own || nameOf(this.hass!.states, stat) || stat; }
 
   render() {
@@ -135,7 +146,7 @@ export class FamilyHomeEnergy extends LitElement {
     return html`<h1>${title}<a class="settings" href="/config/energy" title=${this.s("Energy settings of Home Assistant", "Energie-instellingen van Home Assistant")}><ha-icon icon="mdi:cog-outline"></ha-icon></a></h1>
       <div class="top"><nav class="pages" role="tablist" aria-label=${this.s("Energy", "Energie")}>${tabs.filter(([, , , shown]) => shown).map(([id, icon, name]) => html`<button role="tab" aria-selected=${tab === id} class=${tab === id ? "active" : ""} @click=${() => { this.tab = id; }}><ha-icon icon=${icon}></ha-icon>${name}</button>`)}</nav>${this.picker()}</div>
       ${this.failed ? html`<p class="problem" role="alert">${this.s("The history could not be read. It tries again in a few minutes.", "De geschiedenis kon niet worden gelezen. Over een paar minuten opnieuw.")}</p>` : nothing}
-      ${tab === "overview" ? this.overview() : tab === "electricity" ? this.electricity() : tab === "gas" ? this.gas() : tab === "water" ? this.water() : this.devicesTab()}`;
+      <div class=${this.busy ? "body busy" : "body"} aria-busy=${this.busy}>${tab === "overview" ? this.overview() : tab === "electricity" ? this.electricity() : tab === "gas" ? this.gas() : tab === "water" ? this.water() : this.devicesTab()}</div>`;
   }
 
   /** Day, week, month or year; back and forth; and comparing with the period before. */
@@ -147,7 +158,7 @@ export class FamilyHomeEnergy extends LitElement {
     const periods: [Period, string][] = [["day", this.s("Day", "Dag")], ["week", this.s("Week", "Week")], ["month", this.s("Month", "Maand")], ["year", this.s("Year", "Jaar")]];
     return html`<div class="picker"><span class="tabs" role="group" aria-label=${this.s("Period", "Periode")}>${periods.map(([id, name]) => html`<button class=${this.period === id ? "active" : ""} aria-pressed=${this.period === id} @click=${() => void this.go({ period: id })}>${name}</button>`)}</span>
       <span class="when"><button class="round" aria-label=${this.s("Earlier", "Eerder")} @click=${() => void this.go({ at: shifted(this.period, -1, this.at).start })}><ha-icon icon="mdi:chevron-left"></ha-icon></button><b>${label}</b><button class="round" aria-label=${this.s("Later", "Later")} ?disabled=${current} @click=${() => void this.go({ at: shifted(this.period, 1, this.at).start })}><ha-icon icon="mdi:chevron-right"></ha-icon></button>${current ? nothing : html`<button class="now-btn" @click=${() => void this.go({ at: new Date() })}>${this.s("Now", "Nu")}</button>`}</span>
-      <label class="compare"><input type="checkbox" .checked=${this.compare} @change=${(e: Event) => { this.compare = (e.target as HTMLInputElement).checked; }}>${this.s("Compare with before", "Vergelijk met ervoor")}</label></div>`;
+      <label class="compare"><input type="checkbox" .checked=${this.compare} @change=${(e: Event) => { this.compare = (e.target as HTMLInputElement).checked; }}>${this.s("Compare with before", "Vergelijk met ervoor")}</label><button class="round" title=${this.s("Download for a spreadsheet", "Downloaden voor Excel")} aria-label=${this.s("Download for a spreadsheet", "Downloaden voor Excel")} @click=${() => this.download()}><ha-icon icon="mdi:download"></ha-icon></button></div>`;
   }
   private get current() { const r = this.range, now = new Date(); return now >= r.start && now < r.end; }
   private beforeName() { return ({ day: this.s("the day before", "de dag ervoor"), week: this.s("the week before", "de week ervoor"), month: this.s("the month before", "de maand ervoor"), year: this.s("the year before", "het jaar ervoor") } as Record<Period, string>)[this.period]; }
@@ -161,9 +172,8 @@ export class FamilyHomeEnergy extends LitElement {
   /** The period before, up to the same moment when the chosen period is still going on. */
   private beforeSoFar(): Stats {
     if (!this.current) return this.prior;
-    const back = shifted(this.period, -1, this.at), until = back.start.getTime() + (Date.now() - this.range.start.getTime()), out: Stats = {};
-    for (const [id, rows] of Object.entries(this.prior)) out[id] = rows?.filter(row => (typeof row.start === "number" ? row.start : Date.parse(row.start)) < until);
-    return out;
+    // Home Assistant adds up the statistics after every full hour.
+    return soFar(this.prior, shifted(this.period, -1, this.at).start.getTime() + (Math.floor(Date.now() / 3600000) * 3600000 - this.range.start.getTime()));
   }
 
   private label(at: Date, i: number) {
@@ -191,9 +201,10 @@ export class FamilyHomeEnergy extends LitElement {
     return html`<div class="grid">
       <div class="wide2">${this.now()}</div>${this.summary()}
       ${m.gridIn.length || m.solar.length ? html`<div class="wide2">${this.distribution()}</div>${this.gauges()}` : nothing}
+      <div class="wide2">${this.deviceCard()}</div>${this.highlights()}
+      <div class="wide3">${this.together()}</div>
       ${this.priceCard() ?? nothing}${this.users()}
-      ${this.rooms()}${this.gasCard()}${this.always()}
-      <div class="wide3">${this.together()}</div></div>`;
+      ${this.rooms()}${this.gasCard()}${this.always()}</div>`;
   }
   private summary() {
     const m = this.meters, t = this.totals(this.now_), b = this.totals(this.beforeSoFar());
@@ -217,15 +228,15 @@ export class FamilyHomeEnergy extends LitElement {
     const hasBattery = !!(m.batteryIn.length || m.batteryOut.length), hasSolar = !!m.solar.length;
     return html`<section class="card"><h3><ha-icon icon="mdi:transit-connection-variant"></ha-icon>${this.s("Where it came from and went", "Waar het vandaan kwam en heen ging")}</h3>
       <div class="dist">
-        <svg viewBox="0 0 300 360" preserveAspectRatio="none" aria-hidden="true">
-          ${hasSolar ? wire("M150 29 L150 156", "var(--amber)", t.solarHome > 0.01) : nothing}
-          ${hasSolar && m.gridOut.length ? wire("M150 29 Q 50 29 50 156", "var(--amber)", solarGrid > 0.01) : nothing}
-          ${hasSolar && hasBattery ? wire("M150 29 Q 250 29 250 156", "var(--amber)", solarBattery > 0.01) : nothing}
-          ${m.gridIn.length ? wire("M50 156 L150 156", "var(--blue)", t.fromGrid > 0.01) : nothing}
-          ${hasBattery ? wire("M250 156 L150 156", "var(--violet)", t.batteryOut > 0.01) : nothing}
-          ${hasBattery && gridBattery > 0.01 ? wire("M50 156 Q 150 240 250 156", "var(--violet)", true) : nothing}
-          ${m.gas.length ? wire("M50 269 L150 156", "var(--gas)", t.gas > 0) : nothing}
-          ${m.water.length ? wire("M250 269 L150 156", "#38bdf8", t.water > 0) : nothing}
+        <svg viewBox="0 0 300 396" preserveAspectRatio="none" aria-hidden="true">
+          ${hasSolar ? wire("M150 100 L150 168", "var(--amber)", t.solarHome > 0.01) : nothing}
+          ${hasSolar && m.gridOut.length ? wire("M150 29 Q 50 29 50 168", "var(--amber)", solarGrid > 0.01) : nothing}
+          ${hasSolar && hasBattery ? wire("M150 29 Q 250 29 250 168", "var(--amber)", solarBattery > 0.01) : nothing}
+          ${m.gridIn.length ? wire("M50 168 L150 168", "var(--blue)", t.fromGrid > 0.01) : nothing}
+          ${hasBattery ? wire("M250 168 L150 168", "var(--violet)", t.batteryOut > 0.01) : nothing}
+          ${hasBattery && gridBattery > 0.01 ? wire("M50 168 Q 150 262 250 168", "var(--violet)", true) : nothing}
+          ${m.gas.length ? wire("M50 293 L150 168", "var(--gas)", t.gas > 0) : nothing}
+          ${m.water.length ? wire("M250 293 L150 168", "#38bdf8", t.water > 0) : nothing}
         </svg>
         ${hasSolar ? node("d-sun", "mdi:solar-power-variant", "var(--amber)", this.s("Solar", "Zon"), [this.kwh(t.solar)]) : nothing}
         ${m.gridIn.length ? node("d-grid", "mdi:transmission-tower", "var(--blue)", this.s("Grid", "Net"), [`↓ ${this.kwh(t.gridIn)}`, ...(m.gridOut.length ? [`↑ ${this.kwh(t.gridOut)}`] : [])]) : nothing}
@@ -293,10 +304,10 @@ export class FamilyHomeEnergy extends LitElement {
     const back = this.beforeSoFar();
     const line = (row: (typeof rows)[number]) => { const [ic, tone, kind] = icon[row.kind], amount = total(this.now_, [row.stat]), then = total(back, [row.stat]), money = row.cost ? total(this.now_, [row.cost]) : undefined, unit = this.unit(row.stat, row.kind === "gas" ? "m³" : row.kind === "water" ? "L" : "kWh");
       return html`<tr><td><ha-icon icon=${ic} style=${`color:${tone}`}></ha-icon></td><td><b>${this.name(row.stat, row.name)}</b><small>${kind}</small></td><td class="num">${amount === undefined ? "—" : `${this.n(amount, row.kind === "water" ? 0 : 2)} ${unit}`}${this.compare && then !== undefined ? html`<small>${this.n(then, row.kind === "water" ? 0 : 2)} ${this.s("before", "ervoor")}</small>` : nothing}</td><td class="num">${money === undefined ? "" : row.kind === "grid-out" ? `+ ${this.money(money)}` : this.money(money)}</td></tr>`; };
-    const paid = sum(rows.filter(r => r.cost && r.kind !== "grid-out").map(r => total(this.now_, [r.cost!]) ?? 0)), earned = sum(rows.filter(r => r.cost && r.kind === "grid-out").map(r => total(this.now_, [r.cost!]) ?? 0)), anyCost = rows.some(r => r.cost);
+    const paid = sum(rows.filter(r => r.cost && r.kind !== "grid-out").map(r => total(this.now_, [r.cost!]) ?? 0)), earned = sum(rows.filter(r => r.cost && r.kind === "grid-out").map(r => total(this.now_, [r.cost!]) ?? 0)), anyCost = rows.some(r => r.cost), complete = rows.every(r => r.cost || !["grid-in", "gas", "water"].includes(r.kind));
     return html`<section class="card"><h3><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${this.s("Meters", "Meters")}<small class="muted">${this.s("as in the Energy dashboard", "zoals in het Energie-dashboard")}</small></h3>
       <table class="sources"><thead><tr><th></th><th>${this.s("Meter", "Meter")}</th><th class="num">${this.s("Amount", "Hoeveelheid")}</th><th class="num">${this.s("Costs", "Kosten")}</th></tr></thead><tbody>${rows.map(line)}</tbody>
-      ${anyCost ? html`<tfoot><tr><td></td><td><b>${this.s("Total", "Totaal")}</b></td><td></td><td class="num"><b>${this.money(paid - earned)}</b></td></tr></tfoot>` : nothing}</table></section>`;
+      ${anyCost && complete ? html`<tfoot><tr><td></td><td><b>${this.s("Total", "Totaal")}</b></td><td></td><td class="num"><b>${this.money(paid - earned)}</b></td></tr></tfoot>` : nothing}</table></section>`;
   }
 
   // ——— Gas ———
@@ -321,20 +332,98 @@ export class FamilyHomeEnergy extends LitElement {
   }
 
   // ——— Devices ———
+  /** What the chosen period is called: today, week 53, December 2026 or 2026. */
+  private when() { const r = this.range; return this.period === "year" ? String(r.start.getFullYear()) : this.period === "month" ? r.start.toLocaleDateString(this.language, { month: "long", year: "numeric" }) : this.period === "week" ? `${r.start.toLocaleDateString(this.language, { day: "numeric", month: "short" })} – ${new Date(r.end.getTime() - 1).toLocaleDateString(this.language, { day: "numeric", month: "short" })}` : r.start.toLocaleDateString(this.language, { day: "numeric", month: "long" }); }
+  private amount(stat: string, stats = this.now_) { return total(stats, [stat]) ?? 0; }
+  /** What a kWh cost in this period; without the costs of the period, the price of now. */
+  private unitPrice() { const t = this.totals(this.now_); return averageCost(t.elCost, t.gridIn) ?? this.averagePrice(); }
+  private sorted(devices: Device[], depth = 0): { device: Device; depth: number }[] { return [...devices].sort((a, b) => this.amount(b.stat) - this.amount(a.stat)).flatMap(device => [{ device, depth }, ...this.sorted(device.children, depth + 1)]); }
+  private tone(stat: string) { const i = this.meters.devices.map(d => ({ stat: d.stat, v: this.amount(d.stat) })).sort((a, b) => b.v - a.v).findIndex(d => d.stat === stat); return i >= 0 && i < 7 ? DEVICE_TONES[i] : "color-mix(in srgb,var(--muted) 70%,transparent)"; }
+  private open(stat: string) { this.tab = "devices"; this.device = this.device === stat ? undefined : stat; if (this.device) void this.updateComplete.then(() => this.renderRoot.querySelector(".one")?.scrollIntoView({ block: "nearest", behavior: "smooth" })); }
+
+  /** The devices with what they used in the chosen period, the biggest first, and what no device measured. */
+  private deviceList(count = Infinity) {
+    const m = this.meters, t = this.totals(this.now_), price = this.unitPrice(), before = this.beforeSoFar(), all = this.sorted(m.devices), measured = sum(m.devices.map(d => this.amount(d.stat))), rest = t.any && m.gridIn.length ? Math.max(0, t.home - measured) : undefined;
+    const rows = count === Infinity ? all : all.filter(row => !row.depth).slice(0, count), max = Math.max(1e-6, rest ?? 0, ...rows.map(row => this.amount(row.device.stat)));
+    const share = (v: number) => t.home > 0 ? html` <small class="muted">${this.n(v / t.home * 100)}%</small>` : nothing;
+    return html`<ul class="devlist">${rows.map(({ device, depth }) => { const v = this.amount(device.stat), then = total(before, [device.stat]); return html`<li style=${`--d:${depth}`}><button class=${`plain ${this.tab === "devices" && this.device === device.stat ? "chosen" : ""}`} aria-pressed=${this.tab === "devices" && this.device === device.stat} @click=${() => this.open(device.stat)}><span class="name"><b>${depth ? "↳ " : ""}${this.name(device.stat, device.name)}</b><b>${this.kwh(v)}${depth ? nothing : share(v)}${price !== undefined ? html` <small class="muted">· ${this.money(v * price)}</small>` : nothing}</b></span><span class="meter"><i style=${`width:${Math.max(1, v / max * 100)}%;background:${depth ? "var(--muted)" : this.tone(device.stat)}`}></i></span>${this.compare ? this.delta(v, then) : nothing}</button></li>`; })}
+      ${rest !== undefined ? html`<li><div class="plainrow"><span class="name"><b class="muted">${this.s("Not measured", "Niet gemeten")}</b><b>${this.kwh(rest)}${share(rest)}</b></span><span class="meter"><i style=${`width:${Math.max(1, rest / max * 100)}%;background:color-mix(in srgb,var(--muted) 45%,transparent)`}></i></span></div></li>` : nothing}</ul>`;
+  }
+  private deviceCard() {
+    const m = this.meters; if (!m.devices.length) return this.noDevices();
+    return html`<section class="card" data-card="devices"><h3><ha-icon icon="mdi:format-list-numbered"></ha-icon>${this.s("Used per device", "Verbruik per apparaat")}<small class="muted">${this.when()}</small></h3>${this.deviceList(8)}
+      <button class="all" @click=${() => { this.tab = "devices"; this.device = undefined; }}>${m.devices.length > 8 ? this.s(`All ${flatDevices(m.devices).length} devices`, `Alle ${flatDevices(m.devices).length} apparaten`) : this.s("More about the devices", "Meer over de apparaten")}<ha-icon icon="mdi:chevron-right"></ha-icon></button></section>`;
+  }
+  private noDevices() {
+    return html`<section class="card"><h3><ha-icon icon="mdi:information-outline"></ha-icon>${this.s("No devices in the Energy dashboard yet", "Nog geen apparaten in het Energie-dashboard")}</h3><p class="muted">${this.s("Add devices with an energy sensor (kWh), such as smart plugs, under Individual devices in the Energy settings. Devices inside another (a group, a sub-meter) can be set as part of it.", "Voeg apparaten met een energiesensor (kWh), zoals slimme stekkers, toe onder Individuele apparaten in de Energie-instellingen. Apparaten die in een ander zitten (een groep, een tussenmeter) kun je daar onderdeel van maken.")}</p><a class="button" href="/config/energy">${this.s("Open the Energy settings", "Energie-instellingen openen")}</a></section>`;
+  }
+  /** The slots of the period that have begun. */
+  private passed() { return this.range.slots.filter(at => at.getTime() <= Date.now()); }
+  private slotWord() { const step = this.range.step; return step === "hour" ? this.s("per hour", "per uur") : step === "day" ? this.s("per day", "per dag") : this.s("per month", "per maand"); }
+  /** The highest and lowest of the period, the average, and the device that changed the most. */
+  private highlights() {
+    const m = this.meters, r = this.range, slots = this.passed(), drill = r.step !== "hour"; if (!m.gridIn.length || !slots.length) return this.always();
+    const home = this.homeSeries(this.now_, slots), has = perPeriod(this.now_, m.gridIn), rows = slots.map((at, i) => ({ at, v: home[i] })).filter(row => has.has(row.at.getTime())); if (!rows.length) return this.always();
+    // The slot that is still going on is never the lowest.
+    const last = r.slots[slots.length]?.getTime() ?? r.end.getTime(), whole = rows.filter(row => row.at !== slots.at(-1) || last <= Date.now()), high = rows.reduce((a, b) => b.v > a.v ? b : a), low = whole.length > 1 ? whole.reduce((a, b) => b.v < a.v ? b : a) : undefined;
+    const before = this.beforeSoFar(), moved = m.devices.map(d => ({ d, now: this.amount(d.stat), then: total(before, [d.stat]) })).filter(x => x.then !== undefined && Math.abs(x.now - x.then!) > Math.max(0.1, x.then! * 0.05)).sort((a, b) => Math.abs(b.now - b.then!) - Math.abs(a.now - a.then!))[0];
+    const line = (icon: string, name: string, value: string, sub: string, go?: () => void) => html`<li><button class="plain" ?disabled=${!go} @click=${go}><ha-icon icon=${icon}></ha-icon><span><small>${name}</small><b>${value}</b></span><small class="sub">${sub}</small></button></li>`;
+    const open = (at: Date) => drill ? () => void this.go({ period: r.step === "month" ? "month" : "day", at }) : undefined;
+    return html`<section class="card"><h3><ha-icon icon="mdi:star-four-points-outline"></ha-icon>${this.s("Worth knowing", "Opvallend")}<small class="muted">${this.when()}</small></h3><ul class="facts">
+      ${line("mdi:arrow-up-bold-circle-outline", this.s("Most electricity", "Meeste stroom"), this.kwh(high.v), this.slotName(high.at), open(high.at))}
+      ${low ? line("mdi:arrow-down-bold-circle-outline", this.s("Least electricity", "Minste stroom"), this.kwh(low.v), this.slotName(low.at), open(low.at)) : nothing}
+      ${whole.length ? line("mdi:approximately-equal", this.s("On average", "Gemiddeld"), this.kwh(sum(whole.map(row => row.v)) / whole.length), this.slotWord()) : nothing}
+      ${moved ? line(moved.now > moved.then! ? "mdi:trending-up" : "mdi:trending-down", this.name(moved.d.stat, moved.d.name), `${moved.now > moved.then! ? "+" : "−"} ${this.kwh(Math.abs(moved.now - moved.then!))}`, this.s(`than ${this.beforeName()}`, `t.o.v. ${this.beforeName()}`), () => this.open(moved.d.stat)) : nothing}</ul></section>`;
+  }
+  /** One device over the chosen period. */
+  private one() {
+    const stat = this.device, m = this.meters; if (!stat) return nothing;
+    const device = flatDevices(m.devices).find(d => d.device.stat === stat)?.device, other = this.others().find(d => d.stat === stat); if (!device && !other) return nothing;
+    const r = this.range, v = this.amount(stat), then = total(this.beforeSoFar(), [stat]), price = this.unitPrice(), t = this.totals(this.now_), days = Math.max(1 / 24, (Math.min(Date.now(), r.end.getTime()) - r.start.getTime()) / 86400000), name = device ? this.name(stat, device.name) : other!.name;
+    const live = device?.rate ? watts(this.hass!.states[device.rate]) : undefined;
+    const box = (label: string, value: string) => html`<div><small>${label}</small><b>${value}</b></div>`;
+    return html`<div class="wide3 one"><section class="card"><h3><ha-icon icon="mdi:power-plug-outline"></ha-icon>${name}<small class="muted">${this.when()}</small><button class="round" aria-label=${this.s("Close", "Sluiten")} @click=${() => { this.device = undefined; }}><ha-icon icon="mdi:close"></ha-icon></button></h3>
+      <div class="stats">${box(this.s("Used", "Verbruik"), this.kwh(v))}${price !== undefined ? box(this.s("Costs, about", "Kosten, ongeveer"), this.money(v * price)) : nothing}${this.period !== "day" ? box(this.s("Per day", "Per dag"), this.kwh(v / days)) : nothing}${t.home > 0 ? box(this.s("Of the house", "Van het huis"), `${this.n(v / t.home * 100)}%`) : nothing}${live !== undefined ? box(this.s("Now", "Nu"), `${this.n(live)} W`) : nothing}</div>
+      ${this.delta(v, then)}${this.chart([{ name, tone: device ? this.tone(stat) : DEVICE_TONES[0], values: series(this.now_, [stat], r.slots) }], "kWh", 2, this.ghostOf([stat]), undefined, name)}
+      <button class="all" @click=${() => this.more(device?.rate || stat)}>${this.s("Open in Home Assistant", "Openen in Home Assistant")}<ha-icon icon="mdi:open-in-new"></ha-icon></button></section></div>`;
+  }
+  /** Every device against every month, day or hour of the period. */
+  private table() {
+    const m = this.meters, r = this.range, slots = this.passed(), all = this.sorted(m.devices); if (!all.length || slots.length < 2) return nothing;
+    const drill = r.step !== "hour", home = this.homeSeries(this.now_, slots), rest = slots.map((_, i) => home[i]);
+    const head = (at: Date) => r.step === "hour" ? String(at.getHours()) : r.step === "month" ? at.toLocaleDateString(this.language, { month: "short" }).replace(".", "") : this.period === "week" ? at.toLocaleDateString(this.language, { weekday: "short", day: "numeric" }) : String(at.getDate());
+    const digits = r.step === "month" ? 0 : r.step === "day" ? 1 : 2, row = (name: string, values: number[], cls = "", tone = "var(--blue)") => { const top = Math.max(1e-6, ...values); return html`<tr class=${cls}><th scope="row">${name}</th>${values.map(v => html`<td style=${cls ? "" : `background:color-mix(in srgb,${tone} ${Math.round(Math.max(0, v) / top * 45)}%,transparent)`}>${v > 0 && v < 0.5 * 10 ** -digits ? "<" + this.n(10 ** -digits, digits) : this.n(v, digits)}</td>`)}<td class="tot">${this.n(sum(values), digits || (sum(values) < 100 ? 1 : 0))}</td></tr>`; };
+    const rows = all.map(({ device, depth }) => { const values = series(this.now_, [device.stat], slots); if (!depth) values.forEach((v, i) => { rest[i] -= v; }); return row(`${depth ? "↳ " : ""}${this.name(device.stat, device.name)}`, values, "", depth ? "var(--muted)" : this.tone(device.stat)); });
+    return html`<div class="wide3"><section class="card"><h3><ha-icon icon="mdi:table"></ha-icon>${r.step === "month" ? this.s("Per device per month", "Per apparaat per maand") : r.step === "day" ? this.s("Per device per day", "Per apparaat per dag") : this.s("Per device per hour", "Per apparaat per uur")}<small class="muted">kWh</small></h3>
+      <div class="scroll" tabindex="0" role="region" aria-label=${this.s("Use per device", "Verbruik per apparaat")}><table class="heat-table"><thead><tr><th>${this.s("Device", "Apparaat")}</th>${slots.map(at => html`<th scope="col">${drill ? html`<button class="plain" title=${this.slotName(at)} @click=${() => void this.go({ period: r.step === "month" ? "month" : "day", at })}>${head(at)}</button>` : head(at)}</th>`)}<th class="tot">${this.s("Total", "Totaal")}</th></tr></thead>
+        <tbody>${rows}${m.gridIn.length ? html`${row(this.s("Not measured", "Niet gemeten"), rest.map(v => Math.max(0, v)), "quiet")}${row(this.s("Whole house", "Hele huis"), home, "total")}` : nothing}</tbody></table></div></section></div>`;
+  }
+  /** Energy meters that Home Assistant has but the Energy dashboard does not. */
+  private otherCard() {
+    const rows = this.others().map(d => ({ ...d, v: this.amount(d.stat) })).sort((a, b) => b.v - a.v); if (!rows.length) return nothing;
+    return html`<div class="wide2"><section class="card"><h3><ha-icon icon="mdi:magnify"></ha-icon>${this.s("Other energy meters found", "Andere energiemeters gevonden")}<small class="muted">${this.when()}</small></h3><p class="muted small">${this.s("These are in Home Assistant but not in the Energy dashboard, so they do not count in the totals. Add them under Individual devices in the Energy settings if you want that.", "Deze staan wel in Home Assistant maar niet in het Energie-dashboard, dus ze tellen niet mee in de totalen. Wil je dat wel, voeg ze dan toe onder Individuele apparaten in de Energie-instellingen.")}</p>
+      <ul class="devlist others">${rows.slice(0, 30).map(row => html`<li><button class=${`plain ${this.device === row.stat ? "chosen" : ""}`} aria-pressed=${this.device === row.stat} @click=${() => this.open(row.stat)}><span class="name"><b>${row.name}</b><b>${this.kwh(row.v)}</b></span></button></li>`)}</ul><a class="button" href="/config/energy">${this.s("Open the Energy settings", "Energie-instellingen openen")}</a></section></div>`;
+  }
   private devicesTab() {
-    const m = this.meters, r = this.range, flat = flatDevices(m.devices), t = this.totals(this.now_), price = this.averagePrice();
-    const amount = (stat: string) => total(this.now_, [stat]) ?? 0, tops = m.devices.map(d => ({ d, v: amount(d.stat) })).sort((a, b) => b.v - a.v), measured = sum(tops.map(x => x.v)), max = Math.max(1e-6, ...flat.map(f => amount(f.device.stat)), t.any ? Math.max(0, t.home - measured) : 0);
-    const shown = tops.slice(0, 7), stacks: Stack[] = shown.map((x, i) => ({ name: this.name(x.d.stat, x.d.name), tone: DEVICE_TONES[i % DEVICE_TONES.length], values: series(this.now_, [x.d.stat], r.slots) }));
-    if (tops.length > 7) stacks.push({ name: this.s("Other devices", "Andere apparaten"), tone: "color-mix(in srgb,var(--muted) 55%,transparent)", values: series(this.now_, tops.slice(7).map(x => x.d.stat), r.slots) });
-    const order = (list: typeof m.devices): typeof flat => [...list].sort((a, b) => amount(b.stat) - amount(a.stat)).flatMap(device => [{ device, depth: flat.find(f => f.device === device)?.depth ?? 0 }, ...order(device.children)]);
-    const rest = t.any ? Math.max(0, t.home - measured) : undefined;
-    return html`<div class="grid">
-      ${flat.length ? html`<div class="wide3"><section class="card"><h3><ha-icon icon="mdi:chart-bar-stacked"></ha-icon>${this.s("Devices over the period", "Apparaten over de periode")}</h3>${this.chart(stacks, "kWh", 2, undefined, undefined, this.s("Devices", "Apparaten"))}</section></div>
-      <div class="wide2"><section class="card"><h3><ha-icon icon="mdi:format-list-numbered"></ha-icon>${this.s("Used per device", "Verbruik per apparaat")}${t.home > 0 ? html`<small class="muted">${this.s("of", "van")} ${this.kwh(t.home)}</small>` : nothing}</h3>
-        <ul class="devlist">${order(m.devices).map(({ device, depth }) => { const v = amount(device.stat); return html`<li style=${`--d:${depth}`}><button class="plain" @click=${() => this.more(device.rate || device.stat)}><span class="name"><b>${depth ? "↳ " : ""}${this.name(device.stat, device.name)}</b><b>${this.kwh(v)}${t.home > 0 && !depth ? html` <small class="muted">${this.n(v / t.home * 100)}%</small>` : nothing}${price !== undefined ? html` <small class="muted">· ${this.money(v * price)}</small>` : nothing}</b></span><span class="meter"><i style=${`width:${Math.max(1, v / max * 100)}%;background:${depth ? "var(--muted)" : DEVICE_TONES[Math.max(0, shown.findIndex(x => x.d === device)) % DEVICE_TONES.length]}`}></i></span></button></li>`; })}
-          ${rest !== undefined ? html`<li><div class="plainrow"><span class="name"><b class="muted">${this.s("Not measured", "Niet gemeten")}</b><b>${this.kwh(rest)}${t.home > 0 ? html` <small class="muted">${this.n(rest / t.home * 100)}%</small>` : nothing}</b></span><span class="meter"><i style=${`width:${Math.max(1, rest / max * 100)}%;background:color-mix(in srgb,var(--muted) 45%,transparent)`}></i></span></div></li>` : nothing}</ul></section></div>`
-        : html`<div class="wide2"><section class="card"><h3><ha-icon icon="mdi:information-outline"></ha-icon>${this.s("No devices in the Energy dashboard yet", "Nog geen apparaten in het Energie-dashboard")}</h3><p class="muted">${this.s("Add devices with an energy sensor (kWh), such as smart plugs, under Individual devices in the Energy settings. Devices inside another (a group, a sub-meter) can be set as part of it.", "Voeg apparaten met een energiesensor (kWh), zoals slimme stekkers, toe onder Individuele apparaten in de Energie-instellingen. Apparaten die in een ander zitten (een groep, een tussenmeter) kun je daar onderdeel van maken.")}</p><a class="button" href="/config/energy">${this.s("Open the Energy settings", "Energie-instellingen openen")}</a></section></div>`}
-      ${this.users()}${this.rooms()}${this.always()}</div>`;
+    const m = this.meters, r = this.range, tops = [...m.devices].sort((a, b) => this.amount(b.stat) - this.amount(a.stat));
+    const stacks: Stack[] = tops.slice(0, 7).map(d => ({ name: this.name(d.stat, d.name), tone: this.tone(d.stat), values: series(this.now_, [d.stat], r.slots) }));
+    if (tops.length > 7) stacks.push({ name: this.s("Other devices", "Andere apparaten"), tone: "color-mix(in srgb,var(--muted) 55%,transparent)", values: series(this.now_, tops.slice(7).map(d => d.stat), r.slots) });
+    return html`<div class="grid">${this.one()}
+      ${tops.length ? html`<div class="wide2"><section class="card"><h3><ha-icon icon="mdi:format-list-numbered"></ha-icon>${this.s("Used per device", "Verbruik per apparaat")}<small class="muted">${this.when()}</small></h3><p class="muted small">${this.s("Tap a device for its own chart.", "Tik op een apparaat voor de eigen grafiek.")}</p>${this.deviceList()}</section></div>${this.users()}
+        <div class="wide3"><section class="card"><h3><ha-icon icon="mdi:chart-bar-stacked"></ha-icon>${this.s("Devices over the period", "Apparaten over de periode")}</h3>${this.chart(stacks, "kWh", 2, undefined, undefined, this.s("Devices", "Apparaten"))}</section></div>${this.table()}` : html`<div class="wide2">${this.noDevices()}</div>${this.users()}`}
+      ${this.otherCard()}${this.rooms()}${this.always()}</div>`;
+  }
+  /** Everything of the chosen period in a file for a spreadsheet: a line for each hour, day or month. */
+  private download() {
+    const m = this.meters, slots = this.passed(), nl = this.language.startsWith("nl"), pad = (v: number) => String(v).padStart(2, "0"), step = this.range.step;
+    const kind: Record<Kind, string> = { "grid-in": this.s("From the grid", "Van het net"), "grid-out": this.s("Back to the grid", "Terug naar het net"), solar: this.s("Solar", "Zon"), "battery-in": this.s("Into the battery", "In de batterij"), "battery-out": this.s("From the battery", "Uit de batterij"), gas: "Gas", water: "Water" };
+    const cols: { name: string; stat: string; stats?: string[] }[] = m.rows.flatMap(row => [{ name: `${kind[row.kind]}: ${this.name(row.stat, row.name)} (${this.unit(row.stat, row.kind === "gas" ? "m³" : row.kind === "water" ? "L" : "kWh")})`, stat: row.stat }, ...(row.cost ? [{ name: `${kind[row.kind]}: ${this.name(row.stat, row.name)} (EUR)`, stat: row.cost }] : [])]);
+    for (const [id, name] of [[HEAT, this.s("Gas heating", "Gas verwarming")], [HOT, this.s("Gas hot water", "Gas warm water")]]) if (total(this.now_, [id]) !== undefined) cols.push({ name: `${name} (m³)`, stat: id });
+    for (const { device } of flatDevices(m.devices)) cols.push({ name: `${this.name(device.stat, device.name)} (kWh)`, stat: device.stat });
+    const maps = cols.map(col => perPeriod(this.now_, [col.stat])), stamp = (at: Date) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}${step === "month" ? "" : `-${pad(at.getDate())}`}${step === "hour" ? ` ${pad(at.getHours())}:00` : ""}`;
+    const text = csvOf([[step === "hour" ? this.s("Hour", "Uur") : step === "day" ? this.s("Day", "Dag") : this.s("Month", "Maand"), ...cols.map(col => col.name)], ...slots.map(at => [stamp(at), ...maps.map(map => map.get(at.getTime()))])], nl);
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" })), link = document.createElement("a"), s = this.range.start;
+    link.href = url; link.download = `${nl ? "energie" : "energy"}-${s.getFullYear()}${this.period === "year" ? "" : `-${pad(s.getMonth() + 1)}`}${this.period === "day" || this.period === "week" ? `-${pad(s.getDate())}` : ""}.csv`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   private now() {
@@ -366,7 +455,7 @@ export class FamilyHomeEnergy extends LitElement {
     const tone = (slot: { start: number; end: number; price: number }) => slot === current ? "now" : best && slot.start >= best.start && slot.start < best.end ? "cheap" : slot.price >= avg * 1.25 ? "dear" : "";
     return html`<section class="card wide2"><h3><ha-icon icon="mdi:cash-clock"></ha-icon>${this.s("Electricity price today", "Stroomprijs vandaag")}<small class="muted">${soon ? this.s("tomorrow is known", "morgen is bekend") : this.s("tomorrow follows in the afternoon", "morgen volgt in de middag")}</small></h3>
       <div class="bars prices" role="img" aria-label=${this.s(`Prices today from ${this.money(min)} to ${this.money(max)}`, `Prijzen vandaag van ${this.money(min)} tot ${this.money(max)}`)}>${shown.map(slot => html`<span class=${`bar ${tone(slot)}`} style=${`height:${Math.max(4, (slot.price - min) / (max - min || 1) * 100)}%`} title=${`${this.time(slot.start)} ${this.money(slot.price)}`}></span>`)}</div>
-      <div class="axis">${[0, 6, 12, 18].map(h => html`<small>${h}:00</small>`)}</div>
+      <div class="axis">${[0, 6, 12, 18, 24].map(h => html`<small>${h}:00</small>`)}</div>
       <div class="legend"><span><i class="cheap"></i>${this.s("cheapest 3 hours", "goedkoopste 3 uur")}</span><span><i class="dear"></i>${this.s("expensive", "duur")}</span><span><i class="now"></i>${this.s("now", "nu")}</span></div>
       <div class="stats">${[[this.s("Now", "Nu"), current ? this.money(current.price) : "—"], [this.s("Average today", "Gemiddeld vandaag"), this.money(avg)], [this.s("Most expensive", "Duurst"), `${this.money(expensive.price)} · ${this.time(expensive.start)}`]].map(([a, b]) => html`<div><small>${a}</small><b>${b}</b></div>`)}</div>
       ${best ? html`<p class="tip"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon><span><b>${this.s(`Cheapest: ${this.time(best.start)}–${this.time(best.end)}`, `Goedkoopst: ${this.time(best.start)}–${this.time(best.end)}`)}</b> (${this.money(best.price)} ${this.s("on average", "gemiddeld")}). ${this.s("A good time for the washing machine, dryer or dishwasher.", "Een goed moment voor de wasmachine, droger of vaatwasser.")}</span></p>` : nothing}</section>`;
@@ -453,13 +542,18 @@ export class FamilyHomeEnergy extends LitElement {
     .c small { position:absolute; bottom:0; color:var(--muted); font-size:10px; height:13px; white-space:nowrap; width:100%; text-align:center; } .c { position:relative; }
     .ghost { position:absolute; left:8%; right:8%; height:0; border-top:2px dashed color-mix(in srgb,var(--text) 55%,transparent); } .line { } em.line { position:absolute; left:20%; right:20%; height:0; border-top:3px dotted var(--amber); }
     i.ghost-key { border:0; border-top:2px dashed var(--text); height:0 !important; width:14px !important; border-radius:0 !important; } i.line-key { border-top:3px dotted var(--amber); height:0 !important; width:14px !important; border-radius:0 !important; background:none !important; }
-    .dist { position:relative; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,120px); } .dist svg { position:absolute; inset:0; width:100%; height:360px; overflow:visible; } .dist path { fill:none; stroke:var(--line); stroke-width:3; vector-effect:non-scaling-stroke; } .dist path.on { stroke:var(--c); stroke-dasharray:6 7; animation:dash 1.4s linear infinite; } @keyframes dash { to { stroke-dashoffset:-26; } } @media (prefers-reduced-motion: reduce) { .dist path.on { animation:none; } }
+    .dist { position:relative; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,132px); } .dist svg { position:absolute; inset:0; width:100%; height:396px; overflow:visible; } .dist path { fill:none; stroke:var(--line); stroke-width:3; vector-effect:non-scaling-stroke; } .dist path.on { stroke:var(--c); stroke-dasharray:6 7; animation:dash 1.4s linear infinite; } @keyframes dash { to { stroke-dashoffset:-26; } } @media (prefers-reduced-motion: reduce) { .dist path.on { animation:none; } }
     .dn { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; } .dn .ring { display:grid; place-items:center; width:58px; height:58px; border-radius:50%; color:var(--c); border:2px solid var(--c); background:var(--panel,var(--surface)); } .dn b { font-size:15px; white-space:nowrap; } .dn small { font-size:12px; color:var(--muted); white-space:nowrap; } .dn .nm { font-weight:600; color:var(--text); }
     .dn.d-sun { grid-area:1/2; } .dn.d-grid { grid-area:2/1; } .dn.d-home { grid-area:2/2; } .dn.d-home .ring { width:72px; height:72px; } .dn.d-grid,.dn.d-battery { margin-top:7px; } .dn.d-battery { grid-area:2/3; } .dn.d-gas { grid-area:3/1; } .dn.d-water { grid-area:3/3; }
     .gauges { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; } .gauge { display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px; } .gauge svg { width:100%; max-width:150px; } .gauge .track { fill:none; stroke:var(--soft); stroke-width:9; stroke-linecap:round; } .gauge .fill { fill:none; stroke-width:9; stroke-linecap:round; } .gauge text { fill:var(--text); font-size:15px; font-weight:700; } .gauge b { font-size:13.5px; } .gauge small { color:var(--muted); font-size:12px; }
     .sources { width:100%; border-collapse:collapse; font-size:13.5px; } .sources th { color:var(--muted); font-weight:600; font-size:12px; text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); } .sources td { padding:8px; border-bottom:1px solid var(--line); vertical-align:middle; } .sources td:first-child { width:24px; } .sources td small { display:block; color:var(--muted); font-size:11.5px; } .sources .num { text-align:right; white-space:nowrap; } .sources tfoot td { border-bottom:0; }
     .splitbar { display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--soft); }
     .devlist { list-style:none; margin:0; padding:0; display:grid; gap:2px; } .devlist li { padding-left:calc(var(--d,0) * 18px); } .devlist button,.plainrow { display:grid; justify-items:stretch; justify-content:stretch; gap:5px; width:100%; min-height:44px; padding:6px 6px; text-align:left; border:0; background:transparent; border-radius:10px; box-sizing:border-box; } .devlist button:hover { background:var(--row,var(--soft)); } .devlist .name small { font-weight:500; }
+    .now .flow { margin:auto 0; } a.button:not(.primary) { align-self:flex-start; display:inline-flex; align-items:center; min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--row,var(--soft)); color:var(--text); font-weight:600; text-decoration:none; box-sizing:border-box; }
+    .body { transition:opacity .15s; } .body.busy { opacity:.55; } .grid { grid-auto-flow:row dense; }
+    .devlist .chosen { background:var(--orange-soft); } .devlist .name b { min-width:0; } .devlist .name b:last-child { flex:none; } .others button { min-height:38px; } .all { align-self:flex-start; display:flex; align-items:center; gap:6px; min-height:40px; } .all ha-icon { --mdc-icon-size:18px; } .one .round { width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; } .picker>.round { width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; } .one .stats { flex-wrap:wrap; } .one .stats div { flex:1 1 110px; }
+    .facts { list-style:none; margin:0; padding:0; display:grid; gap:4px; } .facts button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; min-height:52px; padding:6px; border:0; background:transparent; border-radius:10px; text-align:left; color:var(--text); opacity:1; } .facts button:not(:disabled):hover { background:var(--row,var(--soft)); } .facts button>span { display:grid; flex:1; min-width:0; } .facts ha-icon { color:var(--orange); } .facts small { color:var(--muted); font-weight:500; } .facts .sub { text-align:right; } .facts b { font-size:16px; }
+    .scroll { overflow-x:auto; } .heat-table { width:100%; border-collapse:separate; border-spacing:2px; font-size:12.5px; } .heat-table th { font-weight:600; text-align:right; color:var(--muted); white-space:nowrap; } .heat-table thead th:first-child,.heat-table tbody th { position:sticky; left:0; z-index:1; text-align:left; padding:0 10px 0 0; background:var(--surface); max-width:180px; overflow:hidden; text-overflow:ellipsis; } .heat-table tbody th { color:var(--text); } .heat-table td { min-width:38px; padding:8px 6px; border-radius:6px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } .heat-table .tot { padding-left:10px; font-weight:700; color:var(--text); } .heat-table thead button { min-height:32px; padding:0 6px; border:0; background:transparent; color:var(--orange); font:inherit; font-weight:650; } .heat-table .quiet { color:var(--muted); } .heat-table .total td,.heat-table .total th { border-top:1px solid var(--line); border-radius:0; font-weight:700; }
     .tip.warm { background:color-mix(in srgb,var(--amber) 14%,transparent); } .tip.warm ha-icon { color:var(--amber); }
     @media (max-width: 700px) { .picker { margin-left:0; width:100%; } .when { flex:1; justify-content:space-between; } .when b { min-width:0; flex:1; font-size:13px; } .chart { height:170px; } .scale { width:34px; } .dn b { font-size:13px; } .dn small { font-size:11px; } .dn b { font-size:13px; } .sources { font-size:12.5px; } }
     @media (max-width: 1100px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .wide2,.wide3 { grid-column:1/-1; } }

@@ -330,12 +330,12 @@ function ge(e) {
 	};
 }
 var A = (e, t, n) => {
-	let r = z(e, t);
+	let r = B(e, t);
 	return n.map((e) => r.get(e.getTime()) ?? 0);
 };
 function j(e, t, n = /* @__PURE__ */ new Date()) {
 	let r = new Date(n);
-	return e === "day" ? r.setDate(r.getDate() + t) : e === "week" ? r.setDate(r.getDate() + t * 7) : e === "month" ? (r.setDate(1), r.setMonth(r.getMonth() + t)) : (r.setMonth(0, 1), r.setFullYear(r.getFullYear() + t)), we(e, r);
+	return e === "day" ? r.setDate(r.getDate() + t) : e === "week" ? r.setDate(r.getDate() + t * 7) : e === "month" ? (r.setDate(1), r.setMonth(r.getMonth() + t)) : (r.setMonth(0, 1), r.setFullYear(r.getFullYear() + t)), Ce(e, r);
 }
 function _e(e) {
 	return Object.keys(e).sort().find((t) => t.startsWith("sensor.") && e[t]?.attributes.unit_of_measurement === "%" && /fossil|grid_fossil|fossiel/.test(t));
@@ -438,26 +438,26 @@ function ye(e, t, n = Date.now()) {
 	}
 	return i;
 }
-var be = (e) => typeof e == "number" ? e : Date.parse(e);
-function z(e, t) {
+var z = (e) => typeof e == "number" ? e : Date.parse(e);
+function B(e, t) {
 	let n = /* @__PURE__ */ new Map();
-	for (let r of t) for (let t of e[r] || []) t.change != null && n.set(be(t.start), (n.get(be(t.start)) || 0) + t.change);
+	for (let r of t) for (let t of e[r] || []) t.change != null && n.set(z(t.start), (n.get(z(t.start)) || 0) + t.change);
 	return n;
 }
-var B = (e, t, n = -Infinity, r = Infinity) => {
+var V = (e, t, n = -Infinity, r = Infinity) => {
 	let i = 0, a = !1;
-	for (let [o, s] of z(e, t)) o >= n && o < r && (i += s, a = !0);
+	for (let [o, s] of B(e, t)) o >= n && o < r && (i += s, a = !0);
 	return a ? i : void 0;
 };
-function xe(e, t, n = [], r = []) {
-	let i = z(e, t), a = z(e, n), o = z(e, r), s = [];
+function be(e, t, n = [], r = []) {
+	let i = B(e, t), a = B(e, n), o = B(e, r), s = [];
 	for (let [e, t] of i) {
 		let n = new Date(e).getHours();
 		n >= 1 && n < 5 && s.push(t + (a.get(e) || 0) - (o.get(e) || 0));
 	}
 	if (!(s.length < 3)) return s.sort((e, t) => e - t), Math.max(0, s[Math.min(1, s.length - 1)] * 1e3);
 }
-function Se(e, t, n, r) {
+function xe(e, t, n, r) {
 	let i = /* @__PURE__ */ new Map(), a = (e) => {
 		let t = n?.entities?.[e];
 		return t?.area_id || (t?.device_id ? n?.devices?.[t.device_id]?.area_id : void 0) || void 0;
@@ -471,7 +471,7 @@ function Se(e, t, n, r) {
 	for (let t of e) t.area && o.has(t.area) && i.set(t.id, o.get(t.area));
 	return i;
 }
-function Ce(e, t, n, r, i = 6) {
+function Se(e, t, n, r, i = 6) {
 	let a = (e, r) => {
 		let i = n?.devices?.[n?.entities?.[e]?.device_id || ""];
 		return r || i?.name_by_user || i?.name || String(t[e]?.attributes.friendly_name || e);
@@ -491,7 +491,7 @@ function Ce(e, t, n, r, i = 6) {
 		return !s.has(t) && (s.add(t), !0);
 	}).slice(0, i);
 }
-function we(e, t = /* @__PURE__ */ new Date()) {
+function Ce(e, t = /* @__PURE__ */ new Date()) {
 	let n = new Date(t.getFullYear(), t.getMonth(), t.getDate());
 	e === "week" && n.setDate(n.getDate() - (n.getDay() + 6) % 7), e === "month" && n.setDate(1), e === "year" && (n.setMonth(0), n.setDate(1));
 	let r = new Date(n), i = e === "day" ? "hour" : e === "year" ? "month" : "day";
@@ -505,17 +505,57 @@ function we(e, t = /* @__PURE__ */ new Date()) {
 		slots: a
 	};
 }
+function we(e, t) {
+	let n = {};
+	for (let [r, i] of Object.entries(e)) n[r] = i?.filter((e) => z(e.start) < t).map((e) => {
+		let n = z(e.start), r = e.end === void 0 ? NaN : z(e.end);
+		return e.change != null && r > t ? {
+			...e,
+			change: e.change * (t - n) / (r - n)
+		} : e;
+	});
+	return n;
+}
+var Te = (e, t) => e !== void 0 && t > .01 ? e / t : void 0;
+function Ee(e, t, n, r) {
+	let i = /* @__PURE__ */ new Set([...t.rows.map((e) => e.stat), ...k(t.devices).map((e) => e.device.stat)]), a = (e) => r?.entities?.[e]?.device_id || void 0, o = new Set([...i].map(a).filter(Boolean)), s = /* @__PURE__ */ new Map(), c = (e) => +!!/today|daily|yesterday|week|month|year|vandaag|gisteren|maand|jaar|cost|return|export|produc|teruglever/.test(e);
+	for (let { statistic_id: t, has_sum: l, unit_class: u } of e || []) {
+		let e = r?.entities?.[t], d = a(t);
+		if (!t.startsWith("sensor.") || l === !1 || u !== "energy" || i.has(t) || e?.hidden || !n[t] || d && o.has(d)) continue;
+		let f = d || t, p = s.get(f);
+		(!p || c(t) < c(p) || c(t) === c(p) && t.length < p.length) && s.set(f, t);
+	}
+	return [...s].map(([e, t]) => {
+		let i = r?.devices?.[e];
+		return {
+			stat: t,
+			name: i?.name_by_user || i?.name || String(n[t]?.attributes.friendly_name || t)
+		};
+	}).sort((e, t) => e.name.localeCompare(t.name));
+}
+function De(e, t) {
+	let n = (e) => {
+		if (e === void 0) return "";
+		if (typeof e == "number") {
+			let n = String(Math.round(e * 1e3) / 1e3);
+			return t ? n.replace(".", ",") : n;
+		}
+		let n = /^[=+@-]/.test(e) ? `'${e}` : e;
+		return /[";,\n]/.test(n) ? `"${n.replace(/"/g, "\"\"")}"` : n;
+	};
+	return `\ufeff${e.map((e) => e.map(n).join(t ? ";" : ",")).join("\r\n")}\r\n`;
+}
 // src/energy-page.ts
-var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water", U = (e = /* @__PURE__ */ new Date()) => new Date(e.getFullYear(), e.getMonth(), e.getDate()), W = (e) => {
+var H = "sensor.family_home_gas_heating", U = "sensor.family_home_gas_hot_water", W = (e = /* @__PURE__ */ new Date()) => new Date(e.getFullYear(), e.getMonth(), e.getDate()), G = (e) => {
 	let t = 0;
 	for (let n of e) t += n;
 	return t;
-}, G = [
+}, Oe = [
 	"var(--amber)",
 	"#f6c453",
 	"#e8a33b",
 	"#ffd98a"
-], K = [
+], ke = [
 	"#60a5fa",
 	"#34d399",
 	"#f472b6",
@@ -524,9 +564,9 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 	"#22d3ee",
 	"#fb7185",
 	"#a3e635"
-], q = class extends x {
+], K = class extends x {
 	constructor(...e) {
-		super(...e), this.language = "en", this.hours = {}, this.months = {}, this.now_ = {}, this.prior = {}, this.tab = "overview", this.period = "day", this.at = /* @__PURE__ */ new Date(), this.compare = !1, this.failed = !1, this.timer = 0, this.loading = !1;
+		super(...e), this.language = "en", this.hours = {}, this.months = {}, this.now_ = {}, this.prior = {}, this.tab = "overview", this.period = "day", this.at = /* @__PURE__ */ new Date(), this.compare = !1, this.failed = !1, this.busy = !1, this.turn = 0, this.timer = 0, this.loading = !1;
 	}
 	s(e, t) {
 		return this.language.startsWith("nl") ? t : e;
@@ -553,13 +593,14 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 		});
 	}
 	kwh(e) {
-		return Math.abs(e) >= 1e3 ? `${this.n(e / 1e3, 2)} MWh` : `${this.n(e, Math.abs(e) < 10 ? 2 : 1)} kWh`;
+		let t = Math.abs(e);
+		return `${this.n(e, t < 10 ? 2 : +(t < 1e3))} kWh`;
 	}
 	get meters() {
 		return he(this.prefs, this.info);
 	}
 	get range() {
-		return we(this.period, this.at);
+		return Ce(this.period, this.at);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.timer = window.setInterval(() => void this.loadStats(), 3e5);
@@ -574,7 +615,10 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 		this.loading = !0;
 		try {
 			let [e, t] = await Promise.all([this.hass.callWS({ type: "energy/get_prefs" }).catch(() => null), this.hass.callWS({ type: "energy/info" }).catch(() => null)]);
-			this.prefs = e, this.info = t, await this.loadStats();
+			this.listed = await this.hass.callWS({
+				type: "recorder/list_statistic_ids",
+				statistic_type: "sum"
+			}).catch(() => null), this.prefs = e, this.info = t, await this.loadStats();
 		} finally {
 			this.loading = !1;
 		}
@@ -587,8 +631,12 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 			end_time: t.toISOString(),
 			statistic_ids: i,
 			period: n,
-			types: ["change"]
+			types: ["change"],
+			units: { energy: "kWh" }
 		});
+	}
+	others() {
+		return Ee(this.listed, this.meters, this.hass.states, this.hass);
 	}
 	ids() {
 		let e = this.meters;
@@ -605,13 +653,14 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 			...e.waterCost,
 			...e.compensation,
 			...k(e.devices).map((e) => e.device.stat),
-			V,
-			H
+			...this.others().map((e) => e.stat),
+			H,
+			U
 		];
 	}
 	async loadStats() {
 		if (!this.hass || !this.prefs) return;
-		let e = this.meters, t = /* @__PURE__ */ new Date(), n = U(t);
+		let e = this.meters, t = /* @__PURE__ */ new Date(), n = W(t);
 		n.setDate(n.getDate() - 7);
 		let r = new Date(t.getFullYear(), 0, 1), i = new Date(t.getTime() + 36e5);
 		try {
@@ -626,48 +675,50 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 				...e.batteryOut
 			]), this.stats(r, i, "month", [
 				...e.gas,
-				V,
-				H
+				H,
+				U
 			])]), await this.loadPeriod(), this.failed = !1;
 		} catch {
 			this.failed = !0;
 		}
 	}
 	async loadPeriod() {
-		let e = this.meters, t = this.range, n = j(this.period, -1, this.at), r = this.ids(), i = _e(this.hass.states), [a, o, s, c] = await Promise.all([
-			this.stats(t.start, t.end, t.step, r),
-			this.stats(n.start, n.end, n.step, r),
-			i && e.gridIn.length ? this.hass.callWS({
+		let e = ++this.turn, t = this.meters, n = this.range, r = j(this.period, -1, this.at), i = this.ids(), a = _e(this.hass.states), [o, s, c, l] = await Promise.all([
+			this.stats(n.start, n.end, n.step, i),
+			this.stats(r.start, r.end, r.step, i),
+			a && t.gridIn.length ? this.hass.callWS({
 				type: "energy/fossil_energy_consumption",
-				start_time: t.start.toISOString(),
-				end_time: t.end.toISOString(),
-				energy_statistic_ids: e.gridIn,
-				co2_statistic_id: i,
-				period: t.step === "month" ? "month" : t.step
+				start_time: n.start.toISOString(),
+				end_time: n.end.toISOString(),
+				energy_statistic_ids: t.gridIn,
+				co2_statistic_id: a,
+				period: n.step === "month" ? "month" : n.step
 			}).catch(() => void 0) : void 0,
-			e.forecasts.length && this.period === "day" ? this.hass.callWS({ type: "energy/solar_forecast" }).catch(() => void 0) : void 0
+			t.forecasts.length && this.period === "day" ? this.hass.callWS({ type: "energy/solar_forecast" }).catch(() => void 0) : void 0
 		]);
-		this.now_ = a, this.prior = o, this.fossil = s ? new Map(Object.entries(s).map(([e, t]) => [Number.isFinite(Number(e)) ? Number(e) : Date.parse(e), t])) : void 0, this.forecast = c ? ve(c, e.forecasts) : void 0;
+		e === this.turn && (this.now_ = o, this.prior = s, this.fossil = c ? new Map(Object.entries(c).map(([e, t]) => [Number.isFinite(Number(e)) ? Number(e) : Date.parse(e), t])) : void 0, this.forecast = l ? ve(l, t.forecasts) : void 0);
 	}
 	async go(e) {
-		e.period && (this.period = e.period), e.at && (this.at = e.at);
+		e.period && (this.period = e.period), e.at && (this.at = e.at), this.busy = !0;
 		try {
 			await this.loadPeriod(), this.failed = !1;
 		} catch {
 			this.failed = !0;
+		} finally {
+			this.busy = !1;
 		}
 	}
 	used(e, t, n) {
-		let r = this.meters, i = (r) => B(e, r, t, n) ?? 0;
-		return B(e, r.gridIn, t, n) === void 0 ? void 0 : i(r.gridIn) + i(r.solar) - i(r.gridOut) + i(r.batteryOut) - i(r.batteryIn);
+		let r = this.meters, i = (r) => V(e, r, t, n) ?? 0;
+		return V(e, r.gridIn, t, n) === void 0 ? void 0 : i(r.gridIn) + i(r.solar) - i(r.gridOut) + i(r.batteryOut) - i(r.batteryIn);
 	}
 	cost(e, t, n, r, i, a, o = []) {
-		if (t.length) return B(e, t, i, a);
+		if (t.length) return V(e, t, i, a);
 		if (typeof r == "number") return n === void 0 ? void 0 : n * r;
 		let s = r ? R(this.hass.states[r]) : [];
 		if (!s.length || !o.length) return;
 		let c = 0;
-		for (let [t, n] of z(e, o)) {
+		for (let [t, n] of B(e, o)) {
 			if (i !== void 0 && t < i || a !== void 0 && t >= a) continue;
 			let e = s.find((e) => e.start <= t && e.end > t);
 			if (!e) return;
@@ -682,7 +733,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 		return t.length ? t.reduce((e, t) => e + t.price, 0) / t.length : L(e, this.hass.states);
 	}
 	totals(e) {
-		let t = this.meters, n = (t) => B(e, t) ?? 0, r = {
+		let t = this.meters, n = (t) => V(e, t) ?? 0, r = {
 			gridIn: n(t.gridIn),
 			gridOut: n(t.gridOut),
 			solar: n(t.solar),
@@ -690,7 +741,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 			batteryOut: n(t.batteryOut),
 			gas: n(t.gas),
 			water: n(t.water)
-		}, i = t.gridIn.length ? this.cost(e, t.costIn, r.gridIn, t.price, void 0, void 0, t.gridIn) : void 0, a = t.compensation.length ? B(e, t.compensation) : void 0;
+		}, i = t.gridIn.length ? this.cost(e, t.costIn, r.gridIn, t.price, void 0, void 0, t.gridIn) : void 0, a = t.compensation.length ? V(e, t.compensation) : void 0;
 		return {
 			...r,
 			...ge(r),
@@ -698,7 +749,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 			back: a,
 			gasCost: t.gas.length ? this.cost(e, t.gasCost, r.gas, t.gasPrice) : void 0,
 			waterCost: t.water.length ? this.cost(e, t.waterCost, r.water, t.waterPrice) : void 0,
-			any: B(e, [
+			any: V(e, [
 				...t.gridIn,
 				...t.gas,
 				...t.water,
@@ -708,7 +759,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 	}
 	unit(e, t) {
 		let n = this.hass.states[e]?.attributes.unit_of_measurement;
-		return typeof n == "string" && n ? n : t;
+		return typeof n == "string" && n ? /^[kMGT]?(Wh|J|cal)$/.test(n) ? "kWh" : n : t;
 	}
 	name(e, t) {
 		return t || g(this.hass.states, e) || e;
@@ -756,7 +807,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 			this.tab = e;
 		}}><ha-icon icon=${t}></ha-icon>${n}</button>`)}</nav>${this.picker()}</div>
       ${this.failed ? u`<p class="problem" role="alert">${this.s("The history could not be read. It tries again in a few minutes.", "De geschiedenis kon niet worden gelezen. Over een paar minuten opnieuw.")}</p>` : s}
-      ${r === "overview" ? this.overview() : r === "electricity" ? this.electricity() : r === "gas" ? this.gas() : r === "water" ? this.water() : this.devicesTab()}`;
+      <div class=${this.busy ? "body busy" : "body"} aria-busy=${this.busy}>${r === "overview" ? this.overview() : r === "electricity" ? this.electricity() : r === "gas" ? this.gas() : r === "water" ? this.water() : this.devicesTab()}</div>`;
 	}
 	picker() {
 		let e = this.range, t = /* @__PURE__ */ new Date(), n = t >= e.start && t < e.end, r = /* @__PURE__ */ new Date(e.end.getTime() - 1), i = this.period === "day" ? e.start.toLocaleDateString(this.language, {
@@ -784,7 +835,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
       <span class="when"><button class="round" aria-label=${this.s("Earlier", "Eerder")} @click=${() => void this.go({ at: j(this.period, -1, this.at).start })}><ha-icon icon="mdi:chevron-left"></ha-icon></button><b>${i}</b><button class="round" aria-label=${this.s("Later", "Later")} ?disabled=${n} @click=${() => void this.go({ at: j(this.period, 1, this.at).start })}><ha-icon icon="mdi:chevron-right"></ha-icon></button>${n ? s : u`<button class="now-btn" @click=${() => void this.go({ at: /* @__PURE__ */ new Date() })}>${this.s("Now", "Nu")}</button>`}</span>
       <label class="compare"><input type="checkbox" .checked=${this.compare} @change=${(e) => {
 			this.compare = e.target.checked;
-		}}>${this.s("Compare with before", "Vergelijk met ervoor")}</label></div>`;
+		}}>${this.s("Compare with before", "Vergelijk met ervoor")}</label><button class="round" title=${this.s("Download for a spreadsheet", "Downloaden voor Excel")} aria-label=${this.s("Download for a spreadsheet", "Downloaden voor Excel")} @click=${() => this.download()}><ha-icon icon="mdi:download"></ha-icon></button></div>`;
 	}
 	get current() {
 		let e = this.range, t = /* @__PURE__ */ new Date();
@@ -804,17 +855,14 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 		return Math.abs(r) < 2 ? u`<small class="same">${this.s(`same as ${this.beforeName()}`, `gelijk aan ${this.beforeName()}`)}</small>` : u`<small class=${(n ? r < 0 : r > 0) ? "less" : "more"}>${r < 0 ? "▼" : "▲"} ${Math.abs(r)}% ${this.s(`than ${this.beforeName()}`, `t.o.v. ${this.beforeName()}`)}</small>`;
 	}
 	beforeSoFar() {
-		if (!this.current) return this.prior;
-		let e = j(this.period, -1, this.at).start.getTime() + (Date.now() - this.range.start.getTime()), t = {};
-		for (let [n, r] of Object.entries(this.prior)) t[n] = r?.filter((t) => (typeof t.start == "number" ? t.start : Date.parse(t.start)) < e);
-		return t;
+		return this.current ? we(this.prior, j(this.period, -1, this.at).start.getTime() + (Math.floor(Date.now() / 36e5) * 36e5 - this.range.start.getTime())) : this.prior;
 	}
 	label(e, t) {
 		let n = this.range;
 		return n.step === "hour" ? t % 3 ? "" : `${e.getHours()}` : n.step === "month" ? e.toLocaleDateString(this.language, { month: "short" }).replace(".", "") : this.period === "week" ? e.toLocaleDateString(this.language, { weekday: "short" }) : (t + 1) % 5 && t ? "" : `${e.getDate()}`;
 	}
 	chart(e, t, n, r, i, a = "") {
-		let o = this.range, c = o.slots, l = r && c.map((e, t) => r[t] ?? 0), d = i && c.map((e, t) => i[t] ?? 0), f = c.map((t, n) => W(e.filter((e) => !e.below).map((e) => Math.max(0, e.values[n])))), p = c.map((t, n) => W(e.filter((e) => e.below).map((e) => Math.max(0, e.values[n])))), m = Math.max(1e-6, ...f, ...l || [], ...d || []), h = Math.max(0, ...p), g = h ? m / (m + h) : 1, _ = o.step !== "hour", v = (r) => [
+		let o = this.range, c = o.slots, l = r && c.map((e, t) => r[t] ?? 0), d = i && c.map((e, t) => i[t] ?? 0), f = c.map((t, n) => G(e.filter((e) => !e.below).map((e) => Math.max(0, e.values[n])))), p = c.map((t, n) => G(e.filter((e) => e.below).map((e) => Math.max(0, e.values[n])))), m = Math.max(1e-6, ...f, ...l || [], ...d || []), h = Math.max(0, ...p), g = h ? m / (m + h) : 1, _ = o.step !== "hour", v = (r) => [
 			`${this.slotName(c[r])}`,
 			...e.filter((e) => e.values[r]).map((e) => `${e.name}: ${this.n(e.values[r], n)} ${t}`),
 			...l ? [`${this.s("Before", "Ervoor")}: ${this.n(l[r], n)} ${t}`] : [],
@@ -830,7 +878,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
         <span class="up" style=${`height:${g * 100}%`}>${e.filter((e) => !e.below).map((e) => u`<i style=${`height:${Math.max(0, e.values[n]) / m * 100}%;background:${e.tone}`}></i>`)}${l ? u`<em class="ghost" style=${`bottom:${l[n] / m * 100}%`}></em>` : s}${d && d[n] ? u`<em class="line" style=${`bottom:${d[n] / m * 100}%`}></em>` : s}</span>
         ${h ? u`<span class="down" style=${`height:${(1 - g) * 100}%`}>${e.filter((e) => e.below).map((e) => u`<i style=${`height:${Math.max(0, e.values[n]) / h * 100}%;background:${e.tone}`}></i>`)}</span>` : s}
         <small>${this.label(t, n)}</small></button>`)}</div></div>
-      <div class="legend">${e.map((e) => u`<span><i style=${`background:${e.tone}`}></i>${e.name} <b>${this.n(W(e.values), n)} ${t}</b></span>`)}${l ? u`<span><i class="ghost-key"></i>${this.beforeName()} <b>${this.n(W(l), n)} ${t}</b></span>` : s}${d ? u`<span><i class="line-key"></i>${this.s("Forecast", "Verwachting")} <b>${this.n(W(d), n)} ${t}</b></span>` : s}</div>`;
+      <div class="legend">${e.map((e) => u`<span><i style=${`background:${e.tone}`}></i>${e.name} <b>${this.n(G(e.values), n)} ${t}</b></span>`)}${l ? u`<span><i class="ghost-key"></i>${this.beforeName()} <b>${this.n(G(l), n)} ${t}</b></span>` : s}${d ? u`<span><i class="line-key"></i>${this.s("Forecast", "Verwachting")} <b>${this.n(G(d), n)} ${t}</b></span>` : s}</div>`;
 	}
 	slotName(e) {
 		let t = this.range.step;
@@ -853,16 +901,17 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 		return u`<div class="grid">
       <div class="wide2">${this.now()}</div>${this.summary()}
       ${e.gridIn.length || e.solar.length ? u`<div class="wide2">${this.distribution()}</div>${this.gauges()}` : s}
+      <div class="wide2">${this.deviceCard()}</div>${this.highlights()}
+      <div class="wide3">${this.together()}</div>
       ${this.priceCard() ?? s}${this.users()}
-      ${this.rooms()}${this.gasCard()}${this.always()}
-      <div class="wide3">${this.together()}</div></div>`;
+      ${this.rooms()}${this.gasCard()}${this.always()}</div>`;
 	}
 	summary() {
 		let e = this.meters, t = this.totals(this.now_), n = this.totals(this.beforeSoFar()), r = (e, t, n, r, i, a, o, c = !0, l = "") => u`<div class="tile"><span class="label"><ha-icon icon=${e} style=${`color:${t}`}></ha-icon>${n}</span><b class="value">${r === void 0 ? "—" : this.n(r, i === "kWh" ? 1 : i === "L" ? 0 : 2)} <span>${i}</span></b>${a === void 0 ? s : u`<small class="muted">${l}${this.money(a)}</small>`}${this.delta(r, o, c)}</div>`, i = t.elCost === void 0 ? void 0 : t.elCost - (t.back ?? 0), a = [
 			e.gridIn.length ? i : 0,
 			e.gas.length ? t.gasCost : 0,
 			e.water.length ? t.waterCost : 0
-		], o = a.every((e) => e !== void 0) ? W(a) : void 0, c = this.range, l = this.current ? (Date.now() - c.start.getTime()) / (c.end.getTime() - c.start.getTime()) : 1, d = {
+		], o = a.every((e) => e !== void 0) ? G(a) : void 0, c = this.range, l = this.current ? (Date.now() - c.start.getTime()) / (c.end.getTime() - c.start.getTime()) : 1, d = {
 			day: this.s("This day", "Deze dag"),
 			week: this.s("This week", "Deze week"),
 			month: this.s("This month", "Deze maand"),
@@ -880,15 +929,15 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 		let e = this.meters, t = this.totals(this.now_), n = Math.max(0, Math.min(t.gridOut, t.solar)), r = Math.max(0, Math.min(t.batteryIn, t.solar - n)), i = Math.max(0, t.batteryIn - r), o = (e, t, n, r, i) => u`<div class=${`dn ${e}`} style=${`--c:${n}`}><span class="ring"><ha-icon icon=${t}></ha-icon></span><b>${i[0]}</b>${i.slice(1).map((e) => u`<small>${e}</small>`)}<small class="nm">${r}</small></div>`, c = (e, t, n, r) => a`<path d=${e} class=${n ? "on" : ""} style=${`--c:${t}`}></path>${n && r ? a`` : s}`, l = !!(e.batteryIn.length || e.batteryOut.length), d = !!e.solar.length;
 		return u`<section class="card"><h3><ha-icon icon="mdi:transit-connection-variant"></ha-icon>${this.s("Where it came from and went", "Waar het vandaan kwam en heen ging")}</h3>
       <div class="dist">
-        <svg viewBox="0 0 300 360" preserveAspectRatio="none" aria-hidden="true">
-          ${d ? c("M150 29 L150 156", "var(--amber)", t.solarHome > .01) : s}
-          ${d && e.gridOut.length ? c("M150 29 Q 50 29 50 156", "var(--amber)", n > .01) : s}
-          ${d && l ? c("M150 29 Q 250 29 250 156", "var(--amber)", r > .01) : s}
-          ${e.gridIn.length ? c("M50 156 L150 156", "var(--blue)", t.fromGrid > .01) : s}
-          ${l ? c("M250 156 L150 156", "var(--violet)", t.batteryOut > .01) : s}
-          ${l && i > .01 ? c("M50 156 Q 150 240 250 156", "var(--violet)", !0) : s}
-          ${e.gas.length ? c("M50 269 L150 156", "var(--gas)", t.gas > 0) : s}
-          ${e.water.length ? c("M250 269 L150 156", "#38bdf8", t.water > 0) : s}
+        <svg viewBox="0 0 300 396" preserveAspectRatio="none" aria-hidden="true">
+          ${d ? c("M150 100 L150 168", "var(--amber)", t.solarHome > .01) : s}
+          ${d && e.gridOut.length ? c("M150 29 Q 50 29 50 168", "var(--amber)", n > .01) : s}
+          ${d && l ? c("M150 29 Q 250 29 250 168", "var(--amber)", r > .01) : s}
+          ${e.gridIn.length ? c("M50 168 L150 168", "var(--blue)", t.fromGrid > .01) : s}
+          ${l ? c("M250 168 L150 168", "var(--violet)", t.batteryOut > .01) : s}
+          ${l && i > .01 ? c("M50 168 Q 150 262 250 168", "var(--violet)", !0) : s}
+          ${e.gas.length ? c("M50 293 L150 168", "var(--gas)", t.gas > 0) : s}
+          ${e.water.length ? c("M250 293 L150 168", "#38bdf8", t.water > 0) : s}
         </svg>
         ${d ? o("d-sun", "mdi:solar-power-variant", "var(--amber)", this.s("Solar", "Zon"), [this.kwh(t.solar)]) : s}
         ${e.gridIn.length ? o("d-grid", "mdi:transmission-tower", "var(--blue)", this.s("Grid", "Net"), [`↓ ${this.kwh(t.gridIn)}`, ...e.gridOut.length ? [`↑ ${this.kwh(t.gridOut)}`] : []]) : s}
@@ -903,7 +952,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 		return u`<div class="gauge" title=${i}><svg viewBox="0 0 100 58" role="img" aria-label=${`${e}: ${t === void 0 ? "—" : `${Math.round(o * 100)}%`}`}><path d="M10 50 A40 40 0 0 1 90 50" class="track"></path>${t !== void 0 && o > .001 ? a`<path d=${`M10 50 A40 40 0 0 1 ${l.toFixed(2)} ${d.toFixed(2)}`} style=${`stroke:${n}`} class="fill"></path>` : s}<text x="50" y="47" text-anchor="middle">${t === void 0 ? "—" : `${Math.round(o * 100)}%`}</text></svg><b>${e}</b><small>${r}</small></div>`;
 	}
 	gauges() {
-		let e = this.meters, t = this.totals(this.now_), n = this.fossil ? W(this.fossil.values()) : void 0, r = n !== void 0 && t.gridIn > 0 ? Math.max(0, 1 - n / t.gridIn) : void 0, i = t.net, a = [];
+		let e = this.meters, t = this.totals(this.now_), n = this.fossil ? G(this.fossil.values()) : void 0, r = n !== void 0 && t.gridIn > 0 ? Math.max(0, 1 - n / t.gridIn) : void 0, i = t.net, a = [];
 		return (e.solar.length || e.batteryOut.length) && a.push(this.gauge(this.s("Self-sufficient", "Zelfvoorzienend"), t.selfSufficient, "var(--green)", this.s("of the use not from the grid", "van het verbruik niet van het net"), this.s("How much of what the house used came from your own sun or battery.", "Hoeveel van wat het huis gebruikte uit eigen zon of batterij kwam."))), e.solar.length && a.push(this.gauge(this.s("Solar used", "Zon zelf gebruikt"), t.solarUsed, "var(--amber)", this.s("of the sun used in the house", "van de zon in huis gebruikt"), this.s("How much of the solar energy the house used itself, instead of sending it back.", "Hoeveel van de zonne-energie het huis zelf gebruikte in plaats van terug te leveren."))), e.gridOut.length && a.push(this.gauge(this.s("Grid neutral", "Netneutraal"), t.gridIn + t.gridOut > 0 ? t.gridOut / Math.max(t.gridIn, 1e-6) : void 0, "var(--blue)", i >= 0 ? this.s(`net ${this.kwh(i)} taken`, `netto ${this.kwh(i)} afgenomen`) : this.s(`net ${this.kwh(-i)} back`, `netto ${this.kwh(-i)} teruggeleverd`), this.s("100% means as much went back to the grid as came from it.", "100% betekent dat er evenveel terugging naar het net als ervan kwam."))), r !== void 0 && a.push(this.gauge(this.s("Low-carbon", "CO₂-arm"), r, "#34d399", this.s(`${this.kwh(t.gridIn * r)} of the grid`, `${this.kwh(t.gridIn * r)} van het net`), this.s("How much of the electricity from the grid was not made with fossil fuel.", "Hoeveel van de stroom van het net niet met fossiele brandstof is gemaakt."))), a.length ? u`<section class="card"><h3><ha-icon icon="mdi:gauge"></ha-icon>${this.s("How self-sufficient", "Hoe zelfvoorzienend")}</h3><div class="gauges">${a}</div>${r === void 0 && e.gridIn.length ? u`<p class="muted small">${this.s("Add the Electricity Maps (CO2 Signal) integration to see how green the grid was.", "Voeg de integratie Electricity Maps (CO2 Signal) toe om te zien hoe groen het net was.")}</p>` : s}</section>` : this.always();
 	}
 	together() {
@@ -956,7 +1005,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
       <div class="wide3"><section class="card"><h3><ha-icon icon="mdi:lightning-bolt"></ha-icon>${this.s("Electricity", "Stroom")}<small class="muted">${this.s("above the line used, below it delivered", "boven de lijn verbruikt, eronder geleverd")}</small></h3>${this.chart(l, "kWh", 2, this.compare ? this.homeSeries(this.prior, j(this.period, -1, this.at).slots) : void 0, void 0, this.s("Electricity", "Stroom"))}</section></div>
       ${d.length ? u`<div class="wide2"><section class="card"><h3><ha-icon icon="mdi:solar-power-variant"></ha-icon>${this.s("Solar production", "Zonne-opbrengst")}</h3>${this.chart(d.map((e, n) => ({
 			name: this.name(e.stat, e.name),
-			tone: G[n % G.length],
+			tone: Oe[n % Oe.length],
 			values: A(this.now_, [e.stat], t.slots)
 		})), "kWh", 2, this.ghostOf(e.solar), f, this.s("Solar production", "Zonne-opbrengst"))}${e.forecasts.length ? s : u`<p class="muted small">${this.s("Add a solar forecast (such as Forecast.Solar) to the solar panels in the Energy settings to see what was expected.", "Voeg een zonneverwachting (zoals Forecast.Solar) toe aan de zonnepanelen in de Energie-instellingen om te zien wat verwacht werd.")}</p>`}</section></div>${this.gauges()}` : u`<div class="wide2">${this.distribution()}</div>${this.gauges()}`}
       <div class="wide2">${this.sources([
@@ -1015,15 +1064,19 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 				this.s("Water", "Water")
 			]
 		}, r = this.beforeSoFar(), i = (e) => {
-			let [t, i, a] = n[e.kind], o = B(this.now_, [e.stat]), c = B(r, [e.stat]), l = e.cost ? B(this.now_, [e.cost]) : void 0, d = this.unit(e.stat, e.kind === "gas" ? "m³" : e.kind === "water" ? "L" : "kWh");
+			let [t, i, a] = n[e.kind], o = V(this.now_, [e.stat]), c = V(r, [e.stat]), l = e.cost ? V(this.now_, [e.cost]) : void 0, d = this.unit(e.stat, e.kind === "gas" ? "m³" : e.kind === "water" ? "L" : "kWh");
 			return u`<tr><td><ha-icon icon=${t} style=${`color:${i}`}></ha-icon></td><td><b>${this.name(e.stat, e.name)}</b><small>${a}</small></td><td class="num">${o === void 0 ? "—" : `${this.n(o, e.kind === "water" ? 0 : 2)} ${d}`}${this.compare && c !== void 0 ? u`<small>${this.n(c, e.kind === "water" ? 0 : 2)} ${this.s("before", "ervoor")}</small>` : s}</td><td class="num">${l === void 0 ? "" : e.kind === "grid-out" ? `+ ${this.money(l)}` : this.money(l)}</td></tr>`;
-		}, a = W(t.filter((e) => e.cost && e.kind !== "grid-out").map((e) => B(this.now_, [e.cost]) ?? 0)), o = W(t.filter((e) => e.cost && e.kind === "grid-out").map((e) => B(this.now_, [e.cost]) ?? 0)), c = t.some((e) => e.cost);
+		}, a = G(t.filter((e) => e.cost && e.kind !== "grid-out").map((e) => V(this.now_, [e.cost]) ?? 0)), o = G(t.filter((e) => e.cost && e.kind === "grid-out").map((e) => V(this.now_, [e.cost]) ?? 0)), c = t.some((e) => e.cost), l = t.every((e) => e.cost || ![
+			"grid-in",
+			"gas",
+			"water"
+		].includes(e.kind));
 		return u`<section class="card"><h3><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${this.s("Meters", "Meters")}<small class="muted">${this.s("as in the Energy dashboard", "zoals in het Energie-dashboard")}</small></h3>
       <table class="sources"><thead><tr><th></th><th>${this.s("Meter", "Meter")}</th><th class="num">${this.s("Amount", "Hoeveelheid")}</th><th class="num">${this.s("Costs", "Kosten")}</th></tr></thead><tbody>${t.map(i)}</tbody>
-      ${c ? u`<tfoot><tr><td></td><td><b>${this.s("Total", "Totaal")}</b></td><td></td><td class="num"><b>${this.money(a - o)}</b></td></tr></tfoot>` : s}</table></section>`;
+      ${c && l ? u`<tfoot><tr><td></td><td><b>${this.s("Total", "Totaal")}</b></td><td></td><td class="num"><b>${this.money(a - o)}</b></td></tr></tfoot>` : s}</table></section>`;
 	}
 	gas() {
-		let e = this.meters, t = this.range, n = this.unit(e.gas[0], "m³"), r = A(this.now_, e.gas, t.slots), i = A(this.now_, [V], t.slots), a = A(this.now_, [H], t.slots), o = B(this.now_, [V, H]) !== void 0, c = o ? [
+		let e = this.meters, t = this.range, n = this.unit(e.gas[0], "m³"), r = A(this.now_, e.gas, t.slots), i = A(this.now_, [H], t.slots), a = A(this.now_, [U], t.slots), o = V(this.now_, [H, U]) !== void 0, c = o ? [
 			{
 				name: this.s("Heating", "Verwarming"),
 				tone: "var(--gas)",
@@ -1043,7 +1096,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 			name: "Gas",
 			tone: "var(--gas)",
 			values: r
-		}], l = this.totals(this.now_), d = this.totals(this.beforeSoFar()), f = L(e.gasPrice, this.hass.states), p = B(this.now_, [V]) ?? 0, m = B(this.now_, [H]) ?? 0;
+		}], l = this.totals(this.now_), d = this.totals(this.beforeSoFar()), f = L(e.gasPrice, this.hass.states), p = V(this.now_, [H]) ?? 0, m = V(this.now_, [U]) ?? 0;
 		return u`<div class="grid">
       <div class="wide3"><section class="card"><h3><ha-icon icon="mdi:fire"></ha-icon>Gas${o ? u`<small class="muted">${this.s("split at the boiler", "verdeeld bij de cv-ketel")}</small>` : s}</h3>${this.chart(c, n, 2, this.ghostOf(e.gas), void 0, "Gas")}</section></div>
       <section class="card"><h3><ha-icon icon="mdi:calendar-range"></ha-icon>${this.s("In this period", "In deze periode")}</h3><p class="big">${this.n(l.gas, 2)} <span>${n}</span></p>${this.delta(l.gas, d.gas)}${l.gasCost === void 0 ? s : u`<p class="line"><span>${this.s("Costs", "Kosten")}</span><b class="sum">${this.money(l.gasCost)}</b></p>`}${f === void 0 ? s : u`<p class="line small"><span class="muted">${this.s("Price", "Prijs")}</span><b>${this.money(f)} / ${n}</b></p>`}
@@ -1065,36 +1118,186 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
       <section class="card"><h3><ha-icon icon="mdi:calendar-range"></ha-icon>${this.s("In this period", "In deze periode")}</h3><p class="big">${this.n(i.water)} <span>${n}</span></p>${this.delta(i.water, a.water)}${this.period === "day" ? s : u`<p class="line small"><span class="muted">${this.s("Per day", "Per dag")}</span><b>${this.n(i.water / o)} ${n}</b></p>`}${i.waterCost === void 0 ? s : u`<p class="line"><span>${this.s("Costs", "Kosten")}</span><b class="sum">${this.money(i.waterCost)}</b></p>`}</section>
       <div class="wide2">${this.sources(["water"])}</div></div>`;
 	}
-	devicesTab() {
-		let e = this.meters, t = this.range, n = k(e.devices), r = this.totals(this.now_), i = this.averagePrice(), a = (e) => B(this.now_, [e]) ?? 0, o = e.devices.map((e) => ({
-			d: e,
-			v: a(e.stat)
-		})).sort((e, t) => t.v - e.v), c = W(o.map((e) => e.v)), l = Math.max(1e-6, ...n.map((e) => a(e.device.stat)), r.any ? Math.max(0, r.home - c) : 0), d = o.slice(0, 7), f = d.map((e, n) => ({
-			name: this.name(e.d.stat, e.d.name),
-			tone: K[n % K.length],
-			values: A(this.now_, [e.d.stat], t.slots)
+	when() {
+		let e = this.range;
+		return this.period === "year" ? String(e.start.getFullYear()) : this.period === "month" ? e.start.toLocaleDateString(this.language, {
+			month: "long",
+			year: "numeric"
+		}) : this.period === "week" ? `${e.start.toLocaleDateString(this.language, {
+			day: "numeric",
+			month: "short"
+		})} – ${(/* @__PURE__ */ new Date(e.end.getTime() - 1)).toLocaleDateString(this.language, {
+			day: "numeric",
+			month: "short"
+		})}` : e.start.toLocaleDateString(this.language, {
+			day: "numeric",
+			month: "long"
+		});
+	}
+	amount(e, t = this.now_) {
+		return V(t, [e]) ?? 0;
+	}
+	unitPrice() {
+		let e = this.totals(this.now_);
+		return Te(e.elCost, e.gridIn) ?? this.averagePrice();
+	}
+	sorted(e, t = 0) {
+		return [...e].sort((e, t) => this.amount(t.stat) - this.amount(e.stat)).flatMap((e) => [{
+			device: e,
+			depth: t
+		}, ...this.sorted(e.children, t + 1)]);
+	}
+	tone(e) {
+		let t = this.meters.devices.map((e) => ({
+			stat: e.stat,
+			v: this.amount(e.stat)
+		})).sort((e, t) => t.v - e.v).findIndex((t) => t.stat === e);
+		return t >= 0 && t < 7 ? ke[t] : "color-mix(in srgb,var(--muted) 70%,transparent)";
+	}
+	open(e) {
+		this.tab = "devices", this.device = this.device === e ? void 0 : e, this.device && this.updateComplete.then(() => this.renderRoot.querySelector(".one")?.scrollIntoView({
+			block: "nearest",
+			behavior: "smooth"
 		}));
-		o.length > 7 && f.push({
+	}
+	deviceList(e = Infinity) {
+		let t = this.meters, n = this.totals(this.now_), r = this.unitPrice(), i = this.beforeSoFar(), a = this.sorted(t.devices), o = G(t.devices.map((e) => this.amount(e.stat))), c = n.any && t.gridIn.length ? Math.max(0, n.home - o) : void 0, l = e === Infinity ? a : a.filter((e) => !e.depth).slice(0, e), d = Math.max(1e-6, c ?? 0, ...l.map((e) => this.amount(e.device.stat))), f = (e) => n.home > 0 ? u` <small class="muted">${this.n(e / n.home * 100)}%</small>` : s;
+		return u`<ul class="devlist">${l.map(({ device: e, depth: t }) => {
+			let n = this.amount(e.stat), a = V(i, [e.stat]);
+			return u`<li style=${`--d:${t}`}><button class=${`plain ${this.tab === "devices" && this.device === e.stat ? "chosen" : ""}`} aria-pressed=${this.tab === "devices" && this.device === e.stat} @click=${() => this.open(e.stat)}><span class="name"><b>${t ? "↳ " : ""}${this.name(e.stat, e.name)}</b><b>${this.kwh(n)}${t ? s : f(n)}${r === void 0 ? s : u` <small class="muted">· ${this.money(n * r)}</small>`}</b></span><span class="meter"><i style=${`width:${Math.max(1, n / d * 100)}%;background:${t ? "var(--muted)" : this.tone(e.stat)}`}></i></span>${this.compare ? this.delta(n, a) : s}</button></li>`;
+		})}
+      ${c === void 0 ? s : u`<li><div class="plainrow"><span class="name"><b class="muted">${this.s("Not measured", "Niet gemeten")}</b><b>${this.kwh(c)}${f(c)}</b></span><span class="meter"><i style=${`width:${Math.max(1, c / d * 100)}%;background:color-mix(in srgb,var(--muted) 45%,transparent)`}></i></span></div></li>`}</ul>`;
+	}
+	deviceCard() {
+		let e = this.meters;
+		return e.devices.length ? u`<section class="card" data-card="devices"><h3><ha-icon icon="mdi:format-list-numbered"></ha-icon>${this.s("Used per device", "Verbruik per apparaat")}<small class="muted">${this.when()}</small></h3>${this.deviceList(8)}
+      <button class="all" @click=${() => {
+			this.tab = "devices", this.device = void 0;
+		}}>${e.devices.length > 8 ? this.s(`All ${k(e.devices).length} devices`, `Alle ${k(e.devices).length} apparaten`) : this.s("More about the devices", "Meer over de apparaten")}<ha-icon icon="mdi:chevron-right"></ha-icon></button></section>` : this.noDevices();
+	}
+	noDevices() {
+		return u`<section class="card"><h3><ha-icon icon="mdi:information-outline"></ha-icon>${this.s("No devices in the Energy dashboard yet", "Nog geen apparaten in het Energie-dashboard")}</h3><p class="muted">${this.s("Add devices with an energy sensor (kWh), such as smart plugs, under Individual devices in the Energy settings. Devices inside another (a group, a sub-meter) can be set as part of it.", "Voeg apparaten met een energiesensor (kWh), zoals slimme stekkers, toe onder Individuele apparaten in de Energie-instellingen. Apparaten die in een ander zitten (een groep, een tussenmeter) kun je daar onderdeel van maken.")}</p><a class="button" href="/config/energy">${this.s("Open the Energy settings", "Energie-instellingen openen")}</a></section>`;
+	}
+	passed() {
+		return this.range.slots.filter((e) => e.getTime() <= Date.now());
+	}
+	slotWord() {
+		let e = this.range.step;
+		return e === "hour" ? this.s("per hour", "per uur") : e === "day" ? this.s("per day", "per dag") : this.s("per month", "per maand");
+	}
+	highlights() {
+		let e = this.meters, t = this.range, n = this.passed(), r = t.step !== "hour";
+		if (!e.gridIn.length || !n.length) return this.always();
+		let i = this.homeSeries(this.now_, n), a = B(this.now_, e.gridIn), o = n.map((e, t) => ({
+			at: e,
+			v: i[t]
+		})).filter((e) => a.has(e.at.getTime()));
+		if (!o.length) return this.always();
+		let c = t.slots[n.length]?.getTime() ?? t.end.getTime(), l = o.filter((e) => e.at !== n.at(-1) || c <= Date.now()), d = o.reduce((e, t) => t.v > e.v ? t : e), f = l.length > 1 ? l.reduce((e, t) => t.v < e.v ? t : e) : void 0, p = this.beforeSoFar(), m = e.devices.map((e) => ({
+			d: e,
+			now: this.amount(e.stat),
+			then: V(p, [e.stat])
+		})).filter((e) => e.then !== void 0 && Math.abs(e.now - e.then) > Math.max(.1, e.then * .05)).sort((e, t) => Math.abs(t.now - t.then) - Math.abs(e.now - e.then))[0], h = (e, t, n, r, i) => u`<li><button class="plain" ?disabled=${!i} @click=${i}><ha-icon icon=${e}></ha-icon><span><small>${t}</small><b>${n}</b></span><small class="sub">${r}</small></button></li>`, g = (e) => r ? () => void this.go({
+			period: t.step === "month" ? "month" : "day",
+			at: e
+		}) : void 0;
+		return u`<section class="card"><h3><ha-icon icon="mdi:star-four-points-outline"></ha-icon>${this.s("Worth knowing", "Opvallend")}<small class="muted">${this.when()}</small></h3><ul class="facts">
+      ${h("mdi:arrow-up-bold-circle-outline", this.s("Most electricity", "Meeste stroom"), this.kwh(d.v), this.slotName(d.at), g(d.at))}
+      ${f ? h("mdi:arrow-down-bold-circle-outline", this.s("Least electricity", "Minste stroom"), this.kwh(f.v), this.slotName(f.at), g(f.at)) : s}
+      ${l.length ? h("mdi:approximately-equal", this.s("On average", "Gemiddeld"), this.kwh(G(l.map((e) => e.v)) / l.length), this.slotWord()) : s}
+      ${m ? h(m.now > m.then ? "mdi:trending-up" : "mdi:trending-down", this.name(m.d.stat, m.d.name), `${m.now > m.then ? "+" : "−"} ${this.kwh(Math.abs(m.now - m.then))}`, this.s(`than ${this.beforeName()}`, `t.o.v. ${this.beforeName()}`), () => this.open(m.d.stat)) : s}</ul></section>`;
+	}
+	one() {
+		let e = this.device, t = this.meters;
+		if (!e) return s;
+		let n = k(t.devices).find((t) => t.device.stat === e)?.device, r = this.others().find((t) => t.stat === e);
+		if (!n && !r) return s;
+		let i = this.range, a = this.amount(e), o = V(this.beforeSoFar(), [e]), c = this.unitPrice(), l = this.totals(this.now_), d = Math.max(1 / 24, (Math.min(Date.now(), i.end.getTime()) - i.start.getTime()) / 864e5), f = n ? this.name(e, n.name) : r.name, p = n?.rate ? N(this.hass.states[n.rate]) : void 0, m = (e, t) => u`<div><small>${e}</small><b>${t}</b></div>`;
+		return u`<div class="wide3 one"><section class="card"><h3><ha-icon icon="mdi:power-plug-outline"></ha-icon>${f}<small class="muted">${this.when()}</small><button class="round" aria-label=${this.s("Close", "Sluiten")} @click=${() => {
+			this.device = void 0;
+		}}><ha-icon icon="mdi:close"></ha-icon></button></h3>
+      <div class="stats">${m(this.s("Used", "Verbruik"), this.kwh(a))}${c === void 0 ? s : m(this.s("Costs, about", "Kosten, ongeveer"), this.money(a * c))}${this.period === "day" ? s : m(this.s("Per day", "Per dag"), this.kwh(a / d))}${l.home > 0 ? m(this.s("Of the house", "Van het huis"), `${this.n(a / l.home * 100)}%`) : s}${p === void 0 ? s : m(this.s("Now", "Nu"), `${this.n(p)} W`)}</div>
+      ${this.delta(a, o)}${this.chart([{
+			name: f,
+			tone: n ? this.tone(e) : ke[0],
+			values: A(this.now_, [e], i.slots)
+		}], "kWh", 2, this.ghostOf([e]), void 0, f)}
+      <button class="all" @click=${() => this.more(n?.rate || e)}>${this.s("Open in Home Assistant", "Openen in Home Assistant")}<ha-icon icon="mdi:open-in-new"></ha-icon></button></section></div>`;
+	}
+	table() {
+		let e = this.meters, t = this.range, n = this.passed(), r = this.sorted(e.devices);
+		if (!r.length || n.length < 2) return s;
+		let i = t.step !== "hour", a = this.homeSeries(this.now_, n), o = n.map((e, t) => a[t]), c = (e) => t.step === "hour" ? String(e.getHours()) : t.step === "month" ? e.toLocaleDateString(this.language, { month: "short" }).replace(".", "") : this.period === "week" ? e.toLocaleDateString(this.language, {
+			weekday: "short",
+			day: "numeric"
+		}) : String(e.getDate()), l = t.step === "month" ? 0 : t.step === "day" ? 1 : 2, d = (e, t, n = "", r = "var(--blue)") => {
+			let i = Math.max(1e-6, ...t);
+			return u`<tr class=${n}><th scope="row">${e}</th>${t.map((e) => u`<td style=${n ? "" : `background:color-mix(in srgb,${r} ${Math.round(Math.max(0, e) / i * 45)}%,transparent)`}>${e > 0 && e < .5 * 10 ** -l ? "<" + this.n(10 ** -l, l) : this.n(e, l)}</td>`)}<td class="tot">${this.n(G(t), l || +(G(t) < 100))}</td></tr>`;
+		}, f = r.map(({ device: e, depth: t }) => {
+			let r = A(this.now_, [e.stat], n);
+			return t || r.forEach((e, t) => {
+				o[t] -= e;
+			}), d(`${t ? "↳ " : ""}${this.name(e.stat, e.name)}`, r, "", t ? "var(--muted)" : this.tone(e.stat));
+		});
+		return u`<div class="wide3"><section class="card"><h3><ha-icon icon="mdi:table"></ha-icon>${t.step === "month" ? this.s("Per device per month", "Per apparaat per maand") : t.step === "day" ? this.s("Per device per day", "Per apparaat per dag") : this.s("Per device per hour", "Per apparaat per uur")}<small class="muted">kWh</small></h3>
+      <div class="scroll" tabindex="0" role="region" aria-label=${this.s("Use per device", "Verbruik per apparaat")}><table class="heat-table"><thead><tr><th>${this.s("Device", "Apparaat")}</th>${n.map((e) => u`<th scope="col">${i ? u`<button class="plain" title=${this.slotName(e)} @click=${() => void this.go({
+			period: t.step === "month" ? "month" : "day",
+			at: e
+		})}>${c(e)}</button>` : c(e)}</th>`)}<th class="tot">${this.s("Total", "Totaal")}</th></tr></thead>
+        <tbody>${f}${e.gridIn.length ? u`${d(this.s("Not measured", "Niet gemeten"), o.map((e) => Math.max(0, e)), "quiet")}${d(this.s("Whole house", "Hele huis"), a, "total")}` : s}</tbody></table></div></section></div>`;
+	}
+	otherCard() {
+		let e = this.others().map((e) => ({
+			...e,
+			v: this.amount(e.stat)
+		})).sort((e, t) => t.v - e.v);
+		return e.length ? u`<div class="wide2"><section class="card"><h3><ha-icon icon="mdi:magnify"></ha-icon>${this.s("Other energy meters found", "Andere energiemeters gevonden")}<small class="muted">${this.when()}</small></h3><p class="muted small">${this.s("These are in Home Assistant but not in the Energy dashboard, so they do not count in the totals. Add them under Individual devices in the Energy settings if you want that.", "Deze staan wel in Home Assistant maar niet in het Energie-dashboard, dus ze tellen niet mee in de totalen. Wil je dat wel, voeg ze dan toe onder Individuele apparaten in de Energie-instellingen.")}</p>
+      <ul class="devlist others">${e.slice(0, 30).map((e) => u`<li><button class=${`plain ${this.device === e.stat ? "chosen" : ""}`} aria-pressed=${this.device === e.stat} @click=${() => this.open(e.stat)}><span class="name"><b>${e.name}</b><b>${this.kwh(e.v)}</b></span></button></li>`)}</ul><a class="button" href="/config/energy">${this.s("Open the Energy settings", "Energie-instellingen openen")}</a></section></div>` : s;
+	}
+	devicesTab() {
+		let e = this.meters, t = this.range, n = [...e.devices].sort((e, t) => this.amount(t.stat) - this.amount(e.stat)), r = n.slice(0, 7).map((e) => ({
+			name: this.name(e.stat, e.name),
+			tone: this.tone(e.stat),
+			values: A(this.now_, [e.stat], t.slots)
+		}));
+		return n.length > 7 && r.push({
 			name: this.s("Other devices", "Andere apparaten"),
 			tone: "color-mix(in srgb,var(--muted) 55%,transparent)",
-			values: A(this.now_, o.slice(7).map((e) => e.d.stat), t.slots)
+			values: A(this.now_, n.slice(7).map((e) => e.stat), t.slots)
+		}), u`<div class="grid">${this.one()}
+      ${n.length ? u`<div class="wide2"><section class="card"><h3><ha-icon icon="mdi:format-list-numbered"></ha-icon>${this.s("Used per device", "Verbruik per apparaat")}<small class="muted">${this.when()}</small></h3><p class="muted small">${this.s("Tap a device for its own chart.", "Tik op een apparaat voor de eigen grafiek.")}</p>${this.deviceList()}</section></div>${this.users()}
+        <div class="wide3"><section class="card"><h3><ha-icon icon="mdi:chart-bar-stacked"></ha-icon>${this.s("Devices over the period", "Apparaten over de periode")}</h3>${this.chart(r, "kWh", 2, void 0, void 0, this.s("Devices", "Apparaten"))}</section></div>${this.table()}` : u`<div class="wide2">${this.noDevices()}</div>${this.users()}`}
+      ${this.otherCard()}${this.rooms()}${this.always()}</div>`;
+	}
+	download() {
+		let e = this.meters, t = this.passed(), n = this.language.startsWith("nl"), r = (e) => String(e).padStart(2, "0"), i = this.range.step, a = {
+			"grid-in": this.s("From the grid", "Van het net"),
+			"grid-out": this.s("Back to the grid", "Terug naar het net"),
+			solar: this.s("Solar", "Zon"),
+			"battery-in": this.s("Into the battery", "In de batterij"),
+			"battery-out": this.s("From the battery", "Uit de batterij"),
+			gas: "Gas",
+			water: "Water"
+		}, o = e.rows.flatMap((e) => [{
+			name: `${a[e.kind]}: ${this.name(e.stat, e.name)} (${this.unit(e.stat, e.kind === "gas" ? "m³" : e.kind === "water" ? "L" : "kWh")})`,
+			stat: e.stat
+		}, ...e.cost ? [{
+			name: `${a[e.kind]}: ${this.name(e.stat, e.name)} (EUR)`,
+			stat: e.cost
+		}] : []]);
+		for (let [e, t] of [[H, this.s("Gas heating", "Gas verwarming")], [U, this.s("Gas hot water", "Gas warm water")]]) V(this.now_, [e]) !== void 0 && o.push({
+			name: `${t} (m³)`,
+			stat: e
 		});
-		let p = (e) => [...e].sort((e, t) => a(t.stat) - a(e.stat)).flatMap((e) => [{
-			device: e,
-			depth: n.find((t) => t.device === e)?.depth ?? 0
-		}, ...p(e.children)]), m = r.any ? Math.max(0, r.home - c) : void 0;
-		return u`<div class="grid">
-      ${n.length ? u`<div class="wide3"><section class="card"><h3><ha-icon icon="mdi:chart-bar-stacked"></ha-icon>${this.s("Devices over the period", "Apparaten over de periode")}</h3>${this.chart(f, "kWh", 2, void 0, void 0, this.s("Devices", "Apparaten"))}</section></div>
-      <div class="wide2"><section class="card"><h3><ha-icon icon="mdi:format-list-numbered"></ha-icon>${this.s("Used per device", "Verbruik per apparaat")}${r.home > 0 ? u`<small class="muted">${this.s("of", "van")} ${this.kwh(r.home)}</small>` : s}</h3>
-        <ul class="devlist">${p(e.devices).map(({ device: e, depth: t }) => {
-			let n = a(e.stat);
-			return u`<li style=${`--d:${t}`}><button class="plain" @click=${() => this.more(e.rate || e.stat)}><span class="name"><b>${t ? "↳ " : ""}${this.name(e.stat, e.name)}</b><b>${this.kwh(n)}${r.home > 0 && !t ? u` <small class="muted">${this.n(n / r.home * 100)}%</small>` : s}${i === void 0 ? s : u` <small class="muted">· ${this.money(n * i)}</small>`}</b></span><span class="meter"><i style=${`width:${Math.max(1, n / l * 100)}%;background:${t ? "var(--muted)" : K[Math.max(0, d.findIndex((t) => t.d === e)) % K.length]}`}></i></span></button></li>`;
-		})}
-          ${m === void 0 ? s : u`<li><div class="plainrow"><span class="name"><b class="muted">${this.s("Not measured", "Niet gemeten")}</b><b>${this.kwh(m)}${r.home > 0 ? u` <small class="muted">${this.n(m / r.home * 100)}%</small>` : s}</b></span><span class="meter"><i style=${`width:${Math.max(1, m / l * 100)}%;background:color-mix(in srgb,var(--muted) 45%,transparent)`}></i></span></div></li>`}</ul></section></div>` : u`<div class="wide2"><section class="card"><h3><ha-icon icon="mdi:information-outline"></ha-icon>${this.s("No devices in the Energy dashboard yet", "Nog geen apparaten in het Energie-dashboard")}</h3><p class="muted">${this.s("Add devices with an energy sensor (kWh), such as smart plugs, under Individual devices in the Energy settings. Devices inside another (a group, a sub-meter) can be set as part of it.", "Voeg apparaten met een energiesensor (kWh), zoals slimme stekkers, toe onder Individuele apparaten in de Energie-instellingen. Apparaten die in een ander zitten (een groep, een tussenmeter) kun je daar onderdeel van maken.")}</p><a class="button" href="/config/energy">${this.s("Open the Energy settings", "Energie-instellingen openen")}</a></section></div>`}
-      ${this.users()}${this.rooms()}${this.always()}</div>`;
+		for (let { device: t } of k(e.devices)) o.push({
+			name: `${this.name(t.stat, t.name)} (kWh)`,
+			stat: t.stat
+		});
+		let s = o.map((e) => B(this.now_, [e.stat])), c = (e) => `${e.getFullYear()}-${r(e.getMonth() + 1)}${i === "month" ? "" : `-${r(e.getDate())}`}${i === "hour" ? ` ${r(e.getHours())}:00` : ""}`, l = De([[i === "hour" ? this.s("Hour", "Uur") : i === "day" ? this.s("Day", "Dag") : this.s("Month", "Maand"), ...o.map((e) => e.name)], ...t.map((e) => [c(e), ...s.map((t) => t.get(e.getTime()))])], n), u = URL.createObjectURL(new Blob([l], { type: "text/csv;charset=utf-8" })), d = document.createElement("a"), f = this.range.start;
+		d.href = u, d.download = `${n ? "energie" : "energy"}-${f.getFullYear()}${this.period === "year" ? "" : `-${r(f.getMonth() + 1)}`}${this.period === "day" || this.period === "week" ? `-${r(f.getDate())}` : ""}.csv`, d.click(), setTimeout(() => URL.revokeObjectURL(u), 1e4);
 	}
 	now() {
-		let e = this.meters, t = this.hass.states, n = I(e, t, this.hass), r = L(e.price, t), i = (e) => e === void 0 ? "—" : Math.abs(e) >= 1e3 ? `${this.n(e / 1e3, 2)} kW` : `${this.n(e)} W`, a = B(this.hours, e.gas, U().getTime()), o = (e, t, n, r, i, a = !1) => u`<div class=${`node ${a ? "off" : ""}`} style=${`--c:${t}`}><span class="ring"><ha-icon icon=${e}></ha-icon></span><b>${r}</b><small>${n}<br>${i}</small></div>`, c = (e, t, n, r = !1) => u`<div class=${`wire ${n ? "on" : ""} ${r ? "back" : ""}`} style=${`--c:${e}`}><small>${t}</small><i></i></div>`, l = n.grid !== void 0 && n.grid < 0;
+		let e = this.meters, t = this.hass.states, n = I(e, t, this.hass), r = L(e.price, t), i = (e) => e === void 0 ? "—" : Math.abs(e) >= 1e3 ? `${this.n(e / 1e3, 2)} kW` : `${this.n(e)} W`, a = V(this.hours, e.gas, W().getTime()), o = (e, t, n, r, i, a = !1) => u`<div class=${`node ${a ? "off" : ""}`} style=${`--c:${t}`}><span class="ring"><ha-icon icon=${e}></ha-icon></span><b>${r}</b><small>${n}<br>${i}</small></div>`, c = (e, t, n, r = !1) => u`<div class=${`wire ${n ? "on" : ""} ${r ? "back" : ""}`} style=${`--c:${e}`}><small>${t}</small><i></i></div>`, l = n.grid !== void 0 && n.grid < 0;
 		return u`<section class="card now"><div class="head"><div><small class="eyebrow">${this.s("NOW IN THE HOUSE", "NU IN HUIS")}</small><div class="big">${n.home === void 0 ? "—" : u`${this.n(n.home)} <span>W</span>`}</div></div>
       ${r !== void 0 && n.grid !== void 0 ? u`<p class="muted right"><b>${this.money(Math.max(0, n.grid) / 1e3 * r)}</b> ${this.s("per hour now", "per uur nu")}<br>${this.s("electricity", "stroom")} ${this.money(r)} ${this.s("per kWh", "per kWh")}</p>` : s}</div>
       <div class="flow">
@@ -1112,7 +1315,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 		if (typeof e.price != "string") return;
 		let t = R(this.hass.states[e.price]);
 		if (t.length < 12) return;
-		let n = U().getTime(), r = n + 864e5, i = t.filter((e) => e.start >= n && e.start < r);
+		let n = W().getTime(), r = n + 864e5, i = t.filter((e) => e.start >= n && e.start < r);
 		if (!i.length) return;
 		let a = Date.now(), o = Math.max(...i.map((e) => e.price)), c = Math.min(0, ...i.map((e) => e.price)), l = i.reduce((e, t) => e + t.price, 0) / i.length, d = ye(t, 3, a), f = [...i].sort((e, t) => t.price - e.price)[0], p = i.find((e) => e.start <= a && e.end > a), m = t.some((e) => e.start >= r), h = (e) => e === p ? "now" : d && e.start >= d.start && e.start < d.end ? "cheap" : e.price >= l * 1.25 ? "dear" : "";
 		return u`<section class="card wide2"><h3><ha-icon icon="mdi:cash-clock"></ha-icon>${this.s("Electricity price today", "Stroomprijs vandaag")}<small class="muted">${m ? this.s("tomorrow is known", "morgen is bekend") : this.s("tomorrow follows in the afternoon", "morgen volgt in de middag")}</small></h3>
@@ -1121,7 +1324,8 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 			0,
 			6,
 			12,
-			18
+			18,
+			24
 		].map((e) => u`<small>${e}:00</small>`)}</div>
       <div class="legend"><span><i class="cheap"></i>${this.s("cheapest 3 hours", "goedkoopste 3 uur")}</span><span><i class="dear"></i>${this.s("expensive", "duur")}</span><span><i class="now"></i>${this.s("now", "nu")}</span></div>
       <div class="stats">${[
@@ -1141,7 +1345,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 		].filter((e) => !!e);
 	}
 	users() {
-		let e = this.meters, t = this.hass.states, n = Ce(e, t, this.hass, this.skip()), r = I(e, t, this.hass).home, i = Math.max(1, ...n.map((e) => e.watts)), a = r === void 0 ? void 0 : Math.max(0, r - n.reduce((e, t) => e + t.watts, 0));
+		let e = this.meters, t = this.hass.states, n = Se(e, t, this.hass, this.skip()), r = I(e, t, this.hass).home, i = Math.max(1, ...n.map((e) => e.watts)), a = r === void 0 ? void 0 : Math.max(0, r - n.reduce((e, t) => e + t.watts, 0));
 		return u`<section class="card"><h3><ha-icon icon="mdi:power-plug-outline"></ha-icon>${this.s("Using the most now", "Nu het meest")}${r === void 0 ? s : u`<small class="muted">${this.s("of", "van")} ${this.n(r)} W</small>`}</h3>
       ${n.length ? u`<ul class="users">${n.map((e) => u`<li><button class="plain" @click=${() => this.more(e.entity)}><span class="name"><b>${e.name}</b><b>${this.n(e.watts)} W</b></span><span class="meter"><i style=${`width:${Math.max(3, e.watts / i * 100)}%`}></i></span></button></li>`)}</ul>
         ${a === void 0 ? s : u`<p class="line small"><span class="muted">${this.s("Other and not measured", "Overig en niet gemeten")}</span><b>${this.n(a)} W</b></p>`}` : u`<p class="muted">${this.s("No devices with a power sensor yet. Smart plugs that measure power show up here, or add devices in the Energy settings.", "Nog geen apparaten met een vermogenssensor. Slimme stekkers die stroom meten komen hier vanzelf, of voeg apparaten toe in de Energie-instellingen.")}</p>`}</section>`;
@@ -1156,7 +1360,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 	rooms() {
 		let e = this.house?.floors[0];
 		if (!e?.rooms.length) return s;
-		let t = Se(e.rooms, this.hass.states, this.hass, this.skip()), n = e.rooms.filter((e) => !e.outdoor), [r, i, o, c] = d({ rooms: n.length ? n : e.rooms }), l = .2, f = (e) => e === void 0 ? 0 : e < 100 ? 1 : e < 500 ? 2 : 3, p = e.rooms.some((e) => e.area);
+		let t = xe(e.rooms, this.hass.states, this.hass, this.skip()), n = e.rooms.filter((e) => !e.outdoor), [r, i, o, c] = d({ rooms: n.length ? n : e.rooms }), l = .2, f = (e) => e === void 0 ? 0 : e < 100 ? 1 : e < 500 ? 2 : 3, p = e.rooms.some((e) => e.area);
 		return u`<section class="card"><h3><ha-icon icon="mdi:floor-plan"></ha-icon>${this.s("Per room", "Per kamer")}<small class="muted">${this.s("now", "nu")}</small></h3>
       <svg class="plan" viewBox=${`${r - l} ${i - l} ${o - r + l * 2} ${c - i + l * 2}`} role="img" aria-label=${this.s("Power per room", "Vermogen per kamer")}>
         ${n.map((e) => {
@@ -1170,7 +1374,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 	gasCard() {
 		let e = this.meters;
 		if (!e.gas.length) return s;
-		let t = this.hass.states, n = [V, H].every((e) => t[e] && t[e].state !== "unavailable"), r = (/* @__PURE__ */ new Date()).getFullYear(), i = Array.from({ length: 12 }, (e, t) => new Date(r, t, 1).getTime()), a = z(this.months, [V]), o = z(this.months, [H]), c = z(this.months, e.gas), l = Math.max(.1, ...i.map((e) => n ? (a.get(e) || 0) + (o.get(e) || 0) : c.get(e) || 0)), d = (e) => [...e.values()].reduce((e, t) => e + t, 0), f = (e) => new Date(e).toLocaleDateString(this.language, { month: "short" }).replace(".", "");
+		let t = this.hass.states, n = [H, U].every((e) => t[e] && t[e].state !== "unavailable"), r = (/* @__PURE__ */ new Date()).getFullYear(), i = Array.from({ length: 12 }, (e, t) => new Date(r, t, 1).getTime()), a = B(this.months, [H]), o = B(this.months, [U]), c = B(this.months, e.gas), l = Math.max(.1, ...i.map((e) => n ? (a.get(e) || 0) + (o.get(e) || 0) : c.get(e) || 0)), d = (e) => [...e.values()].reduce((e, t) => e + t, 0), f = (e) => new Date(e).toLocaleDateString(this.language, { month: "short" }).replace(".", "");
 		return u`<section class="card"><h3><ha-icon icon="mdi:fire"></ha-icon>${this.s("Gas this year", "Gas dit jaar")}<small class="muted">${this.n(d(c), 0)} m³</small></h3>
       <div class="bars months">${i.map((e) => u`<div class="col"><div class="stack">${n ? u`<span class="heat" style=${`height:${(a.get(e) || 0) / l * 100}%`}></span><span class="hot" style=${`height:${(o.get(e) || 0) / l * 100}%`}></span>` : u`<span class="heat" style=${`height:${(c.get(e) || 0) / l * 100}%`}></span>`}</div><small>${f(e)}</small></div>`)}</div>
       ${n ? u`<div class="legend"><span><i class="heat"></i>${this.s("Heating", "Verwarming")} <b>${this.n(d(a), 1)} m³</b></span><span><i class="hot"></i>${this.s("Hot water", "Warm water")} <b>${this.n(d(o), 1)} m³</b></span></div><p class="muted small">${this.s("Counted since the split was switched on at the boiler.", "Geteld sinds het verdelen bij de cv-ketel aan staat.")}</p>` : u`<p class="muted small">${this.s("Split it into heating and hot water: Build house, the central heating boiler, Gas.", "Verdelen in verwarming en warm water: Huis bouwen, de cv-ketel, Gas.")}</p>`}</section>`;
@@ -1178,7 +1382,7 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
 	always() {
 		let e = this.meters;
 		if (!e.gridIn.length) return s;
-		let t = xe(this.hours, e.gridIn, e.solar, e.gridOut), n = U();
+		let t = be(this.hours, e.gridIn, e.solar, e.gridOut), n = W();
 		n.setDate(n.getDate() - 7);
 		let r = this.used(this.hours, n.getTime()), i = e.costIn.length ? this.cost(this.hours, e.costIn, r, e.price, n.getTime()) : void 0, a = r && i !== void 0 ? i / r : this.averagePrice();
 		return u`<section class="card"><h3><ha-icon icon="mdi:power-sleep"></ha-icon>${this.s("Always on", "Sluipverbruik")}<small class="muted">${this.s("at night", "'s nachts")}</small></h3>
@@ -1222,13 +1426,18 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
     .c small { position:absolute; bottom:0; color:var(--muted); font-size:10px; height:13px; white-space:nowrap; width:100%; text-align:center; } .c { position:relative; }
     .ghost { position:absolute; left:8%; right:8%; height:0; border-top:2px dashed color-mix(in srgb,var(--text) 55%,transparent); } .line { } em.line { position:absolute; left:20%; right:20%; height:0; border-top:3px dotted var(--amber); }
     i.ghost-key { border:0; border-top:2px dashed var(--text); height:0 !important; width:14px !important; border-radius:0 !important; } i.line-key { border-top:3px dotted var(--amber); height:0 !important; width:14px !important; border-radius:0 !important; background:none !important; }
-    .dist { position:relative; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,120px); } .dist svg { position:absolute; inset:0; width:100%; height:360px; overflow:visible; } .dist path { fill:none; stroke:var(--line); stroke-width:3; vector-effect:non-scaling-stroke; } .dist path.on { stroke:var(--c); stroke-dasharray:6 7; animation:dash 1.4s linear infinite; } @keyframes dash { to { stroke-dashoffset:-26; } } @media (prefers-reduced-motion: reduce) { .dist path.on { animation:none; } }
+    .dist { position:relative; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,132px); } .dist svg { position:absolute; inset:0; width:100%; height:396px; overflow:visible; } .dist path { fill:none; stroke:var(--line); stroke-width:3; vector-effect:non-scaling-stroke; } .dist path.on { stroke:var(--c); stroke-dasharray:6 7; animation:dash 1.4s linear infinite; } @keyframes dash { to { stroke-dashoffset:-26; } } @media (prefers-reduced-motion: reduce) { .dist path.on { animation:none; } }
     .dn { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; } .dn .ring { display:grid; place-items:center; width:58px; height:58px; border-radius:50%; color:var(--c); border:2px solid var(--c); background:var(--panel,var(--surface)); } .dn b { font-size:15px; white-space:nowrap; } .dn small { font-size:12px; color:var(--muted); white-space:nowrap; } .dn .nm { font-weight:600; color:var(--text); }
     .dn.d-sun { grid-area:1/2; } .dn.d-grid { grid-area:2/1; } .dn.d-home { grid-area:2/2; } .dn.d-home .ring { width:72px; height:72px; } .dn.d-grid,.dn.d-battery { margin-top:7px; } .dn.d-battery { grid-area:2/3; } .dn.d-gas { grid-area:3/1; } .dn.d-water { grid-area:3/3; }
     .gauges { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; } .gauge { display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px; } .gauge svg { width:100%; max-width:150px; } .gauge .track { fill:none; stroke:var(--soft); stroke-width:9; stroke-linecap:round; } .gauge .fill { fill:none; stroke-width:9; stroke-linecap:round; } .gauge text { fill:var(--text); font-size:15px; font-weight:700; } .gauge b { font-size:13.5px; } .gauge small { color:var(--muted); font-size:12px; }
     .sources { width:100%; border-collapse:collapse; font-size:13.5px; } .sources th { color:var(--muted); font-weight:600; font-size:12px; text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); } .sources td { padding:8px; border-bottom:1px solid var(--line); vertical-align:middle; } .sources td:first-child { width:24px; } .sources td small { display:block; color:var(--muted); font-size:11.5px; } .sources .num { text-align:right; white-space:nowrap; } .sources tfoot td { border-bottom:0; }
     .splitbar { display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--soft); }
     .devlist { list-style:none; margin:0; padding:0; display:grid; gap:2px; } .devlist li { padding-left:calc(var(--d,0) * 18px); } .devlist button,.plainrow { display:grid; justify-items:stretch; justify-content:stretch; gap:5px; width:100%; min-height:44px; padding:6px 6px; text-align:left; border:0; background:transparent; border-radius:10px; box-sizing:border-box; } .devlist button:hover { background:var(--row,var(--soft)); } .devlist .name small { font-weight:500; }
+    .now .flow { margin:auto 0; } a.button:not(.primary) { align-self:flex-start; display:inline-flex; align-items:center; min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--row,var(--soft)); color:var(--text); font-weight:600; text-decoration:none; box-sizing:border-box; }
+    .body { transition:opacity .15s; } .body.busy { opacity:.55; } .grid { grid-auto-flow:row dense; }
+    .devlist .chosen { background:var(--orange-soft); } .devlist .name b { min-width:0; } .devlist .name b:last-child { flex:none; } .others button { min-height:38px; } .all { align-self:flex-start; display:flex; align-items:center; gap:6px; min-height:40px; } .all ha-icon { --mdc-icon-size:18px; } .one .round { width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; } .picker>.round { width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; } .one .stats { flex-wrap:wrap; } .one .stats div { flex:1 1 110px; }
+    .facts { list-style:none; margin:0; padding:0; display:grid; gap:4px; } .facts button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; min-height:52px; padding:6px; border:0; background:transparent; border-radius:10px; text-align:left; color:var(--text); opacity:1; } .facts button:not(:disabled):hover { background:var(--row,var(--soft)); } .facts button>span { display:grid; flex:1; min-width:0; } .facts ha-icon { color:var(--orange); } .facts small { color:var(--muted); font-weight:500; } .facts .sub { text-align:right; } .facts b { font-size:16px; }
+    .scroll { overflow-x:auto; } .heat-table { width:100%; border-collapse:separate; border-spacing:2px; font-size:12.5px; } .heat-table th { font-weight:600; text-align:right; color:var(--muted); white-space:nowrap; } .heat-table thead th:first-child,.heat-table tbody th { position:sticky; left:0; z-index:1; text-align:left; padding:0 10px 0 0; background:var(--surface); max-width:180px; overflow:hidden; text-overflow:ellipsis; } .heat-table tbody th { color:var(--text); } .heat-table td { min-width:38px; padding:8px 6px; border-radius:6px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } .heat-table .tot { padding-left:10px; font-weight:700; color:var(--text); } .heat-table thead button { min-height:32px; padding:0 6px; border:0; background:transparent; color:var(--orange); font:inherit; font-weight:650; } .heat-table .quiet { color:var(--muted); } .heat-table .total td,.heat-table .total th { border-top:1px solid var(--line); border-radius:0; font-weight:700; }
     .tip.warm { background:color-mix(in srgb,var(--amber) 14%,transparent); } .tip.warm ha-icon { color:var(--amber); }
     @media (max-width: 700px) { .picker { margin-left:0; width:100%; } .when { flex:1; justify-content:space-between; } .when b { min-width:0; flex:1; font-size:13px; } .chart { height:170px; } .scale { width:34px; } .dn b { font-size:13px; } .dn small { font-size:11px; } .dn b { font-size:13px; } .sources { font-size:12.5px; } }
     @media (max-width: 1100px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .wide2,.wide3 { grid-column:1/-1; } }
@@ -1236,15 +1445,15 @@ var V = "sensor.family_home_gas_heating", H = "sensor.family_home_gas_hot_water"
   `];
 	}
 };
-T([S({ attribute: !1 })], q.prototype, "hass", void 0), T([S({ attribute: !1 })], q.prototype, "house", void 0), T([S()], q.prototype, "language", void 0), T([l()], q.prototype, "prefs", void 0), T([l()], q.prototype, "info", void 0), T([l()], q.prototype, "hours", void 0), T([l()], q.prototype, "months", void 0), T([l()], q.prototype, "now_", void 0), T([l()], q.prototype, "prior", void 0), T([l()], q.prototype, "fossil", void 0), T([l()], q.prototype, "forecast", void 0), T([l()], q.prototype, "tab", void 0), T([l()], q.prototype, "period", void 0), T([l()], q.prototype, "at", void 0), T([l()], q.prototype, "compare", void 0), T([l()], q.prototype, "failed", void 0), q = T([t("family-home-energy")], q);
+T([S({ attribute: !1 })], K.prototype, "hass", void 0), T([S({ attribute: !1 })], K.prototype, "house", void 0), T([S()], K.prototype, "language", void 0), T([l()], K.prototype, "prefs", void 0), T([l()], K.prototype, "info", void 0), T([l()], K.prototype, "hours", void 0), T([l()], K.prototype, "months", void 0), T([l()], K.prototype, "now_", void 0), T([l()], K.prototype, "prior", void 0), T([l()], K.prototype, "fossil", void 0), T([l()], K.prototype, "forecast", void 0), T([l()], K.prototype, "tab", void 0), T([l()], K.prototype, "period", void 0), T([l()], K.prototype, "at", void 0), T([l()], K.prototype, "compare", void 0), T([l()], K.prototype, "failed", void 0), T([l()], K.prototype, "busy", void 0), T([l()], K.prototype, "device", void 0), K = T([t("family-home-energy")], K);
 // src/family-bar.ts
-var Te = {
+var q = {
 	info: "var(--blue,#60a5fa)",
 	run: "var(--orange,#f0a15e)",
 	done: "var(--green,#4ade80)",
 	warn: "#e0932f",
 	bad: "#e5484d"
-}, Ee = class extends x {
+}, Ae = class extends x {
 	constructor(...e) {
 		super(...e), this.news = [], this.chips = [], this.language = "en", this.twelve = !1, this.newsTitle = "", this.now = /* @__PURE__ */ new Date(), this.timer = 0, this.away = (e) => {
 			this.open && !e.composedPath().includes(this) && (this.open = void 0);
@@ -1302,8 +1511,8 @@ var Te = {
 			day: "numeric",
 			month: "long"
 		})}</span></div></div>
-      <div class="news" role="list" aria-label=${this.newsTitle}>${r.map((e) => u`<button role="listitem" class="item" style=${`--tone:${Te[e.tone]}`} ?disabled=${!e.path && !e.entity} @click=${() => this.pick(e)}><span class="dot"><ha-icon icon=${e.icon}></ha-icon></span><span class="words"><b>${e.text}</b>${e.detail ? u`<small>${e.detail}</small>` : s}</span></button>`)}${i > 0 ? u`<span class="more">+${i}</span>` : s}</div>
-      <div class="chips">${this.chips.map((e) => u`<div class="holder"><button class=${`chip ${e.tone}`} style=${`--tone:${Te[e.tone]}`} aria-expanded=${e.list?.length ? this.open === e.key : s} ?disabled=${!e.entity && !e.list?.length} @click=${() => this.pick(e)}><span class="dot"><ha-icon icon=${e.icon}></ha-icon></span><span class="words"><b>${e.text}</b>${e.detail ? u`<small>${e.detail}</small>` : s}</span></button>
+      <div class="news" role="list" aria-label=${this.newsTitle}>${r.map((e) => u`<button role="listitem" class="item" style=${`--tone:${q[e.tone]}`} ?disabled=${!e.path && !e.entity} @click=${() => this.pick(e)}><span class="dot"><ha-icon icon=${e.icon}></ha-icon></span><span class="words"><b>${e.text}</b>${e.detail ? u`<small>${e.detail}</small>` : s}</span></button>`)}${i > 0 ? u`<span class="more">+${i}</span>` : s}</div>
+      <div class="chips">${this.chips.map((e) => u`<div class="holder"><button class=${`chip ${e.tone}`} style=${`--tone:${q[e.tone]}`} aria-expanded=${e.list?.length ? this.open === e.key : s} ?disabled=${!e.entity && !e.list?.length} @click=${() => this.pick(e)}><span class="dot"><ha-icon icon=${e.icon}></ha-icon></span><span class="words"><b>${e.text}</b>${e.detail ? u`<small>${e.detail}</small>` : s}</span></button>
         ${this.open === e.key && e.list?.length ? u`<div class="list" role="menu">${e.list.map((e) => u`<button role="menuitem" @click=${() => {
 			this.open = void 0, this.more(e.entity);
 		}}><span>${e.name}</span>${e.value ? u`<small>${e.value}</small>` : s}</button>`)}</div>` : s}</div>`)}</div>
@@ -1332,11 +1541,11 @@ var Te = {
   `;
 	}
 };
-function De(e) {
-	customElements.get(e) || customElements.define(e, class extends Ee {});
+function je(e) {
+	customElements.get(e) || customElements.define(e, class extends Ae {});
 }
 // src/family-home-panel.ts
-De("family-home-bar");
+je("family-home-bar");
 var J = "family-organizer", Y = [
 	{
 		id: "house",

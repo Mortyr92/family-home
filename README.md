@@ -34,7 +34,8 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
 - **Air quality.** Link CO₂, fine dust, VOC or humidity sensors to a room. When the air is bad the room gets a colored haze and its
   name shows what to do, such as "Too much CO₂: open a window now".
 - **Energy.** Tabs for an overview, electricity, gas, water and the devices, for a day, week, month or year, back in time and
-  compared with the period before; tap a bar for that day or month. Everything of the Energy dashboard of Home Assistant: the
+  compared with the period before; tap a bar for that day or month. What each device used and cost in that period, with its
+  own chart and a table per month, day or hour, and a download for a spreadsheet. Everything of the Energy dashboard of Home Assistant: the
   grid both ways with costs and compensation, solar panels with their forecast, a home battery, gas, water, devices inside
   other devices, where the energy came from and went, how self-sufficient the house was, and how green the grid was (with
   Electricity Maps). Also the power right now, the price per hour with the cheapest hours, each room in color and the power
