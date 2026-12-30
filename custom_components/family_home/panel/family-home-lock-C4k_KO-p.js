@@ -24,7 +24,7 @@ if (!window.familyHomeGuard) {
 	window.familyHomeGuard = !0;
 	let e = async () => {
 		if (n().action !== "lock") return;
-		let { startLock: e } = await import("./family-home-alarm-lock-D2XYwhI_.js");
+		let { startLock: e } = await import("./family-home-alarm-lock-XW0aNV7H.js");
 		e();
 	};
 	i(() => void e()), e();

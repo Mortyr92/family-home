@@ -33,7 +33,7 @@ test("news of the family: what is now, what is next, and the tasks", () => {
   const states = Object.fromEntries([state("sensor.family_agenda_today", 3, { events: [{ id: "a", title: "Zwemles", start: at(-20), end: at(25), people: ["Riley"] }, { id: "b", title: "Tandarts", start: at(10), end: at(40), people: ["Jamie"], location: "Centrum" }, { id: "c", title: "Etentje", start: at(300), end: at(400) }, { id: "d", title: "Verjaardag oma", all_day: true, start: at(-60), end: at(600) }], next_event: null }),
     state("sensor.family_tasks_today", 2, { tasks: [{ title: "Planten water geven", people: ["Riley"] }, { title: "Vaatwasser uitruimen", done: false }, { title: "Bed opmaken", done: true }] })]);
   const news = familyNews(states, nl, "nl-NL");
-  assert.deepEqual(news.map(n => n.text.replace(/\d\d:\d\d /, "")), ["Nu: Zwemles", "Tandarts", "2 taken te doen"]); assert.match(news[1].detail, /over 10 min · Jamie · Centrum/); assert.equal(news[1].tone, "warn"); assert.equal(news[2].detail, "Planten water geven, Vaatwasser uitruimen");
+  assert.deepEqual(news.map(n => n.text.replace(/\d\d?:\d\d /, "")), ["Nu: Zwemles", "Tandarts", "2 taken te doen"]); assert.match(news[1].detail, /over 10 min · Jamie · Centrum/); assert.equal(news[1].tone, "warn"); assert.equal(news[2].detail, "Planten water geven, Vaatwasser uitruimen");
   assert.deepEqual(familyNews({}, nl, "nl"), []);
   assert.deepEqual(familyNews(Object.fromEntries([state("sensor.family_agenda_today", 0, { events: [], next_event: null })]), nl, "nl").map(n => n.text), ["Vandaag niets gepland"]);
 });

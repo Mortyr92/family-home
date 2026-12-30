@@ -1,5 +1,5 @@
-import { A as e, At as t, Ct as n, Dt as r, Et as i, Ft as a, It as o, Mt as s, O as c, Ot as l, Pt as u, R as d, St as f, Tt as p, _t as m, a as h, b as g, bt as _, c as v, d as y, dt as b, f as x, ft as S, g as C, i as w, jt as T, k as E, kt as D, l as O, n as k, o as A, r as j, s as M, t as N, tt as P, u as F, wt as I, xt as L, yt as R } from "./family-home-decorate-CeZD4TTH.js";
-import { n as z, t as B } from "./family-home-lock-DjNxBIUU.js";
+import { A as e, At as t, Ct as n, Dt as r, Et as i, Ft as a, It as o, Mt as s, O as c, Ot as l, Pt as u, R as d, St as f, Tt as p, _t as m, a as h, b as g, bt as _, c as v, d as y, dt as b, f as x, ft as S, g as C, i as w, jt as T, k as E, kt as D, l as O, n as k, o as A, r as j, s as M, t as N, tt as P, u as F, wt as I, xt as L, yt as R } from "./family-home-decorate-CXktvWZM.js";
+import { n as z, t as B } from "./family-home-lock-C4k_KO-p.js";
 // src/alarm-page.ts
 var V = class extends T {
 	constructor(...e) {
@@ -295,7 +295,7 @@ var H = {
 	}
 	render() {
 		let e = this.now.getHours(), t = this.hass?.user?.name?.split(/\s+/)[0], n = e < 6 ? this.s("Good night", "Goedenacht") : e < 12 ? this.s("Good morning", "Goedemorgen") : e < 18 ? this.s("Good afternoon", "Goedemiddag") : this.s("Good evening", "Goedenavond"), r = this.now.toLocaleTimeString(this.language, {
-			hour: "numeric",
+			hour: this.twelve ? "numeric" : "2-digit",
 			minute: "2-digit",
 			...this.twelve ? { hour12: !0 } : { hourCycle: "h23" }
 		}), i = this.news.slice(0, 3), a = this.news.length - i.length;
@@ -453,7 +453,7 @@ var X = class extends T {
 	}
 	need(e) {
 		let t = e === "view" ? "family-home-view" : "family-home-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-BRkg2ztO.js") : import("./family-home-house-builder-C75jIEqH.js")).then(() => this.requestUpdate(), () => {
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-CzDAW3Qa.js") : import("./family-home-house-builder-DaCP-QLm.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}

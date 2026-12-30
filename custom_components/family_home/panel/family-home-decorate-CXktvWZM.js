@@ -2501,7 +2501,7 @@ function nn(e, t, n, r, i = "/family-home") {
 }
 function rn(e, t, n, r = !1, i = "/family-organizer") {
 	let a = [], o = Object.values(e).filter((e) => !!e), s = o.find((e) => Array.isArray(e.attributes.events) && "next_event" in e.attributes), c = o.find((e) => Array.isArray(e.attributes.tasks) && e.entity_id.startsWith("sensor.")), l = (e) => new Date(e).toLocaleTimeString(n, {
-		hour: "numeric",
+		hour: r ? "numeric" : "2-digit",
 		minute: "2-digit",
 		...r ? { hour12: !0 } : { hourCycle: "h23" }
 	});

@@ -1,4 +1,4 @@
-import { A as e, B as t, C as n, D as r, E as i, F as a, G as o, H as s, I as c, K as l, L as u, O as d, P as f, W as p, _ as m, b as h, d as g, j as _, k as v, w as y, x as b, y as x, z as S } from "./family-home-scene-DcIsYgPk.js";
+import { A as e, B as t, C as n, D as r, E as i, F as a, G as o, H as s, I as c, K as l, L as u, O as d, P as f, W as p, _ as m, b as h, d as g, j as _, k as v, w as y, x as b, y as x, z as S } from "./family-home-scene-upk59z-8.js";
 // node_modules/three/examples/jsm/exporters/GLTFExporter.js
 var C = {
 	POSITION: [
