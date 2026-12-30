@@ -71,3 +71,64 @@ export function sunOf(states: States) {
 }
 /** What a tap does: lamps and switches change at once, everything else opens first, so no shutter or lock moves by accident. */
 export const tapToggles = (entity: string) => ["light", "switch", "input_boolean", "fan"].includes(entity.split(".")[0]);
+
+/* ---- Washing machines, dryers and dishwashers ---- */
+/** What a machine is doing. */
+export type Stage = "run" | "pause" | "wait" | "done" | "idle" | "off" | "error";
+export type Machine = { stage: Stage; /** Minutes left. */ left?: number; /** Percent done. */ progress?: number; program?: string; phase?: string; /** The entity that says what it does. */ status?: string; /** All entities of the machine. */ ids: string[] };
+/** The words that machines use for what they do: WashData, Home Connect, Miele, LG, Samsung, Electrolux and others. */
+const STAGE_WORDS: Record<Exclude<Stage, "off"> | "off", string> = {
+  error: "error failure fault alarm exception power_fail power_failure aborting program_interrupted blocked service actionrequired action_required",
+  pause: "pause paused user_paused paused_program delay_paused smart_grid_pause rinse_hold hold stopping",
+  wait: "delayedstart delayed_start delay_wait reserved reservation programmed waiting_to_start waiting_for_start delay_countdown smart_delay delay_wash scheduled_start appointing delay waiting scheduled",
+  done: "finished finish complete completed done end ended end_of_cycle program_ended process_finished cycle_complete cycle_finished washing_complete drying_complete clean interrupted",
+  off: "off power_off inactive not_running not_connected powered_off",
+  idle: "idle ready standby stop stopped initial initializing ready_to_start none power_on on_idle setting force_stopped cancel cancelled sleep",
+  run: "run start starting running ending in_use active working process_running program_running wash washing main_wash pre_wash prewash mainwash rinse rinsing spin spinning drain draining dry drying pre_drying timed_drying extra_dry anticrease anti_crease anti_wrinkle wrinkle_prevent wrinkle_care refreshing sanitizing hygiene soak soaking softening steam heating heat cooling cool_down detecting weight_sensing sensing filling cycle_filling cycle_rinsing cycle_spinning cycle_washing running_maincycle running_postcycle cleaning",
+};
+const STAGE_OF: Record<string, Stage> = Object.fromEntries(Object.entries(STAGE_WORDS).flatMap(([stage, words]) => words.split(" ").map(word => [word, stage as Stage])));
+const word = (value: unknown) => String(value ?? "").trim().replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase().replace(/[\s.-]+/g, "_");
+export const stageOf = (value: unknown): Stage | undefined => STAGE_OF[word(value)];
+
+type Entry = { area_id?: string | null; device_id?: string | null; translation_key?: string | null; platform?: string; hidden?: boolean; entity_category?: string | null };
+export type Known = { entities?: Record<string, Entry | undefined>; devices?: Record<string, { area_id?: string | null; name?: string | null; name_by_user?: string | null; model?: string | null } | undefined> };
+/** The entities of the device an entity is part of, with the entity itself first. */
+export function deviceOf(known: Known | undefined, states: States, entity: string): string[] {
+  const device = known?.entities?.[entity]?.device_id, all = device ? Object.entries(known!.entities!).filter(([id, entry]) => entry?.device_id === device && states[id]).map(([id]) => id) : [];
+  return [entity, ...all.filter(id => id !== entity)];
+}
+/** What an entity is, in a few words: its translation key when there is one, else its own name without the domain. */
+const keyOf = (known: Known | undefined, id: string) => `${known?.entities?.[id]?.translation_key || ""} ${id.split(".")[1] || ""}`.toLowerCase();
+const number = (state?: State) => state && !GONE.includes(state.state) && state.state !== "" && Number.isFinite(Number(state.state)) ? Number(state.state) : undefined;
+/** Minutes from a duration in any unit, a text like 1:05, or a time when it will be ready. */
+function minutes(state?: State): number | undefined {
+  if (!state || GONE.includes(state.state)) return undefined;
+  if (state.attributes.device_class === "timestamp") { const at = Date.parse(state.state); return Number.isFinite(at) ? Math.max(0, (at - Date.now()) / 60000) : undefined; }
+  const clock = /^(\d+):([0-5]?\d)(?::([0-5]?\d))?$/.exec(state.state.trim()); if (clock) return Number(clock[1]) * 60 + Number(clock[2]) + (clock[3] ? Number(clock[3]) / 60 : 0);
+  const value = number(state); if (value === undefined) return undefined;
+  const unit = String(state.attributes.unit_of_measurement || "min").toLowerCase();
+  return value * (/^(s|sec|seconds?)$/.test(unit) ? 1 / 60 : /^(h|hr|hours?)$/.test(unit) ? 60 : 1);
+}
+const NOTHING = ["detecting", "unknown", "none", "", "off", "idle"];
+/** What a washing machine, dryer or dishwasher does, from the entity it is linked to and the other entities of its device. */
+export function machineOf(states: States, known: Known | undefined, entity?: string): Machine {
+  if (!entity || !states[entity]) return { stage: "off", ids: entity ? [entity] : [] };
+  const ids = deviceOf(known, states, entity), key = (id: string) => keyOf(known, id), find = (test: RegExp, domains = ["sensor"]) => ids.find(id => domains.includes(id.split(".")[0]) && test.test(key(id)));
+  const words = (id?: string) => !!id && number(states[id]) === undefined && !GONE.includes(states[id]!.state);
+  // The entity that says best what it does: a status, then a running sensor, then the power.
+  const status = [find(/(^|_|\s)(state|status|operation_state|operating_state|machine_state|run_state|appliance_state|toestand)(\s|$)/), entity].find(id => id && words(id) && ["sensor", "binary_sensor", "switch", "input_boolean"].includes(id.split(".")[0]))
+    , running = find(/running|in_use|active|draait|bezig/, ["binary_sensor"]), power = ids.find(id => id.startsWith("sensor.") && (states[id]!.attributes.device_class === "power" || ["W", "kW"].includes(states[id]!.attributes.unit_of_measurement)));
+  let stage: Stage = "off";
+  const value = status ? states[status]!.state : undefined, domain = status?.split(".")[0];
+  if (status && domain === "sensor") stage = stageOf(value) || (value === "unknown" || value === "detecting" ? (states[running || ""]?.state === "on" ? "run" : "off") : "idle");
+  else if (status && domain === "binary_sensor") stage = value === "on" ? "run" : "off";
+  if ((!status || domain === "switch" || domain === "binary_sensor" && !running && stage === "off") && power) { const watt = (number(states[power]) ?? 0) * (states[power]!.attributes.unit_of_measurement === "kW" ? 1000 : 1); stage = watt > 5 ? "run" : states[entity]?.state === "on" ? "idle" : "off"; }
+  else if (status && domain === "switch") stage = value === "on" ? "idle" : "off";
+  if (stage === "off" && running && states[running]?.state === "on") stage = "run";
+  const left = minutes(states[find(/time_remaining|remaining|time_left|remain|resterend|tijd_over|finish|end_time|klaar/) || ""]), progress = number(states[find(/progress|voortgang/) || ""]);
+  const text = (id?: string) => { const v = id ? states[id]!.state : ""; return id && !NOTHING.includes(word(v)) && number(states[id]) === undefined ? v : undefined; };
+  return { stage, ids, status, left: stage === "run" || stage === "pause" || stage === "wait" ? left : undefined, progress: stage === "run" || stage === "pause" ? progress : stage === "done" ? 100 : undefined,
+    program: text(find(/(^|_|\s)(program|programme|current_program|active_program|selected_program|programma|cycle_program)(\s|$)/, ["sensor", "select"])), phase: text(find(/phase|fase/)) };
+}
+/** Machines that come alive in the house. */
+export const MACHINES = ["washer", "dryer", "dishwasher"];

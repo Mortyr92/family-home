@@ -1,0 +1,9 @@
+Machines that run, and linking by itself.
+
+- Washing machines, dryers and dishwashers come alive: the drum turns with the laundry inside while a program runs, and the display lights up with the time left, or End when it is done.
+- This works with WashData, with the own integration of the machine (Home Connect, Miele, LG, Samsung and others) and with a smart plug that measures power.
+- Tap the machine in the house for what it is doing: the program, the phase, the time left and when it is ready. A tap never switches it off.
+- Build house has a button Link automatically. It finds the area of each room by its name, and then the devices of lamps, washing machines, TVs, air conditioners, shutters and thermometers by their area and name. Only what is clear is suggested; you see the list first and untick what is not right.
+- A suggestion also shows under the device of a thing that is not linked yet.
+
+Restart Home Assistant after the update.

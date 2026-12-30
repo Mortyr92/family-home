@@ -6,10 +6,10 @@ import { blocksOf, drawItem } from "./furniture";
 import { MeshBuilder, linear, type P3, type Paint } from "./mesh";
 import { texture } from "./textures";
 import { AirWaves, Glow } from "./air";
-import type { Air, Light, Rgb } from "./devices";
+import { MACHINES, type Air, type Light, type Machine, type Rgb } from "./devices";
 
 /** Where the picture gets the state of the devices from: Home Assistant, or the tryout in the configurator. */
-export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; sun(): { elevation: number; azimuth: number } };
+export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; machine(item: Item): Machine; sun(): { elevation: number; azimuth: number } };
 export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean; /** Hangs over other things: those go first when tapped. */ over?: boolean };
 type Moving = { material: MeshBasicMaterial; color: Rgb; at: P3; room: number };
 type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; /** The light in the air outside. */ rays?: Mesh<Geometry, ShaderMaterial>; moving: Moving };
@@ -43,6 +43,7 @@ export class FloorModel {
   private shades: { color: BufferAttribute; own: MeshBasicMaterial; bulbs: LampState[]; step: number }[] = [];
   private waves: AirWaves[] = [];
   private glows: Glow[] = [];
+  private machines: { item: Item; drum?: Group; screen: MeshBasicMaterial; canvas: HTMLCanvasElement; texture: CanvasTexture; shown: string; turning: boolean; speed: number }[] = [];
   private spinners: { item: Item; group: Group; on: boolean; speed: number; axis: "y" | "z" }[] = [];
   private moving: Moving[] = [];
   private walls: Wall[] = [];
@@ -306,8 +307,26 @@ export class FloorModel {
       if (high) for (const [ring, depth] of [[r, 0.07], [r, -0.03], [r * 0.55, 0.075], [0.05, 0.08]]) { const wire = this.mesh(new TorusGeometry(ring, 0.006, 5, 30), "#d5d8da", at, room); put(wire, 0, depth, item.h - r); }
       put(blades, 0, high ? 0.02 : 0, high ? item.h - r : 0.06); this.spinners.push({ item, group: blades, on: false, speed: high ? 14 : 5, axis: high ? "z" : "y" });
     }
+    if (MACHINES.includes(item.kind)) this.machine(item, put, z);
     if (holder.children.length) this.group.add(holder);
     this.pick("item", item.id, item.w, Math.max(item.h, 0.1), Math.max(item.d, 0.15), item.x, item.y, z + item.h / 2, a, item.kind === "solar"); this.picks[this.picks.length - 1].userData.over = !!itemKinds[item.kind]?.over;
+  }
+
+  /** A washing machine, dryer or dishwasher: a display that lights up, and a drum with laundry that turns while it runs. */
+  private machine(item: Item, put: (object: Object3D, x: number, y: number, z: number) => Object3D, z: number) {
+    const { w, d, h } = item, room = this.floor.rooms.findIndex(room => !room.outdoor && inside([item.x, item.y], room.points)), canvas = document.createElement("canvas"); canvas.width = 128; canvas.height = 48;
+    const texture = new CanvasTexture(canvas), screen = new MeshBasicMaterial({ map: texture, color: 0x050505 });
+    // The display sits on the panel above the door; on a dishwasher on its front at the top.
+    const front = item.kind === "dishwasher" ? d / 2 - 0.005 + 0.011 : d / 2 + 0.0075, high = item.kind === "dishwasher" ? h - 0.09 : h - 0.09;
+    put(new Mesh(new PlaneGeometry(Math.min(0.13, w * 0.24), 0.045), screen), Math.min(w * 0.2, 0.14), front, high);
+    let drum: Group | undefined;
+    if (item.kind !== "dishwasher") {
+      // Clothes behind the glass: a few colored pieces that tumble round.
+      drum = new Group(); const at: P3 = [item.x, item.y, z + h * 0.45], colors = item.kind === "dryer" ? ["#f4f1ea", "#8fc3e6", "#f0a6b4", "#c9d6a3"] : ["#e5487a", "#3d8fd6", "#f2c447", "#f4f1ea"];
+      colors.forEach((color, i) => { const a = i / colors.length * Math.PI * 2 + 0.4, r = 0.075, piece = this.mesh(new BoxGeometry(0.1, 0.055, 0.006), color, at, room); piece.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); piece.rotation.z = a + 0.9; drum!.add(piece); });
+      put(drum, 0, d / 2 + 0.027, h * 0.45);
+    }
+    this.machines.push({ item, drum, screen, canvas, texture, shown: "", turning: false, speed: item.kind === "dryer" ? 3.2 : 4.6 });
   }
 
   private roofs(m: MeshBuilder) {
@@ -404,6 +423,7 @@ export class FloorModel {
     for (const thing of [...this.screens, ...this.spinners]) thing.on = source.on(thing.item);
     for (const waves of this.waves) waves.set(source.air(waves.item));
     for (const glows of this.glows) glows.set(source.on(glows.item));
+    for (const machine of this.machines) this.display(machine, source.machine(machine.item));
     this.sunNow = source.sun();
     if (!this.started) { this.started = true; for (const s of this.lamps) s.now = [...s.aim]; for (const s of this.openings) { s.closed = s.closedAim; s.closed2 = s.closed2Aim; s.open = s.openAim; s.show(); } this.compose(true); }
   }
@@ -412,8 +432,19 @@ export class FloorModel {
   stir(seconds: number, still: boolean): boolean {
     let busy = false;
     for (const thing of [...this.waves, ...this.glows]) busy = thing.step(seconds, still) || busy;
+    if (!still) for (const machine of this.machines) if (machine.turning && machine.drum) { machine.drum.rotation.z = (machine.drum.rotation.z - seconds * machine.speed) % (Math.PI * 2); busy = true; }
     if (!still) for (const { group, on, speed, axis } of this.spinners) if (on) { group.rotation[axis] = (group.rotation[axis] + seconds * speed) % (Math.PI * 2); busy = true; }
     return busy;
+  }
+  /** What the display of a machine says: the time left while it runs, End when it is done. */
+  private display(machine: FloorModel["machines"][number], now: Machine) {
+    const lit = now.stage !== "off", text = now.stage === "run" || now.stage === "pause" || now.stage === "wait" ? now.left !== undefined ? `${Math.floor(now.left / 60)}:${String(Math.round(now.left % 60)).padStart(2, "0")}` : now.stage === "pause" ? "II" : "- -" : now.stage === "done" ? "End" : now.stage === "error" ? "Err" : lit ? "- -" : "";
+    machine.turning = now.stage === "run";
+    machine.screen.color.setScalar(lit ? 1 : 0.02);
+    if (text === machine.shown) return; machine.shown = text;
+    const g = machine.canvas.getContext("2d")!; g.fillStyle = "#0d0f12"; g.fillRect(0, 0, 128, 48);
+    if (lit) { g.fillStyle = now.stage === "error" ? "#ff5a4f" : now.stage === "done" ? "#7ee08a" : "#ffb547"; g.font = "bold 34px ui-monospace, Menlo, Consolas, monospace"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 64, 26); if (now.stage === "run") { g.fillRect(8, 40, Math.max(4, 112 * (now.progress ?? 0) / 100), 4); } }
+    machine.texture.needsUpdate = true;
   }
   /** Move everything a bit closer to its state. Returns whether there is more to come. */
   step(seconds: number): boolean {

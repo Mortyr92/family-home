@@ -1,12 +1,12 @@
 {
   "name": "family-home-frontend",
   "private": true,
-  "version": "0.0.9",
+  "version": "0.0.10",
   "type": "module",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/look.test.mjs tests/house.test.mjs tests/alarm.test.mjs"
+    "test": "node --experimental-strip-types --test tests/look.test.mjs tests/house.test.mjs tests/alarm.test.mjs tests/link.test.mjs"
   },
   "dependencies": {
     "lit": "3.3.3",
