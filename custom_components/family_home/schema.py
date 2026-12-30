@@ -93,6 +93,7 @@ HOUSE = shape({
         vol.Required("wall"): vol.In(["brick", "plaster", "boards"]), vol.Required("color"): COLOR, vol.Required("frame"): COLOR, vol.Required("door"): COLOR,
     }),
     vol.Optional("groups"): vol.All([GROUP], vol.Length(max=60)), vol.Optional("names"): bool,
+    vol.Optional("weather"): vol.Match(r"^(off|weather\.[a-z0-9_]+)$"),
 })
 # What the alarm page shows; the alarm itself is Alarmo.
 ALARM = shape({vol.Optional("cameras"): vol.All([vol.All(str, vol.Match(r"^camera\.[a-z0-9_]+$"))], vol.Length(max=40))})

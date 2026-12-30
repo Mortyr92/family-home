@@ -4,7 +4,7 @@ import type { State, States } from "./devices";
 
 type Flow = { stat_energy_from?: string; stat_energy_to?: string; stat_cost?: string | null; stat_compensation?: string | null; entity_energy_price?: string | null; number_energy_price?: number | null; entity_energy_price_export?: string | null };
 type Power = { stat_rate?: string };
-export type Source = Flow & { type: string; flow_from?: Flow[]; flow_to?: Flow[]; stat_rate?: string; power?: Power[] | Power; power_config?: { stat_rate?: string; stat_rate_from?: string; stat_rate_to?: string } };
+export type Source = Flow & { type: string; name?: string; flow_from?: Flow[]; flow_to?: Flow[]; stat_rate?: string; power?: Power[] | Power; power_config?: { stat_rate?: string; stat_rate_from?: string; stat_rate_to?: string }; config_entry_solar_forecast?: string[] | null };
 export type Prefs = { energy_sources?: Source[]; device_consumption?: { stat_consumption: string; name?: string | null; stat_rate?: string | null; included_in_stat?: string | null }[] };
 export type Info = { cost_sensors?: Record<string, string> };
 type Registry = { entities?: Record<string, { device_id?: string | null; area_id?: string | null; hidden?: boolean; entity_category?: string | null } | undefined>; devices?: Record<string, { area_id?: string | null; name?: string | null; name_by_user?: string | null } | undefined> };
@@ -15,26 +15,70 @@ export type Meters = {
   /** Statistics of what it cost. */ costIn: string[]; gasCost: string[];
   /** The price of electricity and of gas: an entity, or a fixed number. */ price?: string | number; gasPrice?: string | number;
   power: { grid?: string; gridOut?: string; solar: string[]; battery?: string };
-  devices: { stat: string; name?: string; rate?: string }[];
+  /** The devices at the top; each may have devices inside it, as "included in" in the Energy dashboard. */
+  devices: Device[];
+  water: string[]; waterCost: string[]; waterPrice?: string | number;
+  /** What going back to the grid paid. */ compensation: string[];
+  /** Every meter with its kind and what it cost, for the table of sources. */ rows: Row[];
+  /** Config entries of solar forecasts. */ forecasts: string[];
 };
+export type Device = { stat: string; name?: string; rate?: string; parent?: string; children: Device[] };
+export type Kind = "grid-in" | "grid-out" | "solar" | "battery-in" | "battery-out" | "gas" | "water";
+export type Row = { kind: Kind; stat: string; cost?: string; name?: string };
 const list = <T>(value: T | T[] | undefined | null): T[] => value == null ? [] : Array.isArray(value) ? value : [value];
 const rateOf = (source: Source) => source.stat_rate || list(source.power)[0]?.stat_rate || source.power_config?.stat_rate || source.power_config?.stat_rate_from || undefined;
 
 export function metersOf(prefs?: Prefs | null, info?: Info | null): Meters {
-  const out: Meters = { gridIn: [], gridOut: [], solar: [], gas: [], batteryIn: [], batteryOut: [], costIn: [], gasCost: [], power: { solar: [] }, devices: [] }, cost = info?.cost_sensors || {};
+  const out: Meters = { gridIn: [], gridOut: [], solar: [], gas: [], batteryIn: [], batteryOut: [], costIn: [], gasCost: [], power: { solar: [] }, devices: [], water: [], waterCost: [], compensation: [], rows: [], forecasts: [] }, cost = info?.cost_sensors || {};
   const costOf = (flow: Flow, stat?: string) => flow.stat_cost || (stat && cost[stat]) || undefined;
+  const row = (kind: Kind, stat: string | undefined, money?: string, name?: string) => { if (stat) out.rows.push({ kind, stat, ...(money ? { cost: money } : {}), ...(name ? { name } : {}) }); };
   for (const source of prefs?.energy_sources || []) {
     if (source.type === "grid") {
       // Older versions keep the meters in flow_from and flow_to, newer ones on the source itself.
       const from = source.flow_from?.length ? source.flow_from : source.stat_energy_from ? [source] : [], to = source.flow_to?.length ? source.flow_to : source.stat_energy_to ? [source] : [];
-      for (const flow of from) { if (flow.stat_energy_from) out.gridIn.push(flow.stat_energy_from); const c = costOf(flow, flow.stat_energy_from); if (c) out.costIn.push(c); out.price ??= flow.entity_energy_price || flow.number_energy_price || undefined; }
-      for (const flow of to) if (flow.stat_energy_to) out.gridOut.push(flow.stat_energy_to);
+      for (const flow of from) { if (!flow.stat_energy_from) continue; out.gridIn.push(flow.stat_energy_from); const c = costOf(flow, flow.stat_energy_from); if (c) out.costIn.push(c); row("grid-in", flow.stat_energy_from, c); out.price ??= flow.entity_energy_price || flow.number_energy_price || undefined; }
+      for (const flow of to) { if (!flow.stat_energy_to) continue; out.gridOut.push(flow.stat_energy_to); const c = flow.stat_compensation || cost[flow.stat_energy_to] || undefined; if (c) out.compensation.push(c); row("grid-out", flow.stat_energy_to, c); }
       out.power.grid ??= rateOf(source); out.power.gridOut ??= source.power_config?.stat_rate_to || undefined;
-    } else if (source.type === "solar") { if (source.stat_energy_from) out.solar.push(source.stat_energy_from); const rate = rateOf(source); if (rate) out.power.solar.push(rate); }
-    else if (source.type === "battery") { if (source.stat_energy_from) out.batteryOut.push(source.stat_energy_from); if (source.stat_energy_to) out.batteryIn.push(source.stat_energy_to); out.power.battery ??= rateOf(source); }
-    else if (source.type === "gas") { if (source.stat_energy_from) out.gas.push(source.stat_energy_from); const c = costOf(source, source.stat_energy_from); if (c) out.gasCost.push(c); out.gasPrice ??= source.entity_energy_price || source.number_energy_price || undefined; }
+    } else if (source.type === "solar") { if (source.stat_energy_from) { out.solar.push(source.stat_energy_from); row("solar", source.stat_energy_from, undefined, source.name); } const rate = rateOf(source); if (rate) out.power.solar.push(rate); out.forecasts.push(...(source.config_entry_solar_forecast || [])); }
+    else if (source.type === "battery") { if (source.stat_energy_from) out.batteryOut.push(source.stat_energy_from); if (source.stat_energy_to) out.batteryIn.push(source.stat_energy_to); row("battery-out", source.stat_energy_from); row("battery-in", source.stat_energy_to); out.power.battery ??= rateOf(source); }
+    else if (source.type === "gas") { if (!source.stat_energy_from) continue; out.gas.push(source.stat_energy_from); const c = costOf(source, source.stat_energy_from); if (c) out.gasCost.push(c); row("gas", source.stat_energy_from, c); out.gasPrice ??= source.entity_energy_price || source.number_energy_price || undefined; }
+    else if (source.type === "water") { if (!source.stat_energy_from) continue; out.water.push(source.stat_energy_from); const c = costOf(source, source.stat_energy_from); if (c) out.waterCost.push(c); row("water", source.stat_energy_from, c); out.waterPrice ??= source.entity_energy_price || source.number_energy_price || undefined; }
   }
-  out.devices = (prefs?.device_consumption || []).filter(d => !d.included_in_stat).map(d => ({ stat: d.stat_consumption, name: d.name || undefined, rate: d.stat_rate || undefined }));
+  out.forecasts = [...new Set(out.forecasts)];
+  const all = (prefs?.device_consumption || []).map((d): Device => ({ stat: d.stat_consumption, name: d.name || undefined, rate: d.stat_rate || undefined, parent: d.included_in_stat || undefined, children: [] })), byStat = new Map(all.map(d => [d.stat, d]));
+  for (const device of all) { const parent = device.parent && device.parent !== device.stat ? byStat.get(device.parent) : undefined; if (parent) parent.children.push(device); }
+  out.devices = all.filter(d => !d.parent || !byStat.has(d.parent) || d.parent === d.stat);
+  return out;
+}
+/** Every device, the ones inside others too, with how deep it is. */
+export function flatDevices(devices: Device[], depth = 0): { device: Device; depth: number }[] { return devices.flatMap(device => [{ device, depth }, ...flatDevices(device.children, depth + 1)]); }
+
+/** The balance of a period, in kWh: what the house used and where it came from. Fractions go from 0 to 1. */
+export function balance(t: { gridIn: number; gridOut: number; solar: number; batteryIn: number; batteryOut: number }) {
+  const home = Math.max(0, t.gridIn + t.solar + t.batteryOut - t.gridOut - t.batteryIn);
+  const solarHome = Math.max(0, Math.min(t.solar - t.gridOut - t.batteryIn, home)), fromGrid = Math.min(t.gridIn, home);
+  return {
+    home, solarHome, fromGrid, net: t.gridIn - t.gridOut,
+    /** Of the sun, how much the house used itself (also via the battery). */ solarUsed: t.solar > 0 ? Math.min(Math.max((t.solar - t.gridOut) / t.solar, 0), 1) : undefined,
+    /** Of what the house used, how much did not come from the grid. */ selfSufficient: home > 0 ? Math.min(Math.max(1 - fromGrid / home, 0), 1) : undefined,
+  };
+}
+/** One value per slot, for a chart. */
+export const series = (stats: Stats, ids: string[], slots: Date[]) => { const map = perPeriod(stats, ids); return slots.map(at => map.get(at.getTime()) ?? 0); };
+/** The period that is `offset` periods before (negative) or after the one with `now` in it. */
+export function shifted(period: Period, offset: number, now = new Date()) {
+  const at = new Date(now);
+  if (period === "day") at.setDate(at.getDate() + offset); else if (period === "week") at.setDate(at.getDate() + offset * 7); else if (period === "month") { at.setDate(1); at.setMonth(at.getMonth() + offset); } else { at.setMonth(0, 1); at.setFullYear(at.getFullYear() + offset); }
+  return range(period, at);
+}
+/** A sensor that says how much of the electricity of the grid is fossil, in percent: CO2 Signal or Electricity Maps. */
+export function fossilSensor(states: States): string | undefined {
+  return Object.keys(states).sort().find(id => id.startsWith("sensor.") && states[id]?.attributes.unit_of_measurement === "%" && /fossil|grid_fossil|fossiel/.test(id));
+}
+/** The forecast of the solar panels, per hour, added up over the forecasts: start of the hour to kWh. */
+export function forecastOf(result: Record<string, { wh_hours?: Record<string, number> } | undefined> | null | undefined, ids: string[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const id of ids) for (const [at, wh] of Object.entries(result?.[id]?.wh_hours || {})) { const t = Date.parse(at); if (Number.isFinite(t) && Number.isFinite(wh)) { const hour = Math.floor(t / 3600000) * 3600000; out.set(hour, (out.get(hour) || 0) + wh / 1000); } }
   return out;
 }
 

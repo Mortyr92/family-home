@@ -1,3 +1,4 @@
+import { CLEAR, daylight, sunThrough, type Sky } from "./weather";
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { HALF, OUTER, aimOf, area, beamOf, baseOf, bulbsOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, itemKinds, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Room, type Vec } from "./house";
@@ -9,7 +10,7 @@ import { AirWaves, Glow } from "./air";
 import { MACHINES, type Air, type Light, type Machine, type Rgb } from "./devices";
 
 /** Where the picture gets the state of the devices from: Home Assistant, or the tryout in the configurator. */
-export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; machine(item: Item): Machine; /** How bad the air in a room is: 0, 1 or 2. */ quality(room: Room): number; sun(): { elevation: number; azimuth: number } };
+export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; machine(item: Item): Machine; /** How bad the air in a room is: 0, 1 or 2. */ quality(room: Room): number; sun(): { elevation: number; azimuth: number } ; /** The weather outside; without it, a light sky. */ weather?(): Sky };
 export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean; /** Hangs over other things: those go first when tapped. */ over?: boolean };
 type Moving = { material: MeshBasicMaterial; color: Rgb; at: P3; room: number };
 type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; /** The light in the air outside. */ rays?: Mesh<Geometry, ShaderMaterial>; moving: Moving };
@@ -52,7 +53,7 @@ export class FloorModel {
   private base!: Float32Array; private color!: Float32Array; private light!: Float32Array; private free!: Float32Array; private rooms!: Int16Array;
   private attributes: BufferAttribute[] = [];
   private staticCount = 0;
-  private sun?: Reach; private sunKey = ""; private sunAt = 0; private sunNow = { elevation: 0, azimuth: 0 };
+  private sun?: Reach; private sunKey = ""; private sunDirection = ""; private sunAt = 0; private sunNow = { elevation: 0, azimuth: 0 }; private skyNow: Sky = CLEAR;
   private stale = false; private started = false;
   private layers: { mesh: Mesh; layer: string; start: number }[] = [];
 
@@ -439,7 +440,7 @@ export class FloorModel {
     for (const glows of this.glows) glows.set(source.on(glows.item));
     for (const machine of this.machines) this.display(machine, source.machine(machine.item));
     for (const haze of this.hazes) { const level = source.quality(haze.room); haze.group.visible = level > 0 && this.view === "cut"; haze.material.color.set(level > 1 ? 0xe5484d : 0xe0932f); haze.material.opacity = level > 1 ? 0.11 : 0.08; }
-    this.sunNow = source.sun();
+    this.sunNow = source.sun(); this.skyNow = source.weather?.() ?? CLEAR;
     if (!this.started) { this.started = true; for (const s of this.lamps) s.now = [...s.aim]; for (const s of this.openings) { s.closed = s.closedAim; s.closed2 = s.closed2Aim; s.open = s.openAim; s.show(); } this.compose(true); }
   }
 
@@ -470,11 +471,11 @@ export class FloorModel {
     const done = this.stale && !this.openings.some(s => s.closed !== s.closedAim || s.closed2 !== s.closed2Aim || s.open !== s.openAim);
     if (done) { for (const lamp of this.lamps) lamp.reach = undefined; this.stale = false; }
     // The sun through a moving shutter: a few times per second is enough, and always at the end.
-    if (moved && performance.now() - this.sunAt > 90 || done) this.sunKey = "";
+    if (moved && performance.now() - this.sunAt > 90 || done) { this.sunKey = ""; this.sunDirection = ""; }
     if (lit || moved || done || this.sunKey !== this.keyOfSun()) this.compose(done);
     return busy;
   }
-  private keyOfSun() { return `${Math.round(this.sunNow.elevation)}/${Math.round(this.sunNow.azimuth / 2)}`; }
+  private keyOfSun() { return `${Math.round(this.sunNow.elevation)}/${Math.round(this.sunNow.azimuth / 2)}/${Math.round(sunThrough(this.skyNow) * 20)}/${Math.round(daylight(this.skyNow) * 20)}/${Math.round(this.skyNow.snow * 10)}`; }
 
   /** How much light the windows of a room let in, compared with its size. */
   private windows() {
@@ -492,7 +493,7 @@ export class FloorModel {
 
   private compose(fresh: boolean) {
     void fresh;
-    const { light, base, color, points, rooms, free } = this, outside = sky(this.sunNow.elevation).map(v => 0.07 + v * 0.95) as Rgb, own = this.windows(), n = points.count, normal = points.normal;
+    const { light, base, color, points, rooms, free } = this, outside = sky(this.sunNow.elevation).map(v => 0.07 + v * 0.95 * daylight(this.skyNow)) as Rgb, own = this.windows(), n = points.count, normal = points.normal;
     const ambient = this.floor.rooms.map((_, i) => sky(this.sunNow.elevation, own[i]).slice() as Rgb);
     for (const state of this.lamps) {
       const on = state.now.some(v => v > 0.002); if (!on) continue;
@@ -505,13 +506,16 @@ export class FloorModel {
       light[k] = from[0] * f; light[k + 1] = from[1] * f; light[k + 2] = from[2] * f;
     }
     for (const { reach: r, now } of this.lamps) if (r && now.some(v => v > 0.002)) for (let j = 0; j < r.index.length; j++) { const k = r.index[j] * 3, v = r.value[j]; light[k] += v * now[0]; light[k + 1] += v * now[1]; light[k + 2] += v * now[2]; }
-    const key = this.keyOfSun();
-    if (this.sunKey !== key || !this.sun) {
+    const key = this.keyOfSun(), direction = key.split("/").slice(0, 2).join("/"); this.sunKey = key;
+    if (this.sunDirection !== direction || !this.sun) {
       const up = this.sunNow.elevation * Math.PI / 180, a = (this.sunNow.azimuth - this.house.north) * Math.PI / 180;
-      this.sun = sunReach([Math.sin(a) * Math.cos(up), -Math.cos(a) * Math.cos(up), Math.sin(up)], this.walls, this.blocks, points, this.floor.height, this.indoors); this.sunKey = key; this.sunAt = performance.now();
+      this.sun = sunReach([Math.sin(a) * Math.cos(up), -Math.cos(a) * Math.cos(up), Math.sin(up)], this.walls, this.blocks, points, this.floor.height, this.indoors); this.sunDirection = direction; this.sunAt = performance.now();
     }
-    const s = sunColor(this.sunNow.elevation); if (s[0] > 0) for (let j = 0; j < this.sun.index.length; j++) { const k = this.sun.index[j] * 3, v = this.sun.value[j]; light[k] += v * s[0]; light[k + 1] += v * s[1]; light[k + 2] += v * s[2]; }
+    const through = sunThrough(this.skyNow), s = sunColor(this.sunNow.elevation).map(v => v * through) as Rgb; if (s[0] > 0.003) for (let j = 0; j < this.sun.index.length; j++) { const k = this.sun.index[j] * 3, v = this.sun.value[j]; light[k] += v * s[0]; light[k + 1] += v * s[1]; light[k + 2] += v * s[2]; }
     for (let k = 0; k < n * 3; k++) color[k] = base[k] * light[k];
+    // Snow stays on what faces up outside: the ground, the garden and the roof.
+    const cover = this.skyNow.snow > 0.25 ? Math.min(this.skyNow.snow * 1.15, 0.92) : 0;
+    if (cover) for (let i = 0, k = 0; i < n; i++, k += 3) { const r = rooms[i], up = normal[k + 2]; if (up < 0.55 || (r >= 0 && !this.floor.rooms[r]?.outdoor) || r === -2) continue; const a = cover * Math.min((up - 0.55) / 0.3, 1); for (let c = 0; c < 3; c++) color[k + c] = color[k + c] * (1 - a) + 0.93 * light[k + c] * a; }
     for (const attribute of this.attributes) attribute.needsUpdate = true;
     this.moving.forEach((moving, i) => { const k = (this.staticCount + i) * 3; moving.material.color.setRGB(color[k] * 1.15, color[k + 1] * 1.15, color[k + 2] * 1.15); });
     for (const { now, bulb, halo: h, lamp, rays } of this.lamps) { const level = Math.max(...now); if (level > 0.004) { const v = 0.55 + 0.75 * Math.min(level, 1), top = Math.max(...now); bulb.material.color.setRGB(now[0] / top * v, now[1] / top * v, now[2] / top * v); h.material.color.setRGB(now[0] / top, now[1] / top, now[2] / top); } h.material.opacity = Math.min(level, 1) * (isLine(lamp.kind) ? 0.25 : 0.5); h.visible = level > 0.004; if (rays) { rays.material.uniforms.color.value.copy(h.material.color); rays.material.uniforms.strength.value = Math.min(level, 1) * 0.5; rays.visible = level > 0.004; } }

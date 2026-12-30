@@ -38,7 +38,7 @@ export type Outside = { wall: "brick" | "plaster" | "boards"; color: string; fra
 export type Underlay = { src: string; x: number; y: number; width: number; ratio: number };
 export type Floor = { id: string; name: string; height: number; rooms: Room[]; openings: Opening[]; lamps: Lamp[]; items: Item[]; roofs: Roof[]; underlay?: Underlay };
 /** `north`: the direction of the compass, in degrees, that the top of the floor plan points to. */
-export type House = { version: 1; north: number; outside: Outside; floors: Floor[]; groups?: LampGroup[]; /** False: no names of rooms in the picture. */ names?: boolean };
+export type House = { version: 1; north: number; outside: Outside; floors: Floor[]; groups?: LampGroup[]; /** False: no names of rooms in the picture. */ names?: boolean; /** The weather entity for the 3D picture; "off" for none, empty for the one that looks like home. */ weather?: string };
 
 /** Half the thickness of a wall, and how much further an outer wall goes to the outside. */
 export const HALF = 0.06, OUTER = 0.18;
@@ -315,5 +315,5 @@ export function exampleHouse(nl: boolean): House {
 export function readHouse(value: unknown): House | undefined {
   const house = value as House | undefined;
   if (!house || !Array.isArray(house.floors) || !house.floors.length) return undefined;
-  return { version: 1, north: house.north || 0, ...(house.groups?.length ? { groups: house.groups } : {}), ...(house.names === false ? { names: false } : {}), outside: { ...outsideStart, ...house.outside }, floors: house.floors.map(floor => ({ ...emptyFloor(""), ...floor, rooms: (floor.rooms || []).filter(room => room.points?.length > 2), openings: floor.openings || [], lamps: floor.lamps || [], items: floor.items || [], roofs: floor.roofs || [] })) };
+  return { version: 1, north: house.north || 0, ...(house.groups?.length ? { groups: house.groups } : {}), ...(house.names === false ? { names: false } : {}), ...(house.weather ? { weather: house.weather } : {}), outside: { ...outsideStart, ...house.outside }, floors: house.floors.map(floor => ({ ...emptyFloor(""), ...floor, rooms: (floor.rooms || []).filter(room => room.points?.length > 2), openings: floor.openings || [], lamps: floor.lamps || [], items: floor.items || [], roofs: floor.roofs || [] })) };
 }
