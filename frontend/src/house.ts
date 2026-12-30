@@ -29,7 +29,9 @@ export type LampKind = "spot" | "ceiling" | "pendant" | "wall" | "floor" | "tabl
 export type Lamp = { id: string; kind: LampKind; x: number; y: number; z: number; beam: number; angle: number; length: number; lumen: number; entity?: string;
   /** Where it shines: 0 is down, 90 sideways (to where `angle` points) and 180 up. Without it, the way its kind does. */ tilt?: number;
   /** The bulbs of a column lamp from top to bottom, each with its own device. Without one it goes along with the lamp itself. */ parts?: string[] };
-export type Item = { id: string; kind: string; x: number; y: number; w: number; d: number; h: number; angle: number; color: string; z?: number; /** Mirrored. */ flip?: boolean; entity?: string; name?: string; icon?: string };
+export type Item = { id: string; kind: string; x: number; y: number; w: number; d: number; h: number; angle: number; color: string; z?: number; /** Mirrored. */ flip?: boolean; entity?: string; name?: string; icon?: string;
+  /** A boiler: its gas split into heating and hot water, by a rule or by entities such as those of EMS-ESP. */ gas?: GasSplit };
+export type GasSplit = { meter: string; mode: "rule" | "entity"; /** Rule: heating while one of these thermostats heats. */ climates?: string[]; /** Rule: the boiler burns above this power. */ power?: string; watts?: number; /** Entity: on while heating, and while making hot water. */ heating?: string; tapwater?: string };
 /** A roof lies on top of its floor. `angle` turns the ridge, which runs along `w`. */
 export type Roof = { id: string; kind: "gable" | "hip" | "shed" | "flat"; x: number; y: number; w: number; d: number; angle: number; pitch: number; color: string; chimney?: boolean };
 export type Outside = { wall: "brick" | "plaster" | "boards"; color: string; frame: string; door: string };

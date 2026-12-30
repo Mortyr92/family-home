@@ -33,6 +33,13 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
   the climate. Family Organizer has the same bar, with what goes on in the house.
 - **Air quality.** Link CO₂, fine dust, VOC or humidity sensors to a room. When the air is bad the room gets a colored haze and its
   name shows what to do, such as "Too much CO₂: open a window now".
+- **Energy.** A page with the power in the house right now, today against a normal day, what it costs, the price per hour with
+  the cheapest hours (Nord Pool, ENTSO-e, Tibber, Zonneplan, Frank Energie…), the devices that use most, each room in color, the
+  power that is always on at night, and looking back by day, week, month and year. It uses the Energy dashboard of Home
+  Assistant; set that up first.
+- **Gas for heating and hot water.** On the boiler in Build house, the gas of the meter can be split in two meters of their own:
+  by a rule (a thermostat heats, otherwise hot water; with the power of the boiler if you like) or by entities that say it, such
+  as heating active and tapwater active of EMS-ESP.
 - **Link automatically.** In Build house, one button finds the areas of the rooms and the devices of lamps, machines, TVs, air
   conditioners, shutters and thermometers by their area and name. You see the list first and untick what is not right.
 - **Rooms and groups.** A room can be linked to an area of Home Assistant and then has its name. Tap a room for its lamps; in

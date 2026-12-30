@@ -1,0 +1,10 @@
+An energy page, and the gas of the boiler split into heating and hot water.
+
+- New page Energie in the menu: the power in the house right now and where it comes from, today against the same hours of a normal day with the costs, the electricity price per hour with the cheapest three hours, the devices that use most, the rooms in color on the floor plan, the gas of this year, the power that is always on at night with what it costs per year, and looking back by day, week, month and year.
+- The page uses the Energy dashboard of Home Assistant. Without it, the page says how to set it up.
+- On the boiler (Build house): Gas: heating and hot water. Off, by a rule, or by entities.
+  - By a rule: gas while a thermostat heats is heating, the rest is hot water. With the power of the boiler, only the gas while the boiler burns counts as hot water. Air conditioners are left out of the thermostats by themselves.
+  - By entities: for EMS-ESP, heating active and tapwater active of the boiler. The gas is shared out by how long each was on.
+- Two new meters, Gas heating and Gas hot water, that count from saving. Put them in the Energy dashboard instead of the main gas meter, or the gas counts twice.
+
+Restart Home Assistant after the update.

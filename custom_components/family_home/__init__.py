@@ -63,11 +63,14 @@ async def async_setup_entry(hass, entry):
     data["lock"] = f"{STATIC_URL}/family-home-lock.js?v={version}"
     if frontend.DATA_EXTRA_MODULE_URL in hass.data:
         frontend.add_extra_js_url(hass, data["lock"])
+    # The gas of the boiler for heating and for hot water.
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
     return True
 
 
 async def async_unload_entry(hass, entry):
     """Take the page out of the sidebar."""
+    await hass.config_entries.async_unload_platforms(entry, ["sensor"])
     frontend.async_remove_panel(hass, PANEL_NAME)
     hass.data[DOMAIN].pop("store", None)
     if (url := hass.data[DOMAIN].pop("lock", None)) and frontend.DATA_EXTRA_MODULE_URL in hass.data:

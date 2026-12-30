@@ -10,6 +10,7 @@ import { AlarmLink, alarmIcon, lookOf, modesOf, type AlarmSettings, type Mode } 
 import { nameOf } from "./devices";
 import type { Registry } from "./rooms";
 import "./alarm-page";
+import "./energy-page";
 import "./lock";
 import { defineBar } from "./family-bar";
 import { barChips, familyNews, homeNews } from "./family-news";
@@ -35,6 +36,7 @@ type Named = { id: string; icon: string; en: string; nl: string };
 const pages: Named[] = [
   { id: "house", icon: "mdi:home-outline", en: "House", nl: "Huis" },
   { id: "alarm", icon: "mdi:shield-home-outline", en: "Alarm", nl: "Alarm" },
+  { id: "energy", icon: "mdi:lightning-bolt", en: "Energy", nl: "Energie" },
   { id: "settings", icon: "mdi:cog", en: "Settings", nl: "Instellingen" },
 ];
 /** Only there after an administrator opened them in the settings. */
@@ -203,6 +205,7 @@ export class FamilyHomePanel extends LitElement {
     switch (this.current) {
       case "house": return this.housePage();
       case "alarm": return html`<family-home-alarm .hass=${this._hass} .link=${this.link} .house=${this.house} .settings=${this.alarm} .admin=${this.isAdmin} .language=${this.language} .save=${this.saveAlarm} .tick=${this.alarmTick}></family-home-alarm>`;
+      case "energy": return html`<family-home-energy .hass=${this._hass} .house=${this.house} .language=${this.language}></family-home-energy>`;
       case "build": return this.isAdmin && this.ready && this.need("build") ? html`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass!.states} .registry=${this._hass!} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
       case "menu": return this.menuPage();
       default: return this.settings();

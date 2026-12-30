@@ -8,10 +8,9 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
-from .const import DOMAIN
+from .const import CHANGED, DOMAIN
 from .schema import ALARM, HOUSE, MENU
 
-CHANGED = f"{DOMAIN}_changed"
 
 
 def async_register(hass) -> None:

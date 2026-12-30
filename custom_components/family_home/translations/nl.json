@@ -11,5 +11,15 @@
       "already_configured": "Family Home is al ingesteld.",
       "single_instance_allowed": "Family Home is al ingesteld."
     }
+  },
+  "entity": {
+    "sensor": {
+      "gas_heating": {
+        "name": "Gas verwarming"
+      },
+      "gas_hot_water": {
+        "name": "Gas warm water"
+      }
+    }
   }
 }

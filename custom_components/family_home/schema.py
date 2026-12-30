@@ -58,10 +58,17 @@ LAMP = shape({
     vol.Required("angle"): ANGLE, vol.Required("length"): SIZE, vol.Required("lumen"): number(0, 50000), vol.Optional("entity"): ENTITY,
     vol.Optional("parts"): vol.All([ENTITY], vol.Length(max=6)), vol.Optional("tilt"): number(0, 180),
 })
+# The gas of a boiler, split into heating and hot water: by a rule, or by entities such as those of EMS-ESP.
+GAS = shape({
+    vol.Required("meter"): vol.All(str, vol.Match(r"^sensor\.[a-z0-9_]+$")), vol.Required("mode"): vol.In(["rule", "entity"]),
+    vol.Optional("climates"): vol.All([vol.All(str, vol.Match(r"^climate\.[a-z0-9_]+$"))], vol.Length(max=20)),
+    vol.Optional("power"): ENTITY, vol.Optional("watts"): number(0, 10000), vol.Optional("heating"): ENTITY, vol.Optional("tapwater"): ENTITY,
+})
 ITEM = shape({
     vol.Required("id"): ID, vol.Required("kind"): text(30), vol.Required("x"): PLACE, vol.Required("y"): PLACE,
     vol.Required("w"): SIZE, vol.Required("d"): SIZE, vol.Required("h"): SIZE, vol.Required("angle"): ANGLE, vol.Required("color"): COLOR,
     vol.Optional("z"): number(0, 20), vol.Optional("flip"): bool, vol.Optional("entity"): ENTITY, vol.Optional("name"): text(80), vol.Optional("icon"): ICON,
+    vol.Optional("gas"): GAS,
 })
 ROOF = shape({
     vol.Required("id"): ID, vol.Required("kind"): vol.In(["gable", "hip", "shed", "flat"]), vol.Required("x"): PLACE, vol.Required("y"): PLACE,
