@@ -25,6 +25,11 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
   interface (PLUS), or switch off its own screensaver, so that does not cover the keys.
 - **Lamps that shine up or sideways.** A LED strip on top of a cabinet, a garden spot or an up-downlight can shine down, sideways,
   up or anything in between. Inside, light that goes up comes back from the ceiling; outside you see the beam.
+- **Washing machines that run.** A washing machine or dryer linked to [WashData](https://github.com/3dg1luk43/ha_washdata), its own
+  integration (Home Connect, Miele, LG, Samsung…) or a smart plug turns its drum while it runs, and its display shows the time
+  left. Tap it for the program, the phase and when it is ready. A tap never switches it off.
+- **Link automatically.** In Build house, one button finds the areas of the rooms and the devices of lamps, machines, TVs, air
+  conditioners, shutters and thermometers by their area and name. You see the list first and untick what is not right.
 - **Rooms and groups.** A room can be linked to an area of Home Assistant and then has its name. Tap a room for its lamps; in
   the configurator you choose which lamps and groups that are. Groups come from Home Assistant or are made here. Names of rooms
   can be hidden, one by one or all together.

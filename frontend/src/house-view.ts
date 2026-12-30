@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { center, covers, lampEntities, type Room, type House, type Opening, type Vec } from "./house";
-import { airOf, closedOf, coverOf, isGone, itemOn, lightOf, nameOf, openOf, sunOf, tapToggles, type States } from "./devices";
+import { MACHINES, airOf, closedOf, machineOf, coverOf, isGone, itemOn, lightOf, nameOf, openOf, sunOf, tapToggles, type States } from "./devices";
 import { roomAt, roomName, roomRows, rowState, type LampRow, type Registry } from "./rooms";
 import type { Pick, Source } from "./floor";
 import { HouseScene, type Hit, type View } from "./scene";
@@ -20,6 +20,7 @@ export class FamilyHomeView extends LitElement {
   @state() private floorId = "";
   @state() private chosen?: string;
   @state() private roomId?: string;
+  @state() private machineId?: string;
   @state() private failed = false;
   @state() private labels = localStorage.getItem("family-home-labels") !== "off";
   @state() private spots: { key: string; x: number; y: number; name: string; icon?: string; value?: string; entity?: string; on?: boolean }[] = [];
@@ -51,10 +52,10 @@ export class FamilyHomeView extends LitElement {
   /** Home Assistant sends every change of every device; only those in the house count. */
   private changed() {
     const before = this.seen, now = this.hass!.states; if (!before) return true;
-    const used = new Set(["sun.sun"]); for (const floor of this.house!.floors) { for (const thing of [...floor.lamps, ...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity); for (const lamp of floor.lamps) for (const id of lampEntities(lamp)) used.add(id); for (const opening of floor.openings) for (const cover of [opening.cover, opening.cover2]) if (cover?.entity) used.add(cover.entity); for (const room of floor.rooms) if (room.sensor) used.add(room.sensor); }
+    const used = new Set(["sun.sun"]); for (const floor of this.house!.floors) { for (const thing of [...floor.lamps, ...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity); for (const lamp of floor.lamps) for (const id of lampEntities(lamp)) used.add(id); for (const opening of floor.openings) for (const cover of [opening.cover, opening.cover2]) if (cover?.entity) used.add(cover.entity); for (const room of floor.rooms) if (room.sensor) used.add(room.sensor); for (const item of floor.items) if (item.entity && MACHINES.includes(item.kind)) for (const id of machineOf(now, this.hass, item.entity).ids) used.add(id); }
     return [...used].some(id => before[id] !== now[id]);
   }
-  private get source(): Source { const get = () => this.hass!.states; return { light: lamp => lightOf(get(), lamp), cover: (opening, index) => coverOf(get(), opening, index), open: opening => openOf(get(), opening), on: item => itemOn(get(), item), air: item => airOf(get(), item.entity), sun: () => sunOf(get()) }; }
+  private get source(): Source { const get = () => this.hass!.states; return { light: lamp => lightOf(get(), lamp), cover: (opening, index) => coverOf(get(), opening, index), open: opening => openOf(get(), opening), on: item => itemOn(get(), item), air: item => airOf(get(), item.entity), machine: item => machineOf(get(), this.hass, item.entity), sun: () => sunOf(get()) }; }
   private get floor() { return this.house?.floors.find(floor => floor.id === this.floorId); }
 
   private entityOf(pick: Pick, floorId: string) {
@@ -66,6 +67,10 @@ export class FamilyHomeView extends LitElement {
   /** Everything a window or door has: what is outside, what is inside, and its sensor. */
   private together(opening: Opening) { return [...covers(opening).map(cover => cover?.entity), opening.entity].filter((id): id is string => !!id); }
   private tap(hit: Hit) {
+    // A washing machine shows what it is doing; a tap never switches it off by its plug.
+    const machine = hit.pick?.type === "item" ? this.house?.floors.find(f => f.id === hit.floor)?.items.find(item => item.id === hit.pick!.id && item.entity && MACHINES.includes(item.kind)) : undefined;
+    if (machine) { this.roomId = undefined; this.chosen = undefined; this.machineId = machine.id; return; }
+    this.machineId = undefined;
     const entity = hit.pick && this.entityOf(hit.pick, hit.floor);
     // A column lamp without a group in Home Assistant: all its bulbs go on or off together.
     const lamp = hit.pick?.type === "lamp" ? this.house?.floors.find(f => f.id === hit.floor)?.lamps.find(lamp => lamp.id === hit.pick!.id) : undefined, bulbs = lamp && !lamp.entity ? lampEntities(lamp) : [];
@@ -90,7 +95,7 @@ export class FamilyHomeView extends LitElement {
     if (JSON.stringify(spots) !== JSON.stringify(this.spots)) this.spots = spots;
   }
 
-  private choose(view: View) { this.view = view; this.chosen = this.roomId = undefined; this.scene?.setView(view); }
+  private choose(view: View) { this.view = view; this.chosen = this.roomId = this.machineId = undefined; this.scene?.setView(view); }
   render() {
     if (this.failed) return html`<div class="middle"><div class="card">${this.s("This device cannot show 3D pictures (WebGL is off).", "Dit apparaat kan geen 3D tonen (WebGL staat uit).")}</div></div>`;
     const floors = this.house?.floors || [], views: [View, string, string][] = [["cut", "mdi:floor-plan", this.s("Above", "Boven")], ["outside", "mdi:home-outline", this.s("Outside", "Buiten")], ["inside", "mdi:human-male-height", this.s("Inside", "Binnen")]];
@@ -102,9 +107,23 @@ export class FamilyHomeView extends LitElement {
         ${floors.length > 1 && this.view !== "outside" ? html`<div class="seg" role="group" aria-label=${this.s("Floor", "Verdieping")}>${floors.map(floor => html`<button class=${this.floorId === floor.id ? "active" : ""} aria-pressed=${this.floorId === floor.id} @click=${() => { this.floorId = floor.id; this.roomId = undefined; this.scene?.setFloor(floor.id); if (this.view === "inside") this.scene?.setView("inside"); }}>${floor.name}</button>`)}</div>` : nothing}
         <div class="seg">${this.view === "cut" ? html`<button class=${`round ${this.labels ? "active" : ""}`} aria-pressed=${this.labels} title=${this.s("Names", "Namen")} aria-label=${this.s("Names", "Namen")} @click=${() => { this.labels = !this.labels; localStorage.setItem("family-home-labels", this.labels ? "on" : "off"); this.place(); }}><ha-icon icon="mdi:label-outline"></ha-icon></button>` : nothing}<button class="round" title=${this.s("Whole house in view", "Hele huis in beeld")} aria-label=${this.s("Whole house in view", "Hele huis in beeld")} @click=${() => this.choose(this.view)}><ha-icon icon="mdi:fit-to-screen-outline"></ha-icon></button></div></div>
       ${this.view === "inside" && !this.chosen ? html`<div class="hint">${this.s("Drag to look around, tap the floor to walk there", "Sleep om rond te kijken, tik op de vloer om erheen te lopen")}</div>` : nothing}
-      ${this.chosen ? this.device(this.chosen) : this.roomCard()}`;
+      ${this.machineId ? this.machineCard() : this.chosen ? this.device(this.chosen) : this.roomCard()}`;
   }
 
+  /** What a washing machine, dryer or dishwasher is doing, and how long it still takes. */
+  private machineCard() {
+    const item = this.house?.floors.flatMap(floor => floor.items).find(item => item.id === this.machineId); if (!item?.entity) return nothing;
+    const states = this.hass!.states, now = machineOf(states, this.hass, item.entity), device = this.hass!.devices?.[this.hass!.entities?.[item.entity]?.device_id || ""] as { name?: string | null; name_by_user?: string | null } | undefined;
+    const name = device?.name_by_user || device?.name || nameOf(states, item.entity), words: Record<string, [string, string]> = { run: ["Running", "Bezig"], pause: ["Paused", "Gepauzeerd"], wait: ["Starts later", "Start later"], done: ["Done", "Klaar"], idle: ["On", "Aan"], off: ["Off", "Uit"], error: ["Fault", "Storing"] };
+    const what = isGone(states, item.entity) ? this.s("Not available", "Niet beschikbaar") : this.s(...words[now.stage]), ready = now.left !== undefined && now.stage === "run" ? new Date(Date.now() + now.left * 60000).toLocaleTimeString(this.language, { hour: "2-digit", minute: "2-digit" }) : undefined;
+    const left = now.left === undefined ? undefined : now.left >= 60 ? this.s(`${Math.floor(now.left / 60)} h ${Math.round(now.left % 60)} min left`, `nog ${Math.floor(now.left / 60)} u ${Math.round(now.left % 60)} min`) : this.s(`${Math.max(1, Math.round(now.left))} min left`, `nog ${Math.max(1, Math.round(now.left))} min`);
+    const icon = ({ washer: "mdi:washing-machine", dryer: "mdi:tumble-dryer", dishwasher: "mdi:dishwasher" } as Record<string, string>)[item.kind];
+    return html`<section class="card panel machine" aria-label=${name}><div class="head"><ha-icon class=${`big ${now.stage}`} icon=${icon}></ha-icon><strong>${name}</strong><span class=${`pill ${now.stage}`}>${what}</span>
+        <button class="round" title=${this.s("Close", "Sluiten")} aria-label=${this.s("Close", "Sluiten")} @click=${() => this.machineId = undefined}><ha-icon icon="mdi:close"></ha-icon></button></div>
+      ${now.program || now.phase ? html`<p class="what">${[now.program, now.phase].filter(Boolean).join(" · ")}</p>` : nothing}
+      ${now.progress !== undefined || left ? html`<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(now.progress ?? 0)} aria-label=${this.s("Progress", "Voortgang")}><i style=${styleMap({ width: `${Math.min(100, Math.max(0, now.progress ?? 0))}%` })}></i></div><p class="muted times">${left ? html`<span>${left}</span>` : nothing}${ready ? html`<span>${this.s(`ready at ${ready}`, `klaar om ${ready}`)}</span>` : nothing}</p>` : nothing}
+      <div class="acts"><button @click=${() => this.more(now.status || item.entity!)}><ha-icon icon="mdi:dots-horizontal"></ha-icon>${this.s("More", "Meer")}</button></div></section>`;
+  }
   /** The lamps of the room that was tapped: those chosen in the configurator, or else its own. */
   private roomCard() {
     const floor = this.floor, room = floor?.rooms.find(room => room.id === this.roomId); if (!floor || !room || this.view !== "cut") return nothing;
@@ -153,6 +172,8 @@ export class FamilyHomeView extends LitElement {
     .panel { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); width:min(520px,calc(100% - 28px)); }
     .head { display:flex; align-items:center; gap:10px; margin-bottom:10px; } .head strong { font-size:16px; overflow-wrap:anywhere; } .head .round { margin-left:auto; } .head .all { margin-left:auto; min-height:40px; } .head .all+.round { margin-left:0; }
     .rows { display:grid; gap:6px; max-height:min(46vh,360px); overflow-y:auto; margin:0 -4px; padding:4px; } .lamp { display:flex; align-items:center; gap:10px; min-width:0; } .lamp .what { flex:1 1 90px; min-width:0; font-weight:600; line-height:1.25; overflow-wrap:anywhere; } .what small { display:block; font-weight:500; } .lamp .slide { flex:1 1 130px; min-width:0; } .gap { flex:none; width:44px; } .plain { border-color:transparent; background:transparent; }
+    .machine .big { --mdc-icon-size:26px; color:var(--muted); } .machine .big.run { color:var(--orange); } .pill { margin-left:auto; padding:3px 10px; border-radius:99px; background:var(--soft); font-size:12.5px; font-weight:700; white-space:nowrap; } .pill.run { background:var(--orange-soft); color:var(--orange); } .pill.done { color:var(--green); } .pill.error { color:#e5484d; } .pill+.round { margin-left:0; }
+    .machine .what { margin:0 0 10px; font-weight:600; } .progress { height:8px; border-radius:99px; background:var(--soft); overflow:hidden; } .progress i { display:block; height:100%; border-radius:inherit; background:var(--orange); transition:width .6s; } .times { display:flex; justify-content:space-between; gap:10px; margin:6px 0 10px; font-size:13px; }
     .others { margin-bottom:10px; } .acts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } .slide { display:flex; align-items:center; gap:10px; flex:1 1 160px; } .slide b { min-width:44px; text-align:right; }
     @media(max-width:700px) { .bar { left:10px; right:10px; top:10px; } .bar .seg:first-child button:not(.active) span { display:none; } .bar button { padding:0 11px; } }
   `];

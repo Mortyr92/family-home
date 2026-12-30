@@ -1,10 +1,11 @@
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { aimOf, area, baseOf, canAim, bounds, center, coverKinds, canHaveBars, coverSlot, covers, emptyFloor, emptyHouse, exampleHouse, floorKinds, hasGlass, inTheWay, inside, isDoor, isEmpty, isLine, itemKinds, lampEntities, lampKinds, moveCorner, moveEdge, nearestRun, newId, openingKinds, partsOf, placeOpenings, roofFor, round, setCover, snap, wallRuns, type CoverKind, type Floor, type House, type Item, type Lamp, type LampKind, type Opening, type OpeningKind, type Roof, type Room, type RoomFloor, type LampGroup, type Vec } from "./house";
-import { automatic, groupRef, homeGroups, membersOf, roomName, rowOf, type Registry } from "./rooms";
+import { accept, keyOf, proposals, type Proposal } from "./link";
+import { automatic, groupRef, homeGroups, membersOf, roomAt, roomName, rowOf, type Registry } from "./rooms";
 import { categories, findEntries, type Entry, type PlaceTool } from "./catalog";
 import { closeStudio, thumb } from "./thumbs";
-import { kelvin, nameOf, type Air, type States } from "./devices";
+import { MACHINES, kelvin, nameOf, type Air, type States } from "./devices";
 import { HouseScene, type Hit, type View } from "./scene";
 import { controlStyles } from "./controls";
 import { houseFile, parseHouseFile } from "./house-file";
@@ -46,6 +47,8 @@ export class FamilyHomeBuilder extends LitElement {
   @state() private pointer?: Vec;
   @state() private picker?: { key: string; query: string };
   @state() private notice = "";
+  /** Suggestions to link the house to Home Assistant, and the ones that are not ticked. */
+  @state() private linking?: { list: Proposal[]; off: Set<string> };
   @state() private conflict = false;
   @state() private busy = false;
   @state() private dirty = false;
@@ -94,7 +97,7 @@ export class FamilyHomeBuilder extends LitElement {
   private light() {
     this.scene?.setStates({
       light: () => ({ level: this.lampsOn ? 0.9 : 0, color: kelvin(2800) }), cover: (opening, index) => this.tryout.get(`${opening.id}/${index}`) ?? 0, open: opening => opening.kind === "gap" ? 1 : this.tryout.get(`${opening.id}/open`) ?? (opening.open ? 1 : 0),
-      on: () => this.lampsOn, air: item => this.airOf(item), sun: () => this.night ? { elevation: -9, azimuth: 280 } : { elevation: 38, azimuth: 200 },
+      on: () => this.lampsOn, air: item => this.airOf(item), machine: () => this.lampsOn ? { stage: "run", left: 42, progress: 60, ids: [] } : { stage: "off", ids: [] }, sun: () => this.night ? { elevation: -9, azimuth: 280 } : { elevation: 38, azimuth: 200 },
     });
   }
   /** What an air conditioner does while building: only to see it, nothing is switched. */
@@ -316,6 +319,30 @@ export class FamilyHomeBuilder extends LitElement {
       ${now === undefined ? nothing : this.number(this.s("Tilt", "Kanteling"), now, v => turn(v), { step: 15, min: 0, max: 180, unit: "°" })}
       ${sideways(lamp) ? html`<div class="field"><span>${this.s("Turn", "Draaien")}</span><div class="row"><button @click=${() => this.edit(() => lamp.angle = (lamp.angle + (isLine(lamp.kind) ? 180 : 45)) % 360)}><ha-icon icon="mdi:rotate-right"></ha-icon>${isLine(lamp.kind) ? this.s("Other side", "Andere kant") : "45°"}</button></div></div>` : nothing}`;
   }
+  private findLinks() { this.selected = undefined; this.tool = undefined; this.linking = { list: proposals(this.house, this.states, this.registry), off: new Set() }; }
+  /** One suggestion in words: what, where, and to what. */
+  private describe(p: Proposal): [string, string, string] {
+    const floor = this.house.floors.find(floor => floor.id === p.floor)!, where = (x: number, y: number) => { const room = roomAt(floor, [x, y]); return room ? roomName(room, this.registry) : floor.name; }, name = (kind?: { en: string; nl: string }) => kind ? this.nl ? kind.nl : kind.en : "";
+    if (p.type === "room") { const room = floor.rooms.find(room => room.id === p.id)!; return ["mdi:floor-plan", this.s(`Room ${room.name}`, `Kamer ${room.name}`), this.s(`area ${this.registry?.areas?.[p.area]?.name || p.area}`, `ruimte ${this.registry?.areas?.[p.area]?.name || p.area}`)]; }
+    if (p.type === "sensor") { const room = floor.rooms.find(room => room.id === p.id)!; return ["mdi:thermometer", this.s(`Temperature in ${this.areaName(room)}`, `Temperatuur in ${this.areaName(room)}`), nameOf(this.states, p.entity)]; }
+    if (p.type === "item") { const item = floor.items.find(item => item.id === p.id)!; return [itemKinds[item.kind]?.icon || "mdi:devices", this.s(`${name(itemKinds[item.kind])} in ${where(item.x, item.y)}`, `${name(itemKinds[item.kind])} in ${where(item.x, item.y)}`), nameOf(this.states, p.entity)]; }
+    if (p.type === "lamp") { const lamps = floor.lamps.filter(lamp => p.ids.includes(lamp.id)), first = lamps[0]; return [lampKinds[first.kind].icon, `${lamps.length > 1 ? `${lamps.length}× ` : ""}${name(lampKinds[first.kind])} ${this.s("in", "in")} ${where(first.x, first.y)}`, nameOf(this.states, p.entity)]; }
+    const placed = placeOpenings(floor).find(placed => placed.opening.id === p.id)!, cover = covers(placed.opening)[p.index]!;
+    return [coverKinds[cover.kind].icon, `${name(coverKinds[cover.kind])} ${this.s("in", "in")} ${where(placed.x - placed.run.out[0] * 0.3, placed.y - placed.run.out[1] * 0.3)}`, nameOf(this.states, p.entity)];
+  }
+  /** A suggestion for one thing, right under its device. */
+  private suggestion(id: string) {
+    const found = proposals(this.house, this.states, this.registry).find(p => p.type === "item" && p.id === id); if (!found || found.type !== "item") return nothing;
+    return html`<div class="field wide"><span>${this.s("Suggestion", "Voorstel")}</span><button class="suggest" @click=${() => this.edit(() => accept(this.house, found))}><ha-icon icon="mdi:auto-fix"></ha-icon><span>${nameOf(this.states, found.entity)}</span></button></div>`;
+  }
+  private areaName(room: Room) { return roomName(room, this.registry); }
+  private linkFields(linking: { list: Proposal[]; off: Set<string> }) {
+    const on = linking.list.filter(p => !linking.off.has(keyOf(p))), close = () => this.linking = undefined;
+    if (!linking.list.length) return html`<h3>${this.s("Link automatically", "Automatisch koppelen")}</h3><p class="muted wide">${this.s("Nothing found that is clear enough. Link rooms to an area of Home Assistant first: then lamps, machines and shutters in them are found by their area. Names help too, such as \"Washing machine\" or \"Kitchen spots\".", "Niets gevonden dat duidelijk genoeg is. Koppel eerst kamers aan een ruimte van Home Assistant: dan worden lampen, machines en rolluiken erin gevonden via hun ruimte. Namen helpen ook, zoals \"Wasmachine\" of \"Keuken spots\".")}</p><button class="wide" @click=${close}>OK</button>`;
+    return html`<h3>${this.s("Link automatically", "Automatisch koppelen")}</h3><p class="muted wide">${this.s("Untick what is not right. Nothing is saved until you press Save.", "Haal het vinkje weg bij wat niet klopt. Er wordt pas iets bewaard als je op Opslaan drukt.")}</p>
+      <div class="links wide">${linking.list.map(p => { const [icon, what, to] = this.describe(p), key = keyOf(p), ticked = !linking.off.has(key); return html`<label class="link"><input type="checkbox" .checked=${ticked} @change=${(e: Event) => { const off = new Set(linking.off); if ((e.target as HTMLInputElement).checked) off.delete(key); else off.add(key); this.linking = { ...linking, off }; }}><ha-icon icon=${icon}></ha-icon><span><b>${what}</b><small>${to}</small></span></label>`; })}</div>
+      <div class="row wide"><button class="primary" ?disabled=${!on.length} @click=${() => { this.edit(() => { for (const p of on) accept(this.house, p); }); this.notice = this.s(`${on.length} linked. Check them in the house and press Save.`, `${on.length} gekoppeld. Kijk ze na in het huis en druk op Opslaan.`); close(); }}><ha-icon icon="mdi:link-variant"></ha-icon>${this.s(`Link ${on.length}`, `${on.length} koppelen`)}</button><button @click=${close}>${this.s("Cancel", "Annuleren")}</button></div>`;
+  }
   /** Find a device of Home Assistant by its name. */
   private entity(key: string, label: string, value: string | undefined, domains: string[], set: (value: string) => void): TemplateResult {
     const open = this.picker?.key === key, words = (this.picker?.query || "").toLowerCase().split(/\s+/).filter(Boolean);
@@ -349,6 +376,7 @@ export class FamilyHomeBuilder extends LitElement {
 
   private properties() {
     const s = this.selected, floor = this.floor, name = (value: { en: string; nl: string }) => this.nl ? value.nl : value.en, names = <T extends string>(kinds: Record<string, { en: string; nl: string }>) => Object.entries(kinds).map(([id, kind]): [T, string] => [id as T, name(kind)]);
+    if (this.linking) return this.linkFields(this.linking);
     const lit = this.groupOpen; if (lit) return this.groupFields(lit);
     const thing = s && this.thing(s.type, s.id); if (!s || !thing) return this.floorFields();
     const tools = html`<div class="row">${s.type !== "room" && s.type !== "roof" ? html`<button @click=${() => this.duplicate()}><ha-icon icon="mdi:content-copy"></ha-icon>${this.s("Duplicate", "Kopiëren")}</button>` : nothing}<button class="danger" @click=${() => this.erase()}><ha-icon icon="mdi:delete-outline"></ha-icon>${this.s("Delete", "Verwijderen")}</button></div>`;
@@ -394,7 +422,8 @@ export class FamilyHomeBuilder extends LitElement {
     if (s.type === "item") {
       const item = thing as Item, kind = itemKinds[item.kind];
       return html`<h3>${kind ? name(kind) : item.kind}</h3>${item.kind === "device" ? html`${this.text(this.s("Name", "Naam"), item.name || "", v => item.name = v)}${this.text(this.s("Icon", "Icoon"), item.icon || "", v => { if (!v || /^[a-z0-9]+:[a-z0-9-]+$/.test(v)) item.icon = v; else this.notice = this.s("An icon looks like mdi:fan.", "Een icoon ziet eruit als mdi:fan."); })}` : nothing}
-        ${kind?.device ? this.entity("item", this.s("Device", "Apparaat"), item.entity, Array.isArray(kind.device) ? kind.device : [], v => item.entity = v) : nothing}
+        ${kind?.device ? this.entity("item", this.s("Device", "Apparaat"), item.entity, Array.isArray(kind.device) ? kind.device : [], v => item.entity = v) : nothing}${kind?.device && !item.entity ? this.suggestion(item.id) : nothing}
+        ${MACHINES.includes(item.kind) ? html`<p class="muted wide">${this.s("Choose the status of WashData or of the machine's own integration, or its smart plug. The drum turns while it runs.", "Kies de status van WashData of van de eigen integratie van de machine, of de slimme stekker. De trommel draait zolang hij loopt.")}</p>` : nothing}
         ${item.kind.includes("airco") ? html`<div class="field wide"><span>${this.s("Try out", "Uitproberen")}</span><div class="seg" role="group" aria-label=${this.s("Try out", "Uitproberen")}>${([[0, "mdi:power", this.s("Off", "Uit")], [1, "mdi:fire", this.s("Heat", "Warm")], [2, "mdi:snowflake", this.s("Cool", "Koel")]] as [number, string, string][]).map(([at, icon, label]) => { const on = (this.tryout.get(`${item.id}/air`) ?? 2) === at; return html`<button class=${on ? "active" : ""} aria-pressed=${on} @click=${() => { this.tryout.set(`${item.id}/air`, at); this.light(); this.requestUpdate(); }}><ha-icon icon=${icon}></ha-icon>${label}</button>`; })}</div></div>` : nothing}
         ${item.kind === "device" ? nothing : html`${this.number(this.s("Width", "Breedte"), item.w, v => item.w = v, { step: 0.05, max: 40 })}${this.number(this.s("Depth", "Diepte"), item.d, v => item.d = v, { step: 0.05, min: 0.02, max: 40 })}`}${this.number(this.s("Height", "Hoogte"), item.h, v => item.h = v, { step: 0.05, min: 0.01, max: 12 })}${this.number(this.s("Above the floor", "Boven de vloer"), baseOf(item, floor.height), v => item.z = v, { step: 0.05, min: 0, max: 10 })}
         ${item.kind === "device" ? nothing : html`${this.number(this.s("Turned", "Gedraaid"), item.angle, v => item.angle = v, { step: 15, min: -360, max: 360, unit: "°" })}${this.color(this.s("Color", "Kleur"), item.color, v => item.color = v)}`}
@@ -407,7 +436,8 @@ export class FamilyHomeBuilder extends LitElement {
   }
   private floorFields() {
     const floor = this.floor, house = this.house, under = floor.underlay;
-    return html`<h3>${this.s("Floor", "Verdieping")}</h3>${this.text(this.s("Name", "Naam"), floor.name, v => floor.name = v || floor.name)}${this.number(this.s("Height of the ceiling", "Hoogte van het plafond"), floor.height, v => floor.height = v, { step: 0.05, min: 1.5, max: 8 })}
+    return html`<h3>${this.s("Link with Home Assistant", "Koppelen met Home Assistant")}</h3><p class="muted wide">${this.s("Find the areas of the rooms and the devices of lamps, machines and shutters by their names and areas. You see everything first.", "Zoek de ruimtes van de kamers en de apparaten van lampen, machines en rolluiken op naam en ruimte. Je ziet alles eerst.")}</p><button class="primary wide" @click=${() => this.findLinks()}><ha-icon icon="mdi:auto-fix"></ha-icon>${this.s("Link automatically", "Automatisch koppelen")}</button>
+      <h3>${this.s("Floor", "Verdieping")}</h3>${this.text(this.s("Name", "Naam"), floor.name, v => floor.name = v || floor.name)}${this.number(this.s("Height of the ceiling", "Hoogte van het plafond"), floor.height, v => floor.height = v, { step: 0.05, min: 1.5, max: 8 })}
       <div class="field wide"><span>${this.s("Drawing to trace", "Tekening om over te trekken")}</span><div class="row"><label class="filebtn"><ha-icon icon="mdi:image-plus-outline"></ha-icon>${under ? this.s("Other picture", "Andere foto") : this.s("Choose a picture", "Foto kiezen")}<input type="file" accept="image/*" @change=${this.picture}></label>${under ? html`<button @click=${() => this.edit(() => delete floor.underlay)}><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : nothing}</div></div>
       ${under ? html`${this.number(this.s("Width of the picture", "Breedte van de foto"), under.width, v => under.width = v, { min: 1, max: 300 })}<button class="wide" @click=${() => { this.tool = { type: "measure" }; this.drawing = []; }}><ha-icon icon="mdi:tape-measure"></ha-icon>${this.s("Set to scale with a known length", "Op schaal zetten met een bekende maat")}</button>` : nothing}
       <h3>${this.s("Names of rooms", "Namen van kamers")}</h3>${this.check(this.s("Show the names in the house", "Namen tonen in het huis"), house.names !== false, v => { if (v) delete house.names; else house.names = false; })}
@@ -538,8 +568,9 @@ export class FamilyHomeBuilder extends LitElement {
     .right { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-content:start; } h3 { grid-column:1/-1; font-size:16px; } h3:not(:first-child) { margin-top:10px; padding-top:14px; border-top:1px solid var(--line); }
     .field { display:grid; gap:5px; align-content:end; min-width:0; font-size:13px; font-weight:600; } .wide,.row,.right>p { grid-column:1/-1; } .right .muted { font-size:12.5px; }
     .unit { position:relative; } .unit input { padding-right:32px; } .unit i { position:absolute; right:11px; top:50%; transform:translateY(-50%); font-style:normal; font-weight:500; color:var(--muted); pointer-events:none; }
+    .links { display:grid; gap:4px; } .link { display:flex; align-items:center; gap:10px; min-height:48px; padding:6px 8px; border-radius:12px; background:var(--row); font-size:13px; } .link ha-icon { flex:none; color:var(--orange); } .link span { display:grid; min-width:0; } .link small { color:var(--muted); font-weight:500; overflow-wrap:anywhere; }
     .tick { grid-column:1/-1; display:flex; align-items:center; gap:10px; min-height:36px; font-size:13px; font-weight:600; } .row { display:flex; flex-wrap:wrap; gap:8px; }
-    .pickbtn { justify-content:flex-start; text-align:left; font-size:13px; padding:7px 11px; } .pickbtn span { overflow-wrap:anywhere; } .found { display:grid; gap:4px; max-height:260px; overflow-y:auto; } .found button { justify-content:flex-start; text-align:left; min-height:42px; padding:6px 10px; } .found small { display:block; color:var(--muted); font-weight:500; overflow-wrap:anywhere; }
+    .pickbtn,.suggest { justify-content:flex-start; text-align:left; font-size:13px; padding:7px 11px; } .pickbtn span,.suggest span { overflow-wrap:anywhere; } .suggest { border-style:dashed; } .found { display:grid; gap:4px; max-height:260px; overflow-y:auto; } .found button { justify-content:flex-start; text-align:left; min-height:42px; padding:6px 10px; } .found small { display:block; color:var(--muted); font-weight:500; overflow-wrap:anywhere; }
     .chips,.homegroups ul { list-style:none; margin:0; padding:0; display:grid; gap:4px; } .chips li { display:flex; align-items:center; gap:8px; padding-left:10px; border:1px solid var(--line); border-radius:12px; } .chips span { flex:1; min-width:0; overflow-wrap:anywhere; } .chips .round { min-height:38px; width:38px; border-color:transparent; background:transparent; } .homegroups { grid-column:1/-1; display:grid; gap:6px; margin-top:6px; font-size:12.5px; min-width:180px; } .homegroups li { display:flex; align-items:center; gap:7px; min-height:26px; } .homegroups li span { flex:1; min-width:0; overflow-wrap:anywhere; } .homegroups ha-icon { --mdc-icon-size:16px; color:var(--muted); }
     .filebtn { position:relative; display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 13px; border:1px solid var(--line); border-radius:14px; background:var(--surface); cursor:pointer; } .filebtn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
     @media(max-width:1250px) { .work { grid-template-columns:200px minmax(0,1fr) 244px; } }

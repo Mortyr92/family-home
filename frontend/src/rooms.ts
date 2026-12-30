@@ -5,8 +5,8 @@ import { isGone, nameOf, type State, type States } from "./devices";
 /** What Home Assistant tells the page about its areas and devices. */
 export type Registry = {
   areas?: Record<string, { area_id: string; name: string } | undefined>;
-  devices?: Record<string, { area_id?: string | null } | undefined>;
-  entities?: Record<string, { area_id?: string | null; device_id?: string | null; hidden?: boolean; entity_category?: string } | undefined>;
+  devices?: Record<string, { area_id?: string | null; name?: string | null; name_by_user?: string | null; model?: string | null; manufacturer?: string | null } | undefined>;
+  entities?: Record<string, { area_id?: string | null; device_id?: string | null; hidden?: boolean; entity_category?: string | null; translation_key?: string | null; platform?: string } | undefined>;
 };
 const lights = (id: string) => ["light", "switch", "input_boolean", "group"].includes(id.split(".")[0]);
 
