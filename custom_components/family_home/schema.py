@@ -87,6 +87,8 @@ HOUSE = shape({
     }),
     vol.Optional("groups"): vol.All([GROUP], vol.Length(max=60)), vol.Optional("names"): bool,
 })
+# What the alarm page shows; the alarm itself is Alarmo.
+ALARM = shape({vol.Optional("cameras"): vol.All([vol.All(str, vol.Match(r"^camera\.[a-z0-9_]+$"))], vol.Length(max=40))})
 # A page of Family Home, or a link to another page of Home Assistant.
 MENU = vol.All([shape({
     vol.Required("id"): ID, vol.Optional("name"): text(40), vol.Optional("icon"): ICON, vol.Optional("hidden"): bool,

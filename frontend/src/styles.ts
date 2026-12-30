@@ -52,6 +52,10 @@ export const houseStyles = css`
   .menu-list { display:grid; gap:8px; margin:16px 0 0; padding:0; list-style:none; } .menu-list li { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding:12px; border:1px solid var(--line); border-radius:16px; background:var(--row,var(--soft)); } .menu-list li>ha-icon { height:44px; width:30px; } .menu-list li.off>ha-icon,.menu-list li.off label { opacity:.5; }
   .menu-list label { flex:1 1 150px; display:grid; gap:4px; font-size:12.5px; font-weight:600; } .menu-acts { display:flex; gap:6px; } .menu-acts button { width:44px; padding:0; } button:disabled { opacity:.4; cursor:default; }
 
+  .options ha-icon { --mdc-icon-size:20px; } .on-alarm { margin:12px 0; grid-template-columns:repeat(2,minmax(0,1fr)); } .warn { display:flex; gap:9px; margin-top:12px; padding:11px 13px; border:1px solid #e0932f; border-radius:12px; } .warn ha-icon { flex:none; color:#e0932f; }
+  .alarm-bar { display:flex; align-items:center; flex-wrap:wrap; gap:12px; flex:none; margin:0 0 12px; padding:12px 16px; border-radius:14px; background:#c9353b; color:#fff; font-size:15px; } .alarm-bar span { flex:1 1 160px; } .alarm-bar button { border-color:#fff; background:#fff; color:#8f1d22; } main.full>.alarm-bar { margin:12px; }
+  button.alarm-on ha-icon { color:var(--green); } button.alarm-busy ha-icon { color:#e0932f; } button.alarm-alarm { color:#fff !important; background:#c9353b !important; }
+
   /* Menu at the left or the right */
   .sidebar { position:sticky; top:0; display:flex; flex-direction:column; gap:12px; flex:none; width:240px; height:100vh; padding:24px 18px 18px; overflow-y:auto; border-right:1px solid var(--line); background:color-mix(in srgb,var(--surface) 90%,transparent); }
   .app[data-menu=right] .sidebar { order:2; border-right:0; border-left:1px solid var(--line); }

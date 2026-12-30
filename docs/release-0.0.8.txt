@@ -1,0 +1,12 @@
+Page 2: the alarm.
+
+- New page Alarm, to use Alarmo from Family Home: switch it on (away, home, night) and off, with a code if Alarmo asks for one.
+- See what is open before you leave. If a window is still open, the page says so and lets you try again or switch on without it.
+- The floor plan shows which door or window is open, when these are linked to their sensor in Build house.
+- Cameras, and what happened in the last two weeks.
+- For a tablet on the wall: in Settings, a device can choose to only show the keys for the code while the alarm is on. This covers every page of Home Assistant, keeps the photo frame of Family Organizer away, and stays after a reload or restart.
+- A red bar on every page when the alarm goes off or has to be switched off.
+
+Alarmo is the alarm itself and has to be installed separately (HACS). Sensors, times, siren and messages are set there.
+
+Restart Home Assistant after the update.

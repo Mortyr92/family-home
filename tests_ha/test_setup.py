@@ -47,3 +47,17 @@ async def test_only_once(hass):
     await add(hass)
     again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert again["type"] is FlowResultType.ABORT
+
+
+async def test_the_lock_is_loaded_on_every_page(hass, hass_client):
+    from homeassistant.components import frontend
+
+    urls = hass.data[frontend.DATA_EXTRA_MODULE_URL] = frontend.UrlManager(lambda *_: None, ["/other.js"])
+    entry = await add(hass)
+    own = [url for url in urls.urls if url != "/other.js"]
+    assert len(own) == 1 and own[0].startswith("/family_home/panel/family-home-lock.js?v=")
+    assert (await (await hass_client()).get(own[0])).status == 200
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert len(urls.urls) == 2
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert urls.urls == {"/other.js"}

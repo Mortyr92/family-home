@@ -41,6 +41,7 @@ async def async_setup_entry(hass, entry):
     await store.async_load()
     data = hass.data.setdefault(DOMAIN, {})
     data["store"] = store
+    version = json.loads(manifest)["version"]
     if "registered" not in data:
         # Home Assistant cannot take these back, so they are registered once and stay until a restart.
         await hass.http.async_register_static_paths(
@@ -53,11 +54,15 @@ async def async_setup_entry(hass, entry):
         webcomponent_name="family-home-panel",
         frontend_url_path=PANEL_NAME,
         # The version makes browsers fetch the page again after an update.
-        module_url=f"{STATIC_URL}/family-home-panel.js?v={json.loads(manifest)['version']}",
+        module_url=f"{STATIC_URL}/family-home-panel.js?v={version}",
         sidebar_title=PANEL_TITLE,
         sidebar_icon=PANEL_ICON,
         require_admin=False,
     )
+    # Loaded on every page, so a screen that has to lock with the alarm does so wherever it is.
+    data["lock"] = f"{STATIC_URL}/family-home-lock.js?v={version}"
+    if frontend.DATA_EXTRA_MODULE_URL in hass.data:
+        frontend.add_extra_js_url(hass, data["lock"])
     return True
 
 
@@ -65,4 +70,6 @@ async def async_unload_entry(hass, entry):
     """Take the page out of the sidebar."""
     frontend.async_remove_panel(hass, PANEL_NAME)
     hass.data[DOMAIN].pop("store", None)
+    if (url := hass.data[DOMAIN].pop("lock", None)) and frontend.DATA_EXTRA_MODULE_URL in hass.data:
+        frontend.remove_extra_js_url(hass, url)
     return True
