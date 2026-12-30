@@ -1,5 +1,5 @@
-import { A as e, At as t, Ct as n, Dt as r, Et as i, Ft as a, It as o, Mt as s, O as c, Ot as l, Pt as u, R as d, St as f, Tt as p, _t as m, a as h, b as g, bt as _, c as v, d as y, dt as b, f as x, ft as S, g as C, i as ee, jt as w, k as te, kt as T, l as ne, n as re, o as ie, r as E, s as D, t as O, tt as ae, u as oe, wt as k, xt as se, yt as ce } from "./family-home-decorate-CXktvWZM.js";
-import { n as le, t as ue } from "./family-home-lock-C4k_KO-p.js";
+import { A as e, At as t, Ct as n, Dt as r, Et as i, Ft as a, It as o, Mt as s, O as c, Ot as l, Pt as u, R as d, St as f, Tt as p, _t as m, a as h, b as g, bt as _, c as v, d as y, dt as b, f as x, ft as S, g as C, i as ee, jt as w, k as te, kt as T, l as ne, n as re, o as ie, r as E, s as D, t as O, tt as ae, u as oe, wt as k, xt as se, yt as ce } from "./family-home-decorate-KfPZNl72.js";
+import { n as le, t as ue } from "./family-home-lock-H9EV7igR.js";
 // src/alarm-page.ts
 var A = class extends w {
 	constructor(...e) {
@@ -961,7 +961,7 @@ var $ = class extends w {
 	}
 	need(e) {
 		let t = e === "view" ? "family-home-view" : "family-home-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-CzDAW3Qa.js") : import("./family-home-house-builder-C7qBZ1R3.js")).then(() => this.requestUpdate(), () => {
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-DKeS8JhD.js") : import("./family-home-house-builder-Dc3Kk_W7.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}
@@ -1162,7 +1162,7 @@ var $ = class extends w {
 		return u`<h1>${this.icon("mdi:cog", "violet")}${this.s("Settings", "Instellingen")}</h1>
       <div class="cards">
         <section class="surface"><h2>${this.icon("mdi:palette-outline", "pink")}${this.s("Appearance", "Uiterlijk")}</h2><p class="muted">${this.s("Choose a look for this device.", "Kies een uiterlijk voor dit apparaat.")}</p>
-          ${this.choice(this.s("Light or dark", "Licht of donker"), "theme", i)}
+          ${this.look.palette === "homeassistant" ? u`<p class="muted">${this.s("Light or dark follows your theme in Home Assistant.", "Licht of donker volgt je thema in Home Assistant.")}</p>` : this.choice(this.s("Light or dark", "Licht of donker"), "theme", i)}
           <h3>${e}</h3><div class="options palettes" role="group" aria-label=${e}>${n.map((e) => u`<button type="button" class=${this.look.palette === e.id ? "active" : ""} aria-pressed=${this.look.palette === e.id} @click=${() => p({ palette: e.id })}><span class="palette-colors" aria-hidden="true">${e.colors.map((e) => u`<i style=${`background:${e}`}></i>`)}</span>${this.s(e.en, e.nl)}</button>`)}</div>
           ${this.choice(this.s("Menu", "Menu"), "menu", se)}
         </section>

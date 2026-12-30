@@ -1,0 +1,7 @@
+Family Home follows the theme of Home Assistant if you like.
+
+- New color theme HA theme in Settings: the colors come from the theme you chose in Home Assistant, also a theme you installed yourself (from HACS, for instance). Change the theme in Home Assistant and Family Home changes with it at once.
+- With HA theme, light or dark follows your theme in Home Assistant.
+- What a theme leaves out comes from the colors of Home Assistant itself.
+- The choice is the same in Family Organizer and Family Home on the same device.
+- The 3D house itself keeps its own colors, so it still looks like a house.
