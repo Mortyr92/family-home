@@ -1,6 +1,6 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { HALF, OUTER, aimOf, area, beamOf, baseOf, bulbsOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, itemKinds, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Vec } from "./house";
+import { HALF, OUTER, aimOf, area, beamOf, baseOf, bulbsOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, itemKinds, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Room, type Vec } from "./house";
 import { bounce, coverLight, coverPass, openness, reach, sky, sources, sunColor, sunReach, type Block, type Hole, type Points, type Reach, type Wall } from "./light";
 import { blocksOf, drawItem } from "./furniture";
 import { MeshBuilder, linear, type P3, type Paint } from "./mesh";
@@ -9,7 +9,7 @@ import { AirWaves, Glow } from "./air";
 import { MACHINES, type Air, type Light, type Machine, type Rgb } from "./devices";
 
 /** Where the picture gets the state of the devices from: Home Assistant, or the tryout in the configurator. */
-export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; machine(item: Item): Machine; sun(): { elevation: number; azimuth: number } };
+export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; machine(item: Item): Machine; /** How bad the air in a room is: 0, 1 or 2. */ quality(room: Room): number; sun(): { elevation: number; azimuth: number } };
 export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean; /** Hangs over other things: those go first when tapped. */ over?: boolean };
 type Moving = { material: MeshBasicMaterial; color: Rgb; at: P3; room: number };
 type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; /** The light in the air outside. */ rays?: Mesh<Geometry, ShaderMaterial>; moving: Moving };
@@ -96,10 +96,22 @@ export class FloorModel {
     this.roofs(m);
     if (!level) this.ground(m);
     this.finish(m);
+    floor.rooms.forEach(room => { if (room.air?.length && !room.outdoor) this.haze(room); });
     this.group.position.y = level;
     this.indoors = isIndoor;
   }
   private indoors: (x: number, y: number) => boolean;
+  private hazes: { room: Room; material: MeshBasicMaterial; group: Group }[] = [];
+  /** A soft colored haze in a room with bad air, only seen from above. */
+  private haze(room: Room) {
+    const shape = inset(room.points, -0.02), flat = shape.map(([x, y]) => new Vector2(x, y)), cuts = ShapeUtils.triangulateShape(flat, []);
+    const material = new MeshBasicMaterial({ color: 0xe0932f, transparent: true, opacity: 0.14, depthWrite: false, side: DoubleSide }), group = new Group();
+    for (const height of [0.08, 0.7, 1.35]) {
+      const geometry = new BufferGeometry(); geometry.setAttribute("position", new BufferAttribute(new Float32Array(shape.flatMap(([x, y]) => [x, height, y])), 3)); geometry.setIndex(cuts.flat());
+      const mesh = new Mesh(geometry, material); mesh.renderOrder = 4; mesh.userData.air = true; group.add(mesh);
+    }
+    group.visible = false; group.name = `air_${room.id}`; this.group.add(group); this.hazes.push({ room, material, group });
+  }
 
   /** A wall with holes, cut into upright strips. */
   private wall(m: MeshBuilder, start: Vec, d: Vec, n: P3, length: number, low: number, high: number, holes: { from: number; to: number; low: number; high: number }[], paint: Paint) {
@@ -414,16 +426,19 @@ export class FloorModel {
   }
 
   /** What to show: from above there is no roof or ground, from the outside no cut through the walls. */
-  show(view: "cut" | "outside" | "inside") { for (const { mesh, layer } of this.layers) mesh.visible = !layer || (layer === "cut" ? view === "cut" : view !== "cut"); }
+  private view: "cut" | "outside" | "inside" = "cut"; private lastSource?: Source;
+  show(view: "cut" | "outside" | "inside") { this.view = view; for (const haze of this.hazes) haze.group.visible = view === "cut" && !!this.lastSource && this.lastSource.quality(haze.room) > 0; for (const { mesh, layer } of this.layers) mesh.visible = !layer || (layer === "cut" ? view === "cut" : view !== "cut"); }
 
   /** Take over the states of the devices. The first time at once, later with a short movement. */
   aim(source: Source) {
+    this.lastSource = source;
     for (const state of this.lamps) { const { level, color } = source.light(state.lamp); state.aim = color.map(v => v * level) as Rgb; }
     for (const state of this.openings) { state.closedAim = source.cover(state.placed.opening, 0); state.closed2Aim = source.cover(state.placed.opening, 1); state.openAim = source.open(state.placed.opening); }
     for (const thing of [...this.screens, ...this.spinners]) thing.on = source.on(thing.item);
     for (const waves of this.waves) waves.set(source.air(waves.item));
     for (const glows of this.glows) glows.set(source.on(glows.item));
     for (const machine of this.machines) this.display(machine, source.machine(machine.item));
+    for (const haze of this.hazes) { const level = source.quality(haze.room); haze.group.visible = level > 0 && this.view === "cut"; haze.material.color.set(level > 1 ? 0xe5484d : 0xe0932f); haze.material.opacity = level > 1 ? 0.11 : 0.08; }
     this.sunNow = source.sun();
     if (!this.started) { this.started = true; for (const s of this.lamps) s.now = [...s.aim]; for (const s of this.openings) { s.closed = s.closedAim; s.closed2 = s.closed2Aim; s.open = s.openAim; s.show(); } this.compose(true); }
   }

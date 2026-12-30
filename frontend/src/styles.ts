@@ -74,6 +74,7 @@ export const houseStyles = css`
   .app[data-menu=top]:has(main.full) { display:flex; flex-direction:column; height:100vh; height:100dvh; } .app[data-menu=top]:has(main.full) .top-header { width:100%; flex:none; padding-bottom:12px; } .app[data-menu=top]:has(main.full) .top-line { margin-bottom:12px; } .app[data-menu=top] main.full { width:100%; flex:1; min-height:0; height:auto; max-width:none; padding:0; } .app[data-menu=top] main.full[data-page=build] { padding:0 12px 12px; }
   .top-header { max-width:1600px; margin:0 auto; padding:22px 26px 18px; }
   .top-line { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:14px 20px; margin-bottom:18px; }
+  .top-bar { flex:none; margin:0 0 18px; } main.full>.top-bar { margin:12px 12px 0; } .top-header>.top-bar { margin-bottom:14px; } .tab-end { display:flex; gap:8px; margin-left:auto; padding-left:8px; }
   .greeting { font-size:15px; font-weight:500; color:var(--muted); }
   .clock { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 14px; }
   .clock time { font-size:52px; line-height:1.1; font-weight:700; letter-spacing:-2px; font-variant-numeric:tabular-nums; }

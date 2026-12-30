@@ -7,6 +7,7 @@ export { itemHeights, itemKinds } from "./items";
 export type Vec = [number, number];
 export type RoomFloor = "wood" | "tile" | "carpet" | "concrete" | "grass" | "paving" | "slate" | "planks";
 export type Room = { id: string; name: string; points: Vec[]; outdoor?: boolean; floor: RoomFloor; wall: string; sensor?: string;
+  /** Sensors for the air: CO₂, fine dust, VOC, humidity. */ air?: string[];
   /** The area of Home Assistant that it is; the name then comes from there. */ area?: string;
   /** Do not show its name in the picture. */ hidden?: boolean;
   /** What is shown after a tap on the room: lamps, and own groups as "group:<id>". Without it, its own lamps. */ lights?: string[] };

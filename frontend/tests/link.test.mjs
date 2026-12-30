@@ -66,3 +66,11 @@ test("nothing is guessed when it is not clear", () => {
   const far = proposals(house(), wash(), { entities: Object.fromEntries(Object.entries(registry.entities)), devices: { wm: { name: "Wasmachine" } } }).filter(p => p.type === "item");
   assert.deepEqual(far.map(p => p.entity), ["sensor.wasmachine_state"]);
 });
+
+test("air sensors of an area go to its room, one of each kind, and not humidity alone", () => {
+  const states = Object.fromEntries([state("sensor.slaap_co2", 800, { device_class: "carbon_dioxide" }), state("sensor.slaap_vocht", 50, { device_class: "humidity" }), state("sensor.buiten_pm25", 9, { device_class: "pm25" }), state("sensor.hal_vocht", 55, { device_class: "humidity" })]);
+  const reg = { areas: { woonkamer: { area_id: "woonkamer", name: "Woonkamer" }, hal: { area_id: "hal", name: "Hal" } }, entities: { "sensor.slaap_co2": { area_id: "woonkamer" }, "sensor.slaap_vocht": { area_id: "woonkamer" }, "sensor.buiten_pm25": { area_id: "woonkamer" }, "sensor.hal_vocht": { area_id: "hal" } } };
+  const h = house(), air = proposals(h, states, reg).filter(p => p.type === "air");
+  assert.deepEqual(air.map(p => [p.id, p.entities]), [["r1", ["sensor.slaap_co2", "sensor.slaap_vocht"]]]);
+  accept(h, air[0]); assert.deepEqual(h.floors[0].rooms[0].air, ["sensor.slaap_co2", "sensor.slaap_vocht"]);
+});

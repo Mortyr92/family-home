@@ -8,11 +8,16 @@ import type { States } from "./devices";
 import type { SaveResult } from "./house-builder";
 import { AlarmLink, alarmIcon, lookOf, modesOf, type AlarmSettings, type Mode } from "./alarm";
 import { nameOf } from "./devices";
+import type { Registry } from "./rooms";
 import "./alarm-page";
 import "./lock";
+import { defineBar } from "./family-bar";
+import { barChips, familyNews, homeNews } from "./family-news";
+
+defineBar("family-home-bar");
 import { readOnAlarm, saveOnAlarm, type OnAlarm } from "./device";
 
-type Hass = {
+type Hass = Registry & {
   user?: { name?: string; is_admin?: boolean };
   states: States;
   language?: string;
@@ -170,10 +175,17 @@ export class FamilyHomePanel extends LitElement {
     const hour = this.now.getHours(), name = this._hass?.user?.name?.split(/\s+/)[0];
     const greeting = hour < 12 ? this.s("Good morning", "Goedemorgen") : hour < 18 ? this.s("Good afternoon", "Goedemiddag") : this.s("Good evening", "Goedenavond");
     const twelve = this._hass?.locale?.time_format === "12";
-    return html`<header class="top-header"><div class="top-line"><div><div class="greeting">${greeting}${name ? `, ${name}` : ""}</div>
-        <div class="clock"><time>${this.now.toLocaleTimeString(this.language, { hour: "numeric", minute: "2-digit", ...(twelve ? { hour12: true } : { hourCycle: "h23" }) })}</time><span>${this.now.toLocaleDateString(this.language, { weekday: "long", day: "numeric", month: "long" })}</span></div></div>
-        <div class="chips">${this.familyButton("chip")}${this.homeAssistantButton("chip chip-round")}</div></div>
-      <nav class="tabs" aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}${this.adminButtons()}</nav></header>`;
+    void greeting; void twelve;
+    return html`<header class="top-header">${this.bar()}
+      <nav class="tabs" aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}${this.adminButtons()}<span class="tab-end">${this.familyButton("chip")}${this.homeAssistantButton("chip chip-round")}</span></nav></header>`;
+  }
+  /** The bar at the top: the time, the agenda of Family Organizer, and the weather, doors and climate. */
+  private bar() {
+    const hass = this._hass; if (!hass) return nothing;
+    const states = hass.states as States, s = (en: string, nl: string) => this.s(en, nl), rooms = this.house?.floors.flatMap(floor => floor.rooms) || [];
+    const air = homeNews(this.house ? { floors: this.house.floors.map(floor => ({ rooms: floor.rooms, items: [] })) } : undefined, states, hass, s).filter(item => item.icon.startsWith("mdi:air") || item.icon.startsWith("mdi:water"));
+    const inside = rooms.filter(room => !room.outdoor && room.sensor).map(room => room.sensor!);
+    return html`<family-home-bar class="top-bar" .hass=${hass} .language=${this.language} ?twelve=${hass.locale?.time_format === "12"} news-title="Family Organizer" .news=${this.hasFamily ? familyNews(states, s, this.language, hass.locale?.time_format === "12", `/${FAMILY}`) : []} .chips=${barChips(states, hass, s, inside, air)}></family-home-bar>`;
   }
   private bottomMenu(className: string) {
     return html`<nav class=${className} aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}${this.adminButtons()}${this.familyButton("")}${this.homeAssistantButton("")}</nav>`;
@@ -183,7 +195,7 @@ export class FamilyHomePanel extends LitElement {
     const { skin, look } = paletteLook(this.look.palette, this.look.theme, this._hass?.themes?.darkMode), menu = this.look.menu;
     return html`<div class="app" data-theme=${look} data-skin=${skin || nothing} data-menu=${menu}>
       ${menu === "top" ? this.topMenu() : menu === "bottom" ? nothing : this.sideMenu()}
-      <main class=${this.current === "house" || this.current === "build" ? "full" : ""} data-page=${this.current}>${this.alarmBar()}${this.problem ? html`<div class="problem" role="alert"><span>${this.problem}</span><button type="button" @click=${() => void this.load()}>${this.s("Try again", "Opnieuw")}</button></div>` : nothing}${this.renderPage()}</main>
+      <main class=${this.current === "house" || this.current === "build" ? "full" : ""} data-page=${this.current}>${menu === "top" ? nothing : this.bar()}${this.alarmBar()}${this.problem ? html`<div class="problem" role="alert"><span>${this.problem}</span><button type="button" @click=${() => void this.load()}>${this.s("Try again", "Opnieuw")}</button></div>` : nothing}${this.renderPage()}</main>
       ${menu === "bottom" ? this.bottomMenu("floating-nav") : nothing}${menu === "top" ? nothing : this.bottomMenu("mobile-nav")}
     </div>`;
   }

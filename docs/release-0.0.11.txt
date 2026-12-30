@@ -1,0 +1,10 @@
+A bar at the top, and the air in the rooms.
+
+- Every page has a bar at the top, wherever the menu is: the time and the date, with a greeting.
+- In the middle, what Family Organizer has planned: what is going on now, the next appointments of today and the tasks still to do. Tap one to open Family Organizer. This needs Family Organizer 0.17.0 or newer for the tasks.
+- On the right: the weather, doors and windows (tap for which ones are open), the temperature inside from the thermometers of the rooms, and the climate. Bad air in a room comes first there.
+- Rooms can have air quality sensors: CO2, fine dust, VOC and humidity. When the air is not good, the room gets an orange haze in the house, red when it is bad, and its label says what to do, such as ventilating. Tap the room for all values.
+- Link automatically now also finds the air sensors of a room.
+- With the menu at the top, the buttons for Family Organizer and Home Assistant are at the end of the menu row.
+
+Restart Home Assistant after the update.
