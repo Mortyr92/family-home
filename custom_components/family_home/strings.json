@@ -11,5 +11,15 @@
       "already_configured": "Family Home is already configured.",
       "single_instance_allowed": "Family Home is already configured."
     }
+  },
+  "entity": {
+    "sensor": {
+      "gas_heating": {
+        "name": "Gas heating"
+      },
+      "gas_hot_water": {
+        "name": "Gas hot water"
+      }
+    }
   }
 }
