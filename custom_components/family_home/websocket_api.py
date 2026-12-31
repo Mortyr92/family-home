@@ -12,9 +12,8 @@ from .const import CHANGED, DOMAIN
 from .schema import ALARM, HOUSE, MENU
 
 
-
 def async_register(hass) -> None:
-    for command in (get, save_house, save_menu, save_alarm, subscribe):
+    for command in (get, save_house, save_menu, save_alarm, subscribe, health, health_ignore, zigbee_map):
         websocket_api.async_register_command(hass, command)
 
 
@@ -92,3 +91,46 @@ def subscribe(hass, connection, msg):
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, CHANGED, changed)
     connection.send_result(msg["id"])
+
+
+async def _report(hass, connection, msg, store):
+    looker = hass.data[DOMAIN].get("health")
+    report = await looker.async_report(store.data.get("health_ignored", []))
+    if recovered := report.pop("recovered"):
+        store.data["health_ignored"] = [item for item in store.data["health_ignored"] if item not in recovered]
+        await store.async_save()
+    connection.send_result(msg["id"], report)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/health"})
+@websocket_api.async_response
+async def health(hass, connection, msg):
+    """Everything that needs attention. The wall panel is not an administrator, and has to show it too."""
+    if (store := _store(hass, connection, msg)) is not None:
+        await _report(hass, connection, msg, store)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/health_ignore", vol.Required("issue"): vol.All(str, vol.Length(1, 300)), vol.Required("ignore"): bool})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def health_ignore(hass, connection, msg):
+    if (store := _store(hass, connection, msg)) is None:
+        return
+    others = [item for item in store.data.get("health_ignored", []) if item != msg["issue"]]
+    # What was ignored long ago makes room for new things.
+    store.data["health_ignored"] = [*others, msg["issue"]][-500:] if msg["ignore"] else others
+    await store.async_save()
+    await _report(hass, connection, msg, store)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/zigbee_map", vol.Required("base"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def zigbee_map(hass, connection, msg):
+    """Ask Zigbee2MQTT who hears whom. It keeps the network busy for a while, so only when somebody wants it."""
+    if (store := _store(hass, connection, msg)) is None:
+        return
+    if not await hass.data[DOMAIN]["health"].zigbee.async_scan(msg["base"]):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "This Zigbee network is not there")
+        return
+    await _report(hass, connection, msg, store)

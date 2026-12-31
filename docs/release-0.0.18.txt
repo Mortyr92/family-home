@@ -1,0 +1,17 @@
+New page Devices, with what needs attention and the Zigbee and Matter network. And the photo frame, also on Family Home.
+
+Devices:
+- All devices by room, with battery, signal and whether they work. Search, or show only Zigbee or Matter.
+- The button Needs attention shows one list of what is wrong and what to do about it: empty batteries, devices without a connection, integrations that do not start, repairs of Home Assistant, automations with a mistake, that went wrong or are switched off, and automations that use a device or entity that is gone.
+- Smoke, gas, water and carbon monoxide detectors weigh heavier.
+- An administrator opens the right page of Home Assistant from there, or ignores something. A changed battery counts as new.
+
+Zigbee and Matter, below the same button:
+- Zigbee: works with Zigbee2MQTT through the MQTT of Home Assistant, nothing to set up. Shows whether it runs, the channel, the weakest connections, devices that no longer answer, and on request a map of which device passes on the signal of which.
+- Matter: which devices are connected, over Thread or Wi-Fi, how good the signal is, and a map of Thread.
+
+Photo frame:
+- Uses the users, the photo folder and the minutes of Family Organizer, on every page of Family Home. The choice for a device counts in both programs.
+- It does not start over the lock screen of the alarm, and closes when the alarm waits for the code or goes off. The 3D house rests while it is shown.
+
+Restart Home Assistant after the update.

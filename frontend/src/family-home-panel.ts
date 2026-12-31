@@ -12,15 +12,18 @@ import { nameOf } from "./devices";
 import type { Registry } from "./rooms";
 import "./alarm-page";
 import "./energy-page";
+import "./devices-page";
+import "./photo-frame";
 import "./lock";
 import { defineBar } from "./family-bar";
 import { barChips, familyNews, homeNews } from "./family-news";
 
 defineBar("family-home-bar");
+import { DEVICE_KEY, frameMinutes, frameOn, type FrameSettings } from "./photos";
 import { readOnAlarm, saveOnAlarm, type OnAlarm } from "./device";
 
 type Hass = Registry & {
-  user?: { name?: string; is_admin?: boolean };
+  user?: { id?: string; name?: string; is_admin?: boolean };
   states: States;
   language?: string;
   locale?: { language?: string; time_format?: string };
@@ -38,6 +41,7 @@ const pages: Named[] = [
   { id: "house", icon: "mdi:home-outline", en: "House", nl: "Huis" },
   { id: "alarm", icon: "mdi:shield-home-outline", en: "Alarm", nl: "Alarm" },
   { id: "energy", icon: "mdi:lightning-bolt", en: "Energy", nl: "Energie" },
+  { id: "devices", icon: "mdi:devices", en: "Devices", nl: "Apparaten" },
   { id: "settings", icon: "mdi:cog", en: "Settings", nl: "Instellingen" },
 ];
 /** Only there after an administrator opened them in the settings. */
@@ -83,7 +87,11 @@ export class FamilyHomePanel extends LitElement {
   private unsubscribe?: () => void;
   @state() private now = new Date();
   private _hass?: Hass;
-  private defaults: LookDefaults = {};
+  private defaults: LookDefaults & FrameSettings = {};
+  /** The photo frame is on the screen. */
+  @state() private frame = false;
+  @state() private framePhotos = localStorage.getItem(DEVICE_KEY) || "";
+  private used = Date.now(); private asked = 0;
   private stopLook?: () => void;
   private clock?: number;
 
@@ -101,14 +109,15 @@ export class FamilyHomePanel extends LitElement {
     this.syncLook();
     this.stopLook = watchLook(this.syncLook); this.kiosk.connect();
     this.now = new Date();
-    this.clock = window.setInterval(() => this.now = new Date(), 5000);
+    this.clock = window.setInterval(() => { this.now = new Date(); this.checkIdle(); }, 5000);
+    this.note(); for (const name of ["pointerdown", "keydown", "wheel", "touchmove"]) window.addEventListener(name, this.note, { passive: true });
     if (this._hass) { void this.loadDefaults(); void this.load(); this.link.update(this._hass); }
   }
   disconnectedCallback() {
     this.stopLook?.(); this.link.stop(); this.kiosk.disconnect();
     this.unsubscribe?.(); this.unsubscribe = undefined;
     this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "";
-    window.clearInterval(this.clock);
+    window.clearInterval(this.clock); this.frame = false; for (const name of ["pointerdown", "keydown", "wheel", "touchmove"]) window.removeEventListener(name, this.note);
     super.disconnectedCallback();
   }
 
@@ -148,9 +157,33 @@ export class FamilyHomePanel extends LitElement {
   private async loadDefaults() {
     if (!this.hasFamily) return;
     try {
-      this.defaults = await this._hass!.callWS<LookDefaults>({ type: "family_organizer/list", resource: "settings" });
-      this.syncLook();
+      this.asked = Date.now(); this.defaults = await this._hass!.callWS<LookDefaults & FrameSettings>({ type: "family_organizer/list", resource: "settings" });
+      this.syncLook(); this.requestUpdate();
     } catch { /* No access, or Family Organizer is starting: the choice on this device is enough. */ }
+  }
+
+  // The photo frame, with the users, the folder and the minutes that are chosen in Family Organizer.
+  private note = () => { this.used = Date.now(); };
+  private get frameOn() { return this.hasFamily && frameOn(this.framePhotos, this.defaults.photo_frame_users, String(this._hass?.user?.id || "")); }
+  private checkIdle() {
+    const alarm = this.link.found === "yes" ? this.link.state?.state : undefined, idle = Date.now() - this.used;
+    // Whoever walks in has to see the keys of the alarm.
+    if (alarm && ["pending", "triggered"].includes(alarm)) { this.closeFrame(); return; }
+    if (this.frame || this.current === "build" || this.current === "menu") return;
+    // What was changed in the meantime on another device counts too.
+    if (this.hasFamily && idle > 30000 && Date.now() - this.asked > 300000) void this.loadDefaults();
+    if (this.frameOn && idle >= frameMinutes(this.defaults, Number(localStorage.getItem("family-organizer-idle-minutes")) || 0) * 60000) { this.page = ""; this.frame = true; }
+  }
+  private closeFrame = () => { if (this.frame) { this.frame = false; this.note(); } };
+  private setFrame(value: string) { this.framePhotos = value; this.note(); if (value) localStorage.setItem(DEVICE_KEY, value); else localStorage.removeItem(DEVICE_KEY); }
+  private frameChoice() {
+    if (!this.hasFamily) return nothing;
+    const follows = (this.defaults.photo_frame_users || []).includes(String(this._hass?.user?.id || "")), title = this.s("Photo frame", "Fotolijst"), minutes = frameMinutes(this.defaults, Number(localStorage.getItem("family-organizer-idle-minutes")) || 0);
+    const choices = [["", "mdi:account", follows ? this.s("As the user (on)", "Als de gebruiker (aan)") : this.s("As the user (off)", "Als de gebruiker (uit)")], ["true", "mdi:image-frame", this.s("On", "Aan")], ["false", "mdi:image-off-outline", this.s("Off", "Uit")]];
+    return html`<section class="surface"><h2>${this.icon("mdi:image-frame", "amber")}${title}</h2><p class="muted">${this.s(`Shows photos, the time and the agenda after ${minutes} min without touching the screen. The choice for this device also counts in Family Organizer.`, `Toont foto’s, de tijd en de agenda als het scherm ${minutes} min niet is aangeraakt. De keuze voor dit apparaat geldt ook in Family Organizer.`)}</p>
+      <div class="options" style="margin-top:12px" role="group" aria-label=${title}>${choices.map(([value, icon, name]) => html`<button type="button" class=${this.framePhotos === value ? "active" : ""} aria-pressed=${this.framePhotos === value} @click=${() => this.setFrame(value)}><ha-icon icon=${icon} aria-hidden="true"></ha-icon>${name}</button>`)}</div>
+      <p class="muted under">${this.defaults.photo_folder ? this.s(`Photo folder: ${this.defaults.photo_folder_name || ""}. `, `Fotomap: ${this.defaults.photo_folder_name || ""}. `) : this.s("No photo folder yet: only the time and the agenda are shown. ", "Nog geen fotomap: alleen de tijd en de agenda komen in beeld. ")}${this.s("Users, folder and minutes are in the settings of Family Organizer.", "Gebruikers, map en minuten staan in de instellingen van Family Organizer.")}</p>
+      <div class="row"><button type="button" @click=${() => { this.frame = true; }}><ha-icon icon="mdi:play"></ha-icon>${this.s("Show now", "Nu bekijken")}</button></div></section>`;
   }
 
   private get language() { return this._hass?.locale?.language || this._hass?.language || "en"; }
@@ -200,6 +233,7 @@ export class FamilyHomePanel extends LitElement {
     return html`<div class="app" data-theme=${look} data-skin=${skin || nothing} data-menu=${menu}>
       ${menu === "top" ? this.topMenu() : menu === "bottom" ? nothing : this.sideMenu()}
       <main class=${this.current === "house" || this.current === "build" ? "full" : ""} data-page=${this.current}>${menu === "top" ? nothing : this.bar()}${this.alarmBar()}${this.problem ? html`<div class="problem" role="alert"><span>${this.problem}</span><button type="button" @click=${() => void this.load()}>${this.s("Try again", "Opnieuw")}</button></div>` : nothing}${this.renderPage()}</main>
+      ${this.frame ? html`<family-home-photos .hass=${this._hass} .settings=${this.defaults} .language=${this.language} ?twelve=${this._hass?.locale?.time_format === "12"} @close=${this.closeFrame}></family-home-photos>` : nothing}
       ${menu === "bottom" ? this.bottomMenu("floating-nav") : nothing}${menu === "top" ? nothing : this.bottomMenu("mobile-nav")}
     </div>`;
   }
@@ -208,6 +242,7 @@ export class FamilyHomePanel extends LitElement {
       case "house": return this.housePage();
       case "alarm": return html`<family-home-alarm .hass=${this._hass} .link=${this.link} .house=${this.house} .settings=${this.alarm} .admin=${this.isAdmin} .language=${this.language} .save=${this.saveAlarm} .tick=${this.alarmTick}></family-home-alarm>`;
       case "energy": return html`<family-home-energy .hass=${this._hass} .house=${this.house} .language=${this.language}></family-home-energy>`;
+      case "devices": return html`<family-home-devices .hass=${this._hass} .language=${this.language}></family-home-devices>`;
       case "build": return this.isAdmin && this.ready && this.need("build") ? html`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass!.states} .registry=${this._hass!} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
       case "menu": return this.menuPage();
       default: return this.settings();
@@ -223,7 +258,7 @@ export class FamilyHomePanel extends LitElement {
   private housePage() {
     if (!this.loaded) return this.waiting();
     if (isEmpty(this.house)) return html`<div class="middle"><section class="surface start"><span class="title-icon" style="--c:var(--orange)"><ha-icon icon="mdi:home-edit-outline"></ha-icon></span><h2>${this.s("There is no house yet", "Er is nog geen huis")}</h2><p class="muted">${this.isAdmin ? this.s("Build it in the 3D configurator: draw the rooms, put in the lamps and link them to your devices.", "Bouw het in de 3D-configurator: teken de kamers, zet de lampen erin en koppel ze aan je apparaten.") : this.s("An administrator of Home Assistant can build it, under Settings.", "Een beheerder van Home Assistant kan het bouwen, onder Instellingen.")}</p>${this.isAdmin ? html`<button type="button" class="primary" @click=${() => { this.admin = true; void this.go("build"); }}>${this.s("Build the house", "Huis bouwen")}</button>` : nothing}</section></div>`;
-    return this.need("view") ? html`<family-home-view .hass=${this._hass} .house=${this.house} .language=${this.language}></family-home-view>` : this.waiting();
+    return this.need("view") ? html`<family-home-view .hass=${this._hass} .house=${this.house} .language=${this.language} .still=${this.frame}></family-home-view>` : this.waiting();
   }
   private menuPage() {
     const draft = this.draft || [], nl = this.language.startsWith("nl"), set = (index: number, change: Partial<MenuEntry>) => this.draft = draft.map((entry, i) => i === index ? { ...entry, ...change } : entry), move = (index: number, by: number) => { const list = [...draft], [entry] = list.splice(index, 1); list.splice(index + by, 0, entry); this.draft = list; };
@@ -274,7 +309,7 @@ export class FamilyHomePanel extends LitElement {
           ${this.choice(this.s("Menu", "Menu"), "menu", menus)}
           ${this.kioskChoice()}
         </section>
-        <div class="column">${this.alarmChoice()}${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
+        <div class="column">${this.alarmChoice()}${this.frameChoice()}${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
           ${this.admin ? html`<div class="row"><button type="button" class="primary" @click=${() => void this.go("build")}><ha-icon icon="mdi:home-edit-outline"></ha-icon>${this.s("Build house", "Huis bouwen")}</button><button type="button" class="primary" @click=${() => void this.go("menu")}><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${this.s("Edit menu", "Menu aanpassen")}</button><button type="button" @click=${() => this.closeAdmin()}>${this.s("Close management", "Beheer sluiten")}</button></div>` : html`<button type="button" class="primary" @click=${() => this.admin = true}>${this.s("Open management", "Beheer openen")}</button>`}</section>` : nothing}
         <section class="surface"><h2>${this.icon("mdi:account-group", "blue")}Family Organizer</h2>
           ${this.hasFamily

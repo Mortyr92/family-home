@@ -9,7 +9,9 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, OLD_DOMAIN, PANEL_ICON, PANEL_NAME, PANEL_TITLE, STORE_VERSION
+from .health import Health
 from .websocket_api import async_register as async_register_websocket
+from .zigbee import Zigbee
 
 STATIC_URL = f"/{DOMAIN}/panel"
 
@@ -28,6 +30,14 @@ class HouseStore:
             # Copied, not moved: the old integration may still be there.
             await self._store.async_save(data)
         self.data = data or {}
+
+    def zigbee_map(self, base: str, value: dict | None = None) -> dict | None:
+        """The last map of a Zigbee network. Making one takes minutes, so it is kept over a restart."""
+        maps = self.data.setdefault("zigbee_maps", {}) if value else self.data.get("zigbee_maps", {})
+        if value:
+            maps[base] = value
+            self._store.async_delay_save(lambda: self.data, 5)
+        return maps.get(base)
 
     async def async_save(self) -> None:
         await self._store.async_save(self.data)
@@ -63,6 +73,10 @@ async def async_setup_entry(hass, entry):
     data["lock"] = f"{STATIC_URL}/family-home-lock.js?v={version}"
     if frontend.DATA_EXTRA_MODULE_URL in hass.data:
         frontend.add_extra_js_url(hass, data["lock"])
+    zigbee = Zigbee(hass, store.zigbee_map)
+    zigbee.async_start()
+    entry.async_on_unload(zigbee.async_stop)
+    data["health"] = Health(hass, zigbee)
     # The gas of the boiler for heating and for hot water.
     await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
     return True
@@ -72,7 +86,10 @@ async def async_unload_entry(hass, entry):
     """Take the page out of the sidebar."""
     await hass.config_entries.async_unload_platforms(entry, ["sensor"])
     frontend.async_remove_panel(hass, PANEL_NAME)
-    hass.data[DOMAIN].pop("store", None)
+    if (store := hass.data[DOMAIN].pop("store", None)) and store.data:
+        # A new map may still be waiting to be written.
+        await store.async_save()
+    hass.data[DOMAIN].pop("health", None)
     if (url := hass.data[DOMAIN].pop("lock", None)) and frontend.DATA_EXTRA_MODULE_URL in hass.data:
         frontend.remove_extra_js_url(hass, url)
     return True

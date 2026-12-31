@@ -27,6 +27,8 @@ export class FamilyHomeView extends LitElement {
   @property() language = "en";
   @state() private view: View = "cut";
   @state() private floorId = "";
+  /** Something covers the house, such as the photo frame: then nothing has to be drawn. */
+  @property({ type: Boolean }) still = false;
   @state() private chosen?: string;
   @state() private roomId?: string;
   @state() private machineId?: string;
@@ -60,7 +62,7 @@ export class FamilyHomeView extends LitElement {
     this.watch = new ResizeObserver(() => { const box = this.getBoundingClientRect(); this.scene?.resize(box.width, box.height); }); this.watch.observe(this);
     const box = this.getBoundingClientRect(); this.scene.resize(box.width, box.height); this.show();
   }
-  updated(changed: Map<string, unknown>) { this.show(); const before = changed.get("hass") as Hass | undefined; if (before && before.areas !== this.hass?.areas) this.place(); }
+  updated(changed: Map<string, unknown>) { if (changed.has("still")) { if (this.still) this.scene?.pause(); else this.scene?.resume(); } this.show(); const before = changed.get("hass") as Hass | undefined; if (before && before.areas !== this.hass?.areas) this.place(); }
   private show() {
     if (!this.scene || !this.house || !this.hass) return;
     if (this.seenHouse !== this.house) { this.seenHouse = this.house; if (!this.house.floors.some(floor => floor.id === this.floorId)) this.floorId = this.house.floors[0].id; this.scene.setHouse(this.house); this.scene.setFloor(this.floorId); this.seen = undefined; }

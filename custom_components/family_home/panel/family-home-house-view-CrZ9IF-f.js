@@ -55,7 +55,7 @@ var F = {
 window.addEventListener("family-home-free-3d", H);
 var U = 9e5, W = class extends _ {
 	constructor(...e) {
-		super(...e), this.language = "en", this.view = "cut", this.floorId = "", this.failed = !1, this.labels = localStorage.getItem("family-home-labels") !== "off", this.spots = [];
+		super(...e), this.language = "en", this.view = "cut", this.floorId = "", this.still = !1, this.failed = !1, this.labels = localStorage.getItem("family-home-labels") !== "off", this.spots = [];
 	}
 	s(e, t) {
 		return this.language.startsWith("nl") ? t : e;
@@ -99,7 +99,7 @@ var U = 9e5, W = class extends _ {
 		this.scene.resize(e.width, e.height), this.show();
 	}
 	updated(e) {
-		this.show();
+		e.has("still") && (this.still ? this.scene?.pause() : this.scene?.resume()), this.show();
 		let t = e.get("hass");
 		t && t.areas !== this.hass?.areas && this.place();
 	}
@@ -354,5 +354,5 @@ var U = 9e5, W = class extends _ {
   `];
 	}
 };
-C([v({ attribute: !1 })], W.prototype, "hass", void 0), C([v({ attribute: !1 })], W.prototype, "house", void 0), C([v()], W.prototype, "language", void 0), C([l()], W.prototype, "view", void 0), C([l()], W.prototype, "floorId", void 0), C([l()], W.prototype, "chosen", void 0), C([l()], W.prototype, "roomId", void 0), C([l()], W.prototype, "machineId", void 0), C([l()], W.prototype, "failed", void 0), C([l()], W.prototype, "labels", void 0), C([l()], W.prototype, "spots", void 0), C([D("canvas")], W.prototype, "canvas", void 0), W = C([e("family-home-view")], W);
+C([v({ attribute: !1 })], W.prototype, "hass", void 0), C([v({ attribute: !1 })], W.prototype, "house", void 0), C([v()], W.prototype, "language", void 0), C([l()], W.prototype, "view", void 0), C([l()], W.prototype, "floorId", void 0), C([v({ type: Boolean })], W.prototype, "still", void 0), C([l()], W.prototype, "chosen", void 0), C([l()], W.prototype, "roomId", void 0), C([l()], W.prototype, "machineId", void 0), C([l()], W.prototype, "failed", void 0), C([l()], W.prototype, "labels", void 0), C([l()], W.prototype, "spots", void 0), C([D("canvas")], W.prototype, "canvas", void 0), W = C([e("family-home-view")], W);
 export { W as FamilyHomeView };

@@ -1,12 +1,12 @@
 {
   "name": "family-home-frontend",
   "private": true,
-  "version": "0.0.17",
+  "version": "0.0.18",
   "type": "module",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/look.test.mjs tests/kiosk.test.mjs tests/house.test.mjs tests/alarm.test.mjs tests/link.test.mjs tests/news.test.mjs tests/energy.test.mjs tests/weather.test.mjs"
+    "test": "node --experimental-strip-types --test tests/look.test.mjs tests/kiosk.test.mjs tests/house.test.mjs tests/alarm.test.mjs tests/link.test.mjs tests/news.test.mjs tests/energy.test.mjs tests/weather.test.mjs tests/devices.test.mjs"
   },
   "dependencies": {
     "lit": "3.3.3",
