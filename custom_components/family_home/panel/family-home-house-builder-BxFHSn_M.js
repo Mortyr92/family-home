@@ -1,5 +1,5 @@
-import { B as e, F as t, K as n, P as r, S as i, Y as a, _ as o, a as s, b as c, f as l, g as u, i as d, l as f, m as p, n as m, o as h, p as g, r as _, s as v, t as ee, v as y, w as te, y as ne } from "./family-home-scene-BtntrAaC.js";
-import { $ as re, At as ie, B as ae, F as oe, Ft as b, G as x, H as se, I as ce, It as le, J as ue, K as de, Mt as S, Ot as C, P as fe, Pt as w, R as pe, T as me, U as T, V as he, W as ge, X as _e, Y as ve, Z as ye, _t as E, at as be, b as D, ct as O, dt as xe, et as Se, gt as k, ht as Ce, it as A, j as we, jt as Te, kt as j, lt as M, mt as N, nt as P, ot as Ee, pt as De, q as Oe, r as ke, rt as F, st as Ae, t as I, tt as je, ut as Me, v as Ne, vt as L, w as Pe } from "./family-home-decorate-C4rHhEST.js";
+import { B as e, F as t, K as n, P as r, S as i, Y as a, _ as o, a as s, b as c, f as l, g as u, i as d, l as f, m as p, n as m, o as h, p as g, r as _, s as v, t as ee, v as y, w as te, y as ne } from "./family-home-scene-BOImylqp.js";
+import { $ as re, At as ie, B as ae, F as oe, Ft as b, G as x, H as se, I as ce, It as le, J as ue, K as de, Mt as S, Ot as C, P as fe, Pt as w, R as pe, T as me, U as T, V as he, W as ge, X as _e, Y as ve, Z as ye, _t as E, at as be, b as D, ct as O, dt as xe, et as Se, gt as k, ht as Ce, it as A, j as we, jt as Te, kt as j, lt as M, mt as N, nt as P, ot as Ee, pt as De, q as Oe, r as ke, rt as F, st as Ae, t as I, tt as je, ut as Me, v as Ne, vt as L, w as Pe } from "./family-home-decorate-C_lRmeBI.js";
 // src/link.ts
 var Fe = (e) => e.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, ""), Ie = (e) => e.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter((e) => e.length > 1), Le = {
 	washer: "wasmachine washing washer waschmaschine wasautomaat lave",
@@ -1832,7 +1832,7 @@ var gt = (e) => {
 	async download3d() {
 		this.busy = !0;
 		try {
-			let { houseGlb: e } = await import("./family-home-export-3d-BOQXUsyc.js");
+			let { houseGlb: e } = await import("./family-home-export-3d-CTPN9DMg.js");
 			this.download(new Blob([await e(this.house)], { type: "model/gltf-binary" }), "family-home.glb");
 		} catch (e) {
 			console.error(e), this.notice = this.s("The 3D file could not be made.", "Het 3D-bestand kon niet worden gemaakt.");

@@ -85,6 +85,8 @@ pages of Home Assistant.
 
 - Light, dark or the same as Home Assistant, six color themes or the theme of Home Assistant itself (also one you installed),
   and the menu at the left, right, top or bottom
+- Kiosk mode for each device: the menu of Home Assistant is hidden, the button Home Assistant brings it back, and after a
+  minute without touching the screen it goes away again (Home Assistant 2026.1 or newer)
 - When Family Organizer (0.16.1 or newer) is installed too, those choices are the same in both, and each has a button to
   the other. Without it Family Home works on its own
 - English and Dutch, on a computer, a tablet and a phone

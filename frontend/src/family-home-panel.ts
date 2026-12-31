@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { canKiosk, Kiosk, readKiosk, saveKiosk, type KioskHass } from "./kiosk";
 import { type Look, menus, paletteLook, palettes, readLook, saveLook, themeModes, watchLook, type LookDefaults } from "./look";
 import { paletteStyles } from "./palette-styles";
 import { houseStyles } from "./styles";
@@ -64,6 +65,7 @@ function openPath(path: string) {
 @customElement("family-home-panel")
 export class FamilyHomePanel extends LitElement {
   @state() private look: Look = readLook();
+  private kiosk = new Kiosk(this, () => this._hass as KioskHass | undefined);
   @state() private page = "";
   @state() private admin = false;
   @state() private house?: House;
@@ -88,7 +90,7 @@ export class FamilyHomePanel extends LitElement {
   set hass(value: Hass) {
     const first = !this._hass;
     this._hass = value;
-    if (first) { void this.loadDefaults(); void this.load(); }
+    if (first) { this.kiosk.apply(); void this.loadDefaults(); void this.load(); }
     if (this.isConnected) this.link.update(value);
     this.requestUpdate();
   }
@@ -97,13 +99,13 @@ export class FamilyHomePanel extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.syncLook();
-    this.stopLook = watchLook(this.syncLook);
+    this.stopLook = watchLook(this.syncLook); this.kiosk.connect();
     this.now = new Date();
     this.clock = window.setInterval(() => this.now = new Date(), 5000);
     if (this._hass) { void this.loadDefaults(); void this.load(); this.link.update(this._hass); }
   }
   disconnectedCallback() {
-    this.stopLook?.(); this.link.stop();
+    this.stopLook?.(); this.link.stop(); this.kiosk.disconnect();
     this.unsubscribe?.(); this.unsubscribe = undefined;
     this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "";
     window.clearInterval(this.clock);
@@ -158,7 +160,7 @@ export class FamilyHomePanel extends LitElement {
     return this.hasFamily ? html`<button type="button" class=${className} style="--c:var(--pink)" @click=${() => openPath(`/${FAMILY}`)}><ha-icon icon="mdi:account-group" aria-hidden="true"></ha-icon><span>${this.s("Family", "Gezin")}</span></button>` : nothing;
   }
   private homeAssistantButton(className = "shell-button") {
-    return html`<button type="button" class=${className} aria-label=${this.s("Open the menu of Home Assistant", "Menu van Home Assistant openen")} @click=${() => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true, detail: {} }))}><ha-icon icon="mdi:menu" aria-hidden="true"></ha-icon><span>Home Assistant</span></button>`;
+    return html`<button type="button" class=${className} aria-label=${this.kiosk.open ? this.s("Hide the menu of Home Assistant", "Menu van Home Assistant verbergen") : this.s("Open the menu of Home Assistant", "Menu van Home Assistant openen")} @click=${() => this.kiosk.press()}><ha-icon icon=${this.kiosk.open ? "mdi:menu-open" : "mdi:menu"} aria-hidden="true"></ha-icon><span>Home Assistant</span></button>`;
   }
   private pageButton(id: string, name: string, icon: string, path?: string) {
     const active = !path && this.current === id, alarm = id === "alarm" && this.link.found === "yes" ? this.link.state : undefined; if (alarm && icon === "mdi:shield-home-outline") icon = alarmIcon(alarm);
@@ -256,6 +258,12 @@ export class FamilyHomePanel extends LitElement {
         ${alarm && !alarm.attributes.code_format ? html`<p class="warn" role="status"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${this.s("Alarmo does not ask for a code to switch off yet, so anyone can unlock this screen. Set a code in Alarmo.", "Alarmo vraagt nog geen pincode om uit te schakelen, dus iedereen kan dit scherm openen. Stel in Alarmo een pincode in.")}</span></p>` : nothing}
         ${this.link.found === "no" ? html`<p class="muted">${this.s("Alarmo is not installed yet. This works as soon as it is.", "Alarmo is nog niet geïnstalleerd. Dit werkt zodra het er is.")}</p>` : nothing}` : nothing}</section>`;
   }
+  /** Only these two programs on the screen, without the menu of Home Assistant. */
+  private kioskChoice() {
+    const title = this.s("Kiosk mode", "Kiosk mode"), on = readKiosk(), can = canKiosk(this._hass as KioskHass | undefined);
+    return html`<h3>${title}</h3><div class="options" role="group" aria-label=${title}>${[false, true].map(value => html`<button type="button" class=${on === value ? "active" : ""} aria-pressed=${on === value} ?disabled=${!can} @click=${() => saveKiosk(value)}><ha-icon icon=${value ? "mdi:fullscreen" : "mdi:dock-left"}></ha-icon>${value ? this.s("On", "Aan") : this.s("Off", "Uit")}</button>`)}</div>
+      <p class="muted under">${can ? this.s("The menu of Home Assistant disappears on this device. The button Home Assistant brings it back, and after a minute without touching the screen it goes away again.", "Het menu van Home Assistant verdwijnt op dit apparaat. Met de knop Home Assistant haal je het terug, en na een minuut niets doen verdwijnt het weer.") : this.s("This needs Home Assistant 2026.1 or newer.", "Hiervoor is Home Assistant 2026.1 of nieuwer nodig.")}</p>`;
+  }
   private settings() {
     const colors = this.s("Color theme", "Kleurthema");
     return html`<h1>${this.icon("mdi:cog", "violet")}${this.s("Settings", "Instellingen")}</h1>
@@ -264,12 +272,13 @@ export class FamilyHomePanel extends LitElement {
           ${this.look.palette === "homeassistant" ? html`<p class="muted">${this.s("Light or dark follows your theme in Home Assistant.", "Licht of donker volgt je thema in Home Assistant.")}</p>` : this.choice(this.s("Light or dark", "Licht of donker"), "theme", themeModes)}
           <h3>${colors}</h3><div class="options palettes" role="group" aria-label=${colors}>${palettes.map(item => html`<button type="button" class=${this.look.palette === item.id ? "active" : ""} aria-pressed=${this.look.palette === item.id} @click=${() => saveLook({ palette: item.id })}><span class="palette-colors" aria-hidden="true">${item.colors.map(color => html`<i style=${`background:${color}`}></i>`)}</span>${this.s(item.en, item.nl)}</button>`)}</div>
           ${this.choice(this.s("Menu", "Menu"), "menu", menus)}
+          ${this.kioskChoice()}
         </section>
         <div class="column">${this.alarmChoice()}${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
           ${this.admin ? html`<div class="row"><button type="button" class="primary" @click=${() => void this.go("build")}><ha-icon icon="mdi:home-edit-outline"></ha-icon>${this.s("Build house", "Huis bouwen")}</button><button type="button" class="primary" @click=${() => void this.go("menu")}><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${this.s("Edit menu", "Menu aanpassen")}</button><button type="button" @click=${() => this.closeAdmin()}>${this.s("Close management", "Beheer sluiten")}</button></div>` : html`<button type="button" class="primary" @click=${() => this.admin = true}>${this.s("Open management", "Beheer openen")}</button>`}</section>` : nothing}
         <section class="surface"><h2>${this.icon("mdi:account-group", "blue")}Family Organizer</h2>
           ${this.hasFamily
-            ? html`<p class="status"><ha-icon icon="mdi:check-circle" aria-hidden="true"></ha-icon>${this.s("Connected", "Gekoppeld")}</p><p class="muted">${this.s("Light or dark, the color theme and the place of the menu are the same in both. Change them here or in Family Organizer.", "Licht of donker, het kleurthema en de plek van het menu zijn in beide hetzelfde. Je past ze hier aan of in Family Organizer.")}</p><button type="button" class="primary" @click=${() => openPath(`/${FAMILY}`)}>${this.s("Open Family Organizer", "Family Organizer openen")}</button>`
+            ? html`<p class="status"><ha-icon icon="mdi:check-circle" aria-hidden="true"></ha-icon>${this.s("Connected", "Gekoppeld")}</p><p class="muted">${this.s("Light or dark, the color theme, the place of the menu and kiosk mode are the same in both. Change them here or in Family Organizer.", "Licht of donker, het kleurthema, de plek van het menu en kiosk mode zijn in beide hetzelfde. Je past ze hier aan of in Family Organizer.")}</p><button type="button" class="primary" @click=${() => openPath(`/${FAMILY}`)}>${this.s("Open Family Organizer", "Family Organizer openen")}</button>`
             : html`<p class="muted">${this.s("Not installed. Family Home works without it. Once it is there, both share the same look and get a button to each other.", "Niet geïnstalleerd. Family Home werkt ook zonder. Is het er wel, dan krijgen beide hetzelfde uiterlijk en een knop naar elkaar.")}</p>`}
         </section></div>
       </div>`;
