@@ -12,6 +12,13 @@ import { controlStyles } from "./controls";
 
 type Hass = Registry & { states: States; callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown> };
 
+/** The 3D picture stays ready for a while when another page is opened, so coming back takes no time. */
+let kept: { scene: HouseScene; house: string; timer: number } | undefined;
+const drop = () => { if (!kept) return; clearTimeout(kept.timer); kept.scene.dispose(); kept = undefined; };
+// The configurator has a picture of its own; two at once is too much for a tablet.
+window.addEventListener("family-home-free-3d", drop);
+const KEEP = 15 * 60000;
+
 /** The house, live: every lamp, shutter and door is as it is right now, and works with a tap. */
 @customElement("family-home-view")
 export class FamilyHomeView extends LitElement {
@@ -34,13 +41,21 @@ export class FamilyHomeView extends LitElement {
 
   private s(en: string, nl: string) { return this.language.startsWith("nl") ? nl : en; }
   connectedCallback() { super.connectedCallback(); if (this.hasUpdated) this.start(); }
-  disconnectedCallback() { this.watch?.disconnect(); this.scene?.dispose(); this.scene = undefined; this.seen = this.seenHouse = undefined; super.disconnectedCallback(); }
+  disconnectedCallback() {
+    this.watch?.disconnect();
+    if (this.scene) { drop(); const scene = this.scene; scene.pause(); scene.onTap = scene.onDraw = undefined; if (this.seenHouse) kept = { scene, house: JSON.stringify(this.seenHouse), timer: window.setTimeout(drop, KEEP) }; else scene.dispose(); }
+    this.scene = undefined; this.seen = this.seenHouse = undefined; super.disconnectedCallback(); }
   firstUpdated() { this.start(); }
 
   private start() {
-    // A closed picture cannot be used again, so it gets a new canvas.
-    const canvas = document.createElement("canvas"); this.canvas.replaceWith(canvas);
-    try { this.scene = new HouseScene(canvas); } catch { this.failed = true; return; }
+    if (kept && this.house && kept.house === JSON.stringify(this.house)) {
+      clearTimeout(kept.timer); this.scene = kept.scene; kept = undefined; this.canvas.replaceWith(this.scene.canvas); this.seenHouse = this.house; this.floorId = this.house.floors[0].id; this.view = "cut"; this.scene.resume(); this.scene.setFloor(this.floorId); this.scene.setView("cut");
+    } else {
+      drop();
+      // A closed picture cannot be used again, so it gets a new canvas.
+      const canvas = document.createElement("canvas"); this.canvas.replaceWith(canvas);
+      try { this.scene = new HouseScene(canvas, true); } catch { this.failed = true; return; }
+    }
     this.scene.onTap = hit => this.tap(hit); this.scene.onDraw = () => this.place();
     this.watch = new ResizeObserver(() => { const box = this.getBoundingClientRect(); this.scene?.resize(box.width, box.height); }); this.watch.observe(this);
     const box = this.getBoundingClientRect(); this.scene.resize(box.width, box.height); this.show();

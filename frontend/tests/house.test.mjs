@@ -210,3 +210,19 @@ test("a lamp can shine up or sideways instead of down", () => {
   const both = spot({ kind: "updown", z: 1.5, beam: 60 }), one = spot({ kind: "updown", z: 1.5, beam: 60, tilt: 180 }); assert.ok(at(both, 0, 0, 0, floor) > 0 && at(both, 0, 0, 2.6, ceiling) > 0); assert.ok(at(one, 0, 0, 0, floor) === 0 && at(one, 0, 0, 2.6, ceiling) > at(both, 0, 0, 2.6, ceiling));
   const house = exampleHouse(false); house.floors[0].lamps[0].tilt = 135; assert.deepEqual(parseHouseFile(houseFile(house)), house); house.floors[0].lamps[0].tilt = 200; assert.throws(() => parseHouseFile(houseFile(house)), /tilt/);
 });
+
+test("light worked out in small parts, and without what cannot be in the way, is exactly the same", async () => {
+  const { through, lightAt, sources, reach, reachJob, sunReach, sunJob, openness, opennessJob } = await import("../src/light.ts");
+  const walls = [{ ax: 0, ay: 0, dx: 1, dy: 0, length: 6, height: 2.6, holes: [{ from: 2, to: 3, low: 0, high: 2.1, pass: () => 0.7 }] }, { ax: 3, ay: -4, dx: 0, dy: 1, length: 8, height: 2.6, holes: [] }];
+  const blocks = Array.from({ length: 30 }, (_, i) => ({ x: (i * 1.7) % 7, y: (i * 2.3) % 8 - 4, cos: Math.cos(i), sin: Math.sin(i), w: 0.2 + i % 3 * 0.2, d: 0.15, low: 0, high: 0.4 + i % 4 * 0.3, item: i }));
+  const count = 9000, points = { count, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), item: new Int32Array(count).fill(-1) };
+  for (let i = 0; i < count; i++) { points.position.set([(i * 0.37) % 8 - 0.5, (i * 0.0131) % 9 - 4.5, (i % 7) * 0.4], i * 3); points.normal.set(i % 3 ? [0, 0, 1] : [0.6, 0.8, 0], i * 3); }
+  for (const lamp of [{ kind: "spot", x: 1.5, y: 1.5, z: -0.02, beam: 120, angle: 0, length: 0, lumen: 500 }, { kind: "strip", x: 4.5, y: -2, z: 2.1, beam: 180, angle: 30, length: 3, lumen: 900 }]) {
+    const list = sources(lamp, 2.6, true), all = reach(list, walls, blocks, points), near = blocks.filter(b => !list.some(({ x, y, z }) => { const ox = x - b.x, oy = y - b.y; return Math.abs(ox * b.cos + oy * b.sin) <= b.w && Math.abs(-ox * b.sin + oy * b.cos) <= b.d && z >= b.low && z <= b.high; })), index = [], value = [];
+    for (let i = 0, k = 0; i < count; i++, k += 3) { let sum = 0; for (const s of list) sum += lightAt(s, walls, near, ...points.position.subarray(k, k + 3), ...points.normal.subarray(k, k + 3)); if (sum > 0) { index.push(i); value.push(sum); } }
+    assert.ok(index.length > 500); assert.deepEqual([...all.index], index); assert.deepEqual(all.value, Float32Array.from(value));
+    const job = reachJob(list, walls, blocks, points); let part, turns = 0; while (!(part = job(-1))) turns++; assert.ok(turns >= 3); assert.deepEqual(part, all);
+  }
+  const from = [[0.3, 0.5, 0.6], walls, blocks, points, 2.6, () => false], sun = sunReach(...from), job = sunJob(...from); let part; while (!(part = job(-1))); assert.deepEqual(part, sun); assert.ok(sun.index.length > 500);
+  const corners = opennessJob(walls, blocks, points); while (!corners(-1)); assert.deepEqual(corners.out, openness(walls, blocks, points)); assert.ok(through(walls, [], 1, -1, 1, 1, 1, 1) === 0);
+});

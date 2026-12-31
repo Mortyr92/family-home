@@ -1,0 +1,11 @@
+The 3D house is much faster on a wall panel.
+
+- The house is there at once, and the light follows in small steps. Before, everything waited until all light was worked out.
+- Working out the light itself takes about half the time, with exactly the same result.
+- Opening another page and coming back no longer builds the house again: it stays ready for 15 minutes, and stands still while you do not see it.
+- When the sun moves or a shutter opens, the picture no longer stops while the light is worked out.
+- A screen that cannot keep up gets fewer pixels while something moves (rain, a turning drum, dragging), and a sharp picture as soon as it stands still. This goes by itself.
+- The sky is only drawn where the house does not cover it.
+- The picture comes back by itself after a tablet dropped it because memory was short.
+
+Restart Home Assistant after the update.

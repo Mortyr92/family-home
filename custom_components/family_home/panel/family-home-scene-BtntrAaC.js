@@ -12535,69 +12535,110 @@ function Pd(e, t, n, r, i, a, o, s, c = -1) {
 	}
 	return f;
 }
-function Fd(e, t, n, r, i, a, o = 0, s = 0, c = 0, l = -1) {
-	let u = e.x - r, d = e.y - i, f = e.z - a, p = u * u + d * d + f * f, m = Math.sqrt(p) || .001, h = o || s || c ? (u * o + d * s + f * c) / m : .5;
-	if (h <= 0) return 0;
-	let g = e.lumen * Ad * e.shine(-u / m, -d / m, -f / m) * h / Math.max(p + (e.soft || 0), .06);
-	if (g < .0015) return 0;
-	let _ = .015;
-	return g * Pd(t, n, r + o * _, i + s * _, a + c * _, e.x, e.y, e.z, l);
+var Fd = .6, Id = Fd * Math.SQRT1_2 + .03, Ld = (e, t, n, r, i, a) => {
+	let o = i - n, s = a - r, c = Math.min(Math.max(((e - n) * o + (t - r) * s) / (o * o + s * s || 1), 0), 1);
+	return Math.hypot(n + o * c - e, r + s * c - t);
+}, Rd = (e, t, n, r, i, a, o, s) => {
+	let c = (e, t, n, r, i, a) => (n - e) * (a - t) - (r - t) * (i - e);
+	return c(e, t, n, r, i, a) * c(e, t, n, r, o, s) < 0 && c(i, a, o, s, e, t) * c(i, a, o, s, n, r) < 0 ? 0 : Math.min(Ld(e, t, i, a, o, s), Ld(n, r, i, a, o, s), Ld(i, a, e, t, n, r), Ld(o, s, e, t, n, r));
+};
+function zd(e, t, n, r) {
+	let i = /* @__PURE__ */ new Map(), a = t.map((e) => Math.hypot(e.w, e.d));
+	return (o, s) => {
+		let c = Math.floor(o / Fd), l = Math.floor(s / Fd), u = c * 65536 + l, d = i.get(u);
+		if (!d) {
+			let o = (c + .5) * Fd, s = (l + .5) * Fd, [f, p] = n(o, s), m = Math.max(Id, r);
+			i.set(u, d = {
+				walls: e.filter((e) => Rd(o, s, f, p, e.ax, e.ay, e.ax + e.dx * e.length, e.ay + e.dy * e.length) <= m),
+				blocks: t.filter((e, t) => Ld(e.x, e.y, o, s, f, p) <= a[t] + m)
+			});
+		}
+		return d;
+	};
 }
-function Id(e, t, n, r) {
+function Bd(e, t, n, r, i, a = 0, o = 0, s = 0, c = -1) {
+	let l = e.x - n, u = e.y - r, d = e.z - i, f = l * l + u * u + d * d, p = Math.sqrt(f) || .001, m = a || o || s ? (l * a + u * o + d * s) / p : .5;
+	if (m <= 0) return 0;
+	let h = e.lumen * Ad * e.shine(-l / p, -u / p, -d / p) * m / Math.max(f + (e.soft || 0), .06);
+	if (h < .0015) return 0;
+	let g = .015, { walls: _, blocks: v } = t(n, r);
+	return h * Pd(_, v, n + a * g, r + o * g, i + s * g, e.x, e.y, e.z, c);
+}
+var Vd = 2048;
+function Hd(e, t, n) {
+	let r = [], i = [], a = 0;
+	return (o) => {
+		let s = performance.now() + o;
+		for (; a < e;) {
+			for (let o = Math.min(a + Vd, e); a < o; a++) {
+				let e = t(a);
+				e > n && (r.push(a), i.push(e));
+			}
+			if (a < e && performance.now() > s) return;
+		}
+		return {
+			index: Uint32Array.from(r),
+			value: Float32Array.from(i)
+		};
+	};
+}
+function Ud(e, t, n, r) {
 	let i = n.filter((t) => !e.some(({ x: e, y: n, z: r }) => {
 		let i = e - t.x, a = n - t.y;
 		return Math.abs(i * t.cos + a * t.sin) <= t.w && Math.abs(-i * t.sin + a * t.cos) <= t.d && r >= t.low && r <= t.high;
-	})), a = [], o = [], { position: s, normal: c } = r;
-	for (let n = 0, l = 0; n < r.count; n++, l += 3) {
-		let u = 0;
-		for (let a of e) u += Fd(a, t, i, s[l], s[l + 1], s[l + 2], c[l], c[l + 1], c[l + 2], r.item[n]);
-		u > 0 && (a.push(n), o.push(u));
-	}
-	return {
-		index: Uint32Array.from(a),
-		value: Float32Array.from(o)
-	};
+	})), { position: a, normal: o } = r, s = e[0], c = Math.max(0, ...e.map((e) => Math.hypot(e.x - s.x, e.y - s.y))), l = c < .25 ? zd(t, i, () => [s.x, s.y], c + .01) : void 0, u = e.map((e) => l || zd(t, i, () => [e.x, e.y], 0));
+	return Hd(r.count, (t) => {
+		let n = t * 3, i = 0;
+		for (let s = 0; s < e.length; s++) i += Bd(e[s], u[s], a[n], a[n + 1], a[n + 2], o[n], o[n + 1], o[n + 2], r.item[t]);
+		return i;
+	}, 0);
 }
-function Ld(e, t, n, r, i, a) {
-	let o = [], s = [], { position: c, normal: l } = r, [u, d, f] = e;
-	if (f > .02) for (let e = 0, p = 0; e < r.count; e++, p += 3) {
-		let m = l[p] * u + l[p + 1] * d + l[p + 2] * f;
-		if (m <= 0) continue;
-		let h = c[p] + l[p] * .015, g = c[p + 1] + l[p + 1] * .015, _ = c[p + 2] + l[p + 2] * .015, v = Math.min(Math.max((i - _) / f, 0), 60), y = h + u * v, b = g + d * v;
-		if (_ < i && a(y, b)) continue;
-		let x = Pd(t, n, h, g, _, y, b, _ + f * v, r.item[e]) * m;
-		x > .004 && (o.push(e), s.push(x));
-	}
-	return {
-		index: Uint32Array.from(o),
-		value: Float32Array.from(s)
-	};
+function Wd(e, t, n, r, i, a) {
+	let { position: o, normal: s } = r, [c, l, u] = e, d = Math.min((i + .5) / Math.max(u, .02), 60), f = zd(t, n, (e, t) => [e + c * d, t + l * d], 0);
+	return Hd(u > .02 ? r.count : 0, (e) => {
+		let t = e * 3, n = s[t] * c + s[t + 1] * l + s[t + 2] * u;
+		if (n <= 0) return 0;
+		let d = o[t] + s[t] * .015, p = o[t + 1] + s[t + 1] * .015, m = o[t + 2] + s[t + 2] * .015, h = Math.min(Math.max((i - m) / u, 0), 60), g = d + c * h, _ = p + l * h;
+		if (m < i && a(g, _)) return 0;
+		let v = f(o[t], o[t + 1]);
+		return Pd(v.walls, v.blocks, d, p, m, g, _, m + u * h, r.item[e]) * n;
+	}, .004);
 }
-function Rd(e, t, n) {
-	let r = new Float32Array(n.count).fill(1), { position: i, normal: a } = n, o = .75, s = Array.from({ length: 10 }, (e, t) => {
+function Gd(e, t, n) {
+	let r = Kd(e, t, n);
+	return r(Infinity), r.out;
+}
+function Kd(e, t, n) {
+	let r = new Float32Array(n.count).fill(1), { position: i, normal: a } = n, o = .75, s = zd(e, t, (e, t) => [e, t], Id + o), c = Array.from({ length: 10 }, (e, t) => {
 		let n = t * 2.4, r = .25 + .7 * (t * .618 % 1), i = Math.sqrt(1 - r * r);
 		return [
 			Math.cos(n) * i,
 			Math.sin(n) * i,
 			r
 		];
-	});
-	for (let c = 0, l = 0; c < n.count; c++, l += 3) {
-		let u = a[l], d = a[l + 1], f = a[l + 2];
-		if (!u && !d && !f) continue;
-		let p = i[l] + u * .02, m = i[l + 1] + d * .02, h = i[l + 2] + f * .02, g = t.filter((e) => Math.abs(e.x - p) < e.w + e.d + o && Math.abs(e.y - m) < e.w + e.d + o), _ = -d, v = u, y = Math.hypot(_, v);
-		y < .01 ? (_ = 1, v = 0) : (_ /= y, v /= y);
-		let b = d * 0 - f * v, x = f * _ - u * 0, S = u * v - d * _, C = 0;
-		for (let [t, r, i] of s) {
-			let a = (_ * t + b * r + u * i) * o, s = (v * t + x * r + d * i) * o, l = (0 * t + S * r + f * i) * o;
-			h + l < 0 ? C += .35 : C += +(Pd(e, g, p, m, h, p + a, m + s, h + l, n.item[c]) > 0);
+	}), l = (e) => {
+		let t = e * 3, l = a[t], u = a[t + 1], d = a[t + 2];
+		if (!l && !u && !d) return;
+		let f = i[t] + l * .02, p = i[t + 1] + u * .02, m = i[t + 2] + d * .02, h = s(i[t], i[t + 1]), g = -u, _ = l, v = Math.hypot(g, _);
+		v < .01 ? (g = 1, _ = 0) : (g /= v, _ /= v);
+		let y = u * 0 - d * _, b = d * g - l * 0, x = l * _ - u * g, S = 0;
+		for (let [t, r, i] of c) {
+			let a = (g * t + y * r + l * i) * o, s = (_ * t + b * r + u * i) * o, c = (0 * t + x * r + d * i) * o;
+			m + c < 0 ? S += .35 : S += +(Pd(h.walls, h.blocks, f, p, m, f + a, p + s, m + c, n.item[e]) > 0);
 		}
-		r[c] = .45 + .55 * C / s.length;
-	}
-	return r;
+		r[e] = .45 + .55 * S / c.length;
+	}, u = 0;
+	return Object.assign((e) => {
+		let t = performance.now() + e;
+		for (; u < n.count;) {
+			for (let e = Math.min(u + Vd, n.count); u < e; u++) l(u);
+			if (performance.now() > t) break;
+		}
+		return u >= n.count;
+	}, { out: r });
 }
-var zd = (e, t) => e * Ad * .42 / Math.max(t, 8);
-function Bd(e, t = 1) {
+var qd = (e, t) => e * Ad * .42 / Math.max(t, 8);
+function Jd(e, t = 1) {
 	let n = jd(-12, 13, e) * (.3 + .7 * t);
 	return [
 		.085 + .6 * n,
@@ -12605,14 +12646,14 @@ function Bd(e, t = 1) {
 		.135 + .6 * n
 	];
 }
-var Vd = (e) => {
+var Yd = (e) => {
 	let t = jd(0, 24, e) * .95, n = 1 - jd(0, 30, e);
 	return [
 		t,
 		t * (.93 - .25 * n),
 		t * (.8 - .45 * n)
 	];
-}, Hd = {
+}, Xd = {
 	shutter: [0],
 	screen: [.25],
 	blind: [.12],
@@ -12622,18 +12663,18 @@ var Vd = (e) => {
 	sheer: [.6, !0],
 	vertical: [.15, !0]
 };
-function Ud(e, t, n, r) {
+function Zd(e, t, n, r) {
 	if (!e || t <= .005) return 1;
 	if (e === "awning") return 1 - .75 * t;
-	let [i, a] = Hd[e] || [0];
+	let [i, a] = Xd[e] || [0];
 	return (a ? Math.abs(n - .5) * 2 > 1 - t : r > 1 - t) ? i : 1;
 }
-var Wd = (e, t) => 1 - t * (e === "awning" ? .35 : 1 - (Hd[e]?.[0] ?? 0)), X = (e, t) => "#" + [
+var Qd = (e, t) => 1 - t * (e === "awning" ? .35 : 1 - (Xd[e]?.[0] ?? 0)), X = (e, t) => "#" + [
 	1,
 	3,
 	5
-].map((n) => Math.min(255, Math.max(0, Math.round(parseInt(e.slice(n, n + 2), 16) * t))).toString(16).padStart(2, "0")).join(""), Z = "#2a2b2e", Q = "#9a9da1", Gd = "#f2f1ee", Kd = "#a98560";
-function qd(e, t, n, r) {
+].map((n) => Math.min(255, Math.max(0, Math.round(parseInt(e.slice(n, n + 2), 16) * t))).toString(16).padStart(2, "0")).join(""), Z = "#2a2b2e", Q = "#9a9da1", $d = "#f2f1ee", ef = "#a98560";
+function tf(e, t, n, r) {
 	let { w: i, d: a, h: o, color: s } = t, c = (e = s, t) => ({
 		color: e,
 		mat: t,
@@ -12764,12 +12805,12 @@ function qd(e, t, n, r) {
 		})
 	};
 }
-var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
+var nf = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 	e(a, o, .08, s, c, .2, X(i, .92), void 0, .04), e(a, o, .27, s - .02, c - .02, .16, X(i, 1.06), void 0, .06);
-}, Yd = ({ b: e }, t, n, r, i = "#c0743f") => e(t, n, r, .42, .13, .36, i, void 0, .06), Xd = (e, t) => {
+}, rf = ({ b: e }, t, n, r, i = "#c0743f") => e(t, n, r, .42, .13, .36, i, void 0, .06), af = (e, t) => {
 	let { b: n, l: r, w: i, d: a, h: o } = e;
 	for (let e = 0; e < t; e++) n((e + .5) / t * i - i / 2, 0, o - .04, i / t - .006, a, .04, void 0, "grain");
-}, Zd = ({ m: e, p: t, b: n, w: r, d: i, h: a, c: o }, s) => {
+}, of = ({ m: e, p: t, b: n, w: r, d: i, h: a, c: o }, s) => {
 	let c = Math.min(a - .14, .34 * i / 2.5), l = a - c - .05, u = -i / 2 + .04, d = i / 2 - .05, f = (e) => l + c * (d - e) / (d - u), p = t(), m = [
 		0,
 		c,
@@ -12854,10 +12895,10 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 		f(u) + .01
 	], m, t("#cfe2ea", "glass"), .6), n(0, i / 2 - .06, l - .12, r, .12, .17, X(o, 1.02)), n(0, i / 2 + .03, l - .03, r, .1, .09, X(o, .93), void 0, .03), n(0, -i / 2 + .03, a - .15, r, .06, .15);
 	for (let e = 0; e < s; e++) n((e / (s - 1) - .5) * (r - .12), i / 2 - .06, 0, .11, .11, l - .1);
-}, Qd = {
+}, sf = {
 	cornersofa: (e) => {
 		let { b: t, w: n, d: r, h: i, c: a } = e, o = Math.min(.95, r * .55);
-		Jd(e, 0, -r / 2 + o / 2, n, o, !0), Jd(e, -n / 2 + o / 2, o / 2, o, r - o, !1), t(0, -r / 2 + .12, .08, n, .24, i - .08, a, void 0, .08), t(-n / 2 + .12, 0, .08, .24, r, i - .08, a, void 0, .08), t(n / 2 - .1, -r / 2 + o / 2, .08, .2, o, .5, a, void 0, .07), Yd(e, n / 2 - .45, -r / 2 + .34, .44), Yd(e, -n / 2 + .6, -r / 2 + .34, .44, "#d8cdbb");
+		nf(e, 0, -r / 2 + o / 2, n, o, !0), nf(e, -n / 2 + o / 2, o / 2, o, r - o, !1), t(0, -r / 2 + .12, .08, n, .24, i - .08, a, void 0, .08), t(-n / 2 + .12, 0, .08, .24, r, i - .08, a, void 0, .08), t(n / 2 - .1, -r / 2 + o / 2, .08, .2, o, .5, a, void 0, .07), rf(e, n / 2 - .45, -r / 2 + .34, .44), rf(e, -n / 2 + .6, -r / 2 + .34, .44, "#d8cdbb");
 	},
 	pouf: ({ l: e, w: t, d: n, h: r }) => e(0, 0, 0, [
 		[t * .42, 0],
@@ -12912,7 +12953,7 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 	fireplace: ({ b: e, w: t, d: n, h: r }) => {
 		let i = t * .56, a = r * .55;
 		for (let a of [-1, 1]) e(a * (i / 2 + (t - i) / 4), 0, 0, (t - i) / 2, n, r - .07);
-		e(0, 0, a, i, n, r - .07 - a), e(0, .02, r - .07, t + .14, n + .08, .07, Kd, "grain"), e(0, -n / 2 + .03, 0, i, .05, a, "#2c2724"), e(0, 0, 0, i, n, .03, "#2c2724");
+		e(0, 0, a, i, n, r - .07 - a), e(0, .02, r - .07, t + .14, n + .08, .07, ef, "grain"), e(0, -n / 2 + .03, 0, i, .05, a, "#2c2724"), e(0, 0, 0, i, n, .03, "#2c2724");
 		for (let t of [
 			-1,
 			0,
@@ -12963,7 +13004,7 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 		], 26, .05, "#5b8653");
 	},
 	bench: (e) => {
-		Xd(e, 2), e.legs(e.w / 2 - .08, e.d / 2 - .06, e.h - .04);
+		af(e, 2), e.legs(e.w / 2 - .08, e.d / 2 - .06, e.h - .04);
 	},
 	barstool: ({ l: e, b: t, w: n, d: r, h: i }) => {
 		let a = Math.min(i - .15, .72);
@@ -13056,14 +13097,14 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 		e(0, 0, 0, t, n, r), e(-t * .1, n / 2 + .004, .025, t * .72, .012, r - .05, "#101113", void 0, .004), e(t * .37, n / 2 + .004, r * .62, t * .16, .012, .05, "#5fb48a", void 0, .003);
 	},
 	coffeemaker: ({ b: e, cyl: t, w: n, d: r, h: i }) => {
-		e(0, 0, 0, n, r, .05, Q), e(0, -r * .22, .05, n, r * .55, i - .05), e(0, .02, i * .62, n, r * .85, i * .38), t(0, r * .22, .055, .035, .07, Gd, 12);
+		e(0, 0, 0, n, r, .05, Q), e(0, -r * .22, .05, n, r * .55, i - .05), e(0, .02, i * .62, n, r * .85, i * .38), t(0, r * .22, .055, .035, .07, $d, 12);
 	},
 	singlebed: ({ b: e, w: t, d: n, h: r }) => {
-		e(0, 0, .08, t, n, .18, "#8b6a4c", "grain", .02), e(0, -n / 2 + .03, 0, t + .04, .06, r + .4, "#8b6a4c", "grain", .02), e(0, .03, .26, t - .04, n - .08, r - .28, Gd, void 0, .06), e(0, n * .16, r - .07, t + .02, n * .66, .1, void 0, void 0, .045), e(0, -n / 2 + .3, r - .02, t - .2, .38, .13, "#f6f4f0", void 0, .06);
+		e(0, 0, .08, t, n, .18, "#8b6a4c", "grain", .02), e(0, -n / 2 + .03, 0, t + .04, .06, r + .4, "#8b6a4c", "grain", .02), e(0, .03, .26, t - .04, n - .08, r - .28, $d, void 0, .06), e(0, n * .16, r - .07, t + .02, n * .66, .1, void 0, void 0, .045), e(0, -n / 2 + .3, r - .02, t - .2, .38, .13, "#f6f4f0", void 0, .06);
 	},
 	bunkbed: ({ b: e, w: t, d: n, h: r }) => {
 		for (let i of [-1, 1]) for (let a of [-1, 1]) e(i * (t / 2 - .035), a * (n / 2 - .035), 0, .07, .07, r, void 0, "grain");
-		for (let i of [.25, r - .45]) e(0, 0, i, t - .04, n - .04, .09, void 0, "grain"), e(0, 0, i + .09, t - .12, n - .12, .13, Gd, void 0, .04), e(0, n * .14, i + .17, t - .1, n * .62, .08, i < .5 ? "#7f9db0" : "#c98f6a", void 0, .035), e(0, -n / 2 + .3, i + .21, t - .3, .34, .1, "#f6f4f0", void 0, .045);
+		for (let i of [.25, r - .45]) e(0, 0, i, t - .04, n - .04, .09, void 0, "grain"), e(0, 0, i + .09, t - .12, n - .12, .13, $d, void 0, .04), e(0, n * .14, i + .17, t - .1, n * .62, .08, i < .5 ? "#7f9db0" : "#c98f6a", void 0, .035), e(0, -n / 2 + .3, i + .21, t - .3, .34, .1, "#f6f4f0", void 0, .045);
 		for (let i of [-1, 1]) e(i * (t / 2 - .03), i > 0 ? -n * .12 : 0, r - .16, .03, i > 0 ? n * .7 : n - .1, .1, void 0, "grain");
 		for (let i of [0, 1]) e(t / 2 + .02, n * .3 + i * .34 - .05, 0, .04, .04, r, void 0, "grain");
 		for (let i = .3; i < r - .3; i += .28) e(t / 2 + .02, n * .3 + .12, i, .03, .32, .03, void 0, "grain");
@@ -13090,14 +13131,14 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 		}
 	},
 	dresser: ({ b: e, w: t, d: n, h: r, fronts: i }) => {
-		e(0, 0, .1, t, n, r - .1), e(0, 0, r - .02, t + .02, n + .02, .025, Kd, "grain");
-		for (let r of [-1, 1]) for (let i of [-1, 1]) e(r * (t / 2 - .06), i * (n / 2 - .06), 0, .04, .04, .1, Kd);
+		e(0, 0, .1, t, n, r - .1), e(0, 0, r - .02, t + .02, n + .02, .025, ef, "grain");
+		for (let r of [-1, 1]) for (let i of [-1, 1]) e(r * (t / 2 - .06), i * (n / 2 - .06), 0, .04, .04, .1, ef);
 		i(t > 1.1 ? 2 : 1, 4, .11, r - .14);
 	},
 	vanity: ({ b: e, l: t, w: n, d: r, h: i }) => {
 		e(0, 0, .72, n, r, .04), e(0, .01, .6, n - .04, r - .03, .12);
 		for (let t of [-1, 1]) for (let i of [-1, 1]) e(t * (n / 2 - .04), i * (r / 2 - .04), 0, .035, .035, .72);
-		e(0, -r / 2 + .02, .8, n * .6, .025, i - .8, Kd, "grain", .01), e(0, -r / 2 + .036, .83, n * .6 - .05, .01, i - .86, "#c7d6de", void 0, .004), t(0, r / 2 + .22, 0, [
+		e(0, -r / 2 + .02, .8, n * .6, .025, i - .8, ef, "grain", .01), e(0, -r / 2 + .036, .83, n * .6 - .05, .01, i - .86, "#c7d6de", void 0, .004), t(0, r / 2 + .22, 0, [
 			[.16, 0],
 			[.18, .36],
 			[.15, .42],
@@ -13116,7 +13157,7 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 		], a, 20, [1, 1.3]), e(0, -r / 2 + .1, i - .22, n * .8, .2, .2, a, void 0, .05);
 	},
 	doublesink: ({ b: e, l: t, w: n, d: r, h: i, fronts: a }) => {
-		e(0, 0, .3, n, r, i - .42, Kd, "grain"), a(2, 1, .31, i - .44, "#b08c66", "grain"), e(0, 0, i - .12, n + .02, r + .02, .12, void 0, void 0, .02);
+		e(0, 0, .3, n, r, i - .42, ef, "grain"), a(2, 1, .31, i - .44, "#b08c66", "grain"), e(0, 0, i - .12, n + .02, r + .02, .12, void 0, void 0, .02);
 		for (let a of [-1, 1]) t(a * n / 4, .03, i, [
 			[n * .18, .003],
 			[n * .1, .002],
@@ -13257,7 +13298,7 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 			.05,
 			.13
 		]) e(t, -.05, -.35, .022, .022, .35, "#b0784a");
-		e(0, -.05, r, .1, .1, .45, Gd);
+		e(0, -.05, r, .1, .1, .45, $d);
 	},
 	watertank: ({ l: e, cyl: t, w: n, h: r }) => {
 		e(0, 0, .06, [
@@ -13499,7 +13540,7 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 		], "#17181a", 10);
 	},
 	mirror: ({ b: e, w: t, d: n, h: r }) => {
-		e(0, 0, 0, t, n, r, Kd, "grain", .008), e(0, n / 2 + .001, .035, t - .07, .006, r - .07, void 0, void 0, .002);
+		e(0, 0, 0, t, n, r, ef, "grain", .008), e(0, n / 2 + .001, .035, t - .07, .006, r - .07, void 0, void 0, .002);
 	},
 	palm: ({ l: e, m: t, p: n, w: r, h: i, c: a }) => {
 		e(0, 0, 0, [
@@ -13590,7 +13631,7 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 		e(-t * .28, -n / 2 + .09, 0, .36, .11, r - .12, "#4a5a68", void 0, .045), e(t * .12, -n / 2 + .08, .12, .3, .09, r - .24, "#a5583c", void 0, .04);
 	},
 	shoecabinet: ({ b: e, w: t, d: n, h: r, fronts: i }) => {
-		e(0, 0, .06, t, n, r - .06), e(0, 0, 0, t - .06, n - .05, .06, Z), i(1, 3, .07, r - .1), e(0, 0, r - .01, t + .02, n + .02, .022, Kd, "grain");
+		e(0, 0, .06, t, n, r - .06), e(0, 0, 0, t - .06, n - .05, .06, Z), i(1, 3, .07, r - .1), e(0, 0, r - .01, t + .02, n + .02, .022, ef, "grain");
 	},
 	candles: ({ l: e, cyl: t, w: n, h: r, c: i }) => {
 		e(0, 0, 0, [
@@ -13713,7 +13754,7 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 	], void 0, 26, [1, n / t]),
 	beam: ({ b: e, w: t, d: n, h: r }) => e(0, 0, 0, t, n, r, void 0, "grain", .008),
 	lowwall: ({ b: e, w: t, d: n, h: r }) => {
-		e(0, 0, 0, t, n, r - .03, void 0, void 0, .003), e(0, 0, r - .03, t + .03, n + .04, .03, Kd, "grain");
+		e(0, 0, 0, t, n, r - .03, void 0, void 0, .003), e(0, 0, r - .03, t + .03, n + .04, .03, ef, "grain");
 	},
 	glasswall: ({ b: e, glass: t, w: n, d: r, h: i }) => {
 		let a = Math.max(1, Math.round(n / .7)), o = Math.max(1, Math.round(i / .8));
@@ -14150,8 +14191,8 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 		let i = Math.round(t / .42);
 		for (let a = 1; a < i; a++) e(a / i * t - t / 2, 0, r - .13, .05, n - .1, .1);
 	},
-	glassroof: (e) => Zd(e, 0),
-	glassveranda: (e) => Zd(e, Math.max(2, Math.round(e.w / 3.2) + 1)),
+	glassroof: (e) => of(e, 0),
+	glassveranda: (e) => of(e, Math.max(2, Math.round(e.w / 3.2) + 1)),
 	fence: ({ b: e, w: t, d: n, h: r, c: i }) => {
 		let a = Math.max(1, Math.round(t / 1.8));
 		for (let n = 0; n <= a; n++) e(n / a * (t - .08) - t / 2 + .04, 0, 0, .08, .08, r, X(i, .8), "grain");
@@ -14273,13 +14314,13 @@ var Jd = ({ b: e, w: t, d: n, h: r, c: i }, a, o, s, c, l) => {
 	freezer: ({ b: e, w: t, d: n, h: r, c: i }) => {
 		e(0, 0, 0, t, n, r - .08, void 0, void 0, .02), e(0, 0, r - .075, t + .01, n + .01, .075, X(i, 1.03), void 0, .025), e(0, n / 2 + .01, r - .05, .22, .03, .03, Q);
 	}
-}, $d = (e, t, n, r) => {
-	let i = Qd[t.kind];
-	return i ? (i(qd(e, t, n, r)), !0) : !1;
+}, cf = (e, t, n, r) => {
+	let i = sf[t.kind];
+	return i ? (i(tf(e, t, n, r)), !0) : !1;
 };
-Object.keys(Qd);
+Object.keys(sf);
 // src/furniture.ts
-function ef(e, t, n, r, i) {
+function lf(e, t, n, r, i) {
 	let { w: a, d: o, h: s, color: c } = t, l = (e, t) => ({
 		color: e,
 		mat: t,
@@ -14522,11 +14563,11 @@ function ef(e, t, n, r, i) {
 				for (let t of [-1, 1]) e.box(t * a * .34, o / 2 - .01, .52, .3, .04, .1, l("#f4f2e8"), .02, .5), e.box(t * a * .36, -o / 2 + .01, .55, .24, .04, .1, l("#a02a24"), .02, .5);
 				break;
 			case "device": break;
-			default: $d(e, t, n, r) || e.box(0, 0, 0, a, o, s, u, .02);
+			default: cf(e, t, n, r) || e.box(0, 0, 0, a, o, s, u, .02);
 		}
 	}, t.flip);
 }
-function tf(e, t, n) {
+function uf(e, t, n) {
 	let r = e.angle * Math.PI / 180, i = Math.cos(r), a = Math.sin(r), { w: o, d: s, h: c } = e, l = (r, o, s, c, l, u) => (r *= e.flip ? -1 : 1, {
 		x: e.x + r * i - o * a,
 		y: e.y + r * a + o * i,
@@ -14576,9 +14617,9 @@ function tf(e, t, n) {
 	}
 }
 // src/textures.ts
-var nf = (e, t = 1) => `rgba(${e | 0},${e | 0},${e | 0},${t})`, rf = (e, t, n, r) => (i, a, o) => {
-	for (let s = 0; s < e; s++) i.fillStyle = nf(t + o() * (n - t), .5), i.fillRect(o() * a, o() * a, r * (.5 + o()), r * (.5 + o()));
-}, af = (e, t, n) => (r, i, a) => {
+var df = (e, t = 1) => `rgba(${e | 0},${e | 0},${e | 0},${t})`, ff = (e, t, n, r) => (i, a, o) => {
+	for (let s = 0; s < e; s++) i.fillStyle = df(t + o() * (n - t), .5), i.fillRect(o() * a, o() * a, r * (.5 + o()), r * (.5 + o()));
+}, pf = (e, t, n) => (r, i, a) => {
 	r.fillStyle = n, r.fillRect(0, 0, i, i);
 	let o = i / e, s = i / t;
 	for (let n = 0; n < e; n++) for (let e = -1; e <= t; e++) {
@@ -14587,7 +14628,7 @@ var nf = (e, t = 1) => `rgba(${e | 0},${e | 0},${e | 0},${t})`, rf = (e, t, n, r
 		let i = (e + n % 2 / 2) * s;
 		r.fillRect(i + 3, n * o + 3, s - 5, o - 5);
 	}
-}, of = {
+}, mf = {
 	wood: [1.6, (e, t, n) => {
 		let r = t / 10;
 		for (let i = 0; i < 10; i++) {
@@ -14615,21 +14656,21 @@ var nf = (e, t = 1) => `rgba(${e | 0},${e | 0},${e | 0},${t})`, rf = (e, t, n, r
 	}],
 	tile: [1.2, (e, t, n) => {
 		let r = t / 2;
-		for (let t = 0; t < 2; t++) for (let i = 0; i < 2; i++) e.fillStyle = nf(222 + n() * 22), e.fillRect(t * r, i * r, r, r);
-		rf(2600, 170, 250, 2)(e, t, n), e.fillStyle = "rgba(90,90,90,.55)";
+		for (let t = 0; t < 2; t++) for (let i = 0; i < 2; i++) e.fillStyle = df(222 + n() * 22), e.fillRect(t * r, i * r, r, r);
+		ff(2600, 170, 250, 2)(e, t, n), e.fillStyle = "rgba(90,90,90,.55)";
 		for (let n = 0; n < 2; n++) e.fillRect(n * r, 0, 2, t), e.fillRect(0, n * r, t, 2);
 	}],
 	slate: [1.2, (e, t, n) => {
 		let r = t / 2;
-		for (let t = 0; t < 2; t++) for (let i = 0; i < 2; i++) e.fillStyle = nf(222 + n() * 22), e.fillRect(t * r, i * r, r, r);
-		rf(2600, 170, 250, 2)(e, t, n), e.fillStyle = "rgba(90,90,90,.55)";
+		for (let t = 0; t < 2; t++) for (let i = 0; i < 2; i++) e.fillStyle = df(222 + n() * 22), e.fillRect(t * r, i * r, r, r);
+		ff(2600, 170, 250, 2)(e, t, n), e.fillStyle = "rgba(90,90,90,.55)";
 		for (let n = 0; n < 2; n++) e.fillRect(n * r, 0, 2, t), e.fillRect(0, n * r, t, 2);
 	}],
 	carpet: [.6, (e, t, n) => {
-		e.fillStyle = "#ddd", e.fillRect(0, 0, t, t), rf(16e3, 180, 255, 2.4)(e, t, n);
+		e.fillStyle = "#ddd", e.fillRect(0, 0, t, t), ff(16e3, 180, 255, 2.4)(e, t, n);
 	}],
 	concrete: [2, (e, t, n) => {
-		e.fillStyle = "#e2e2e0", e.fillRect(0, 0, t, t), rf(9e3, 170, 255, 3)(e, t, n);
+		e.fillStyle = "#e2e2e0", e.fillRect(0, 0, t, t), ff(9e3, 170, 255, 3)(e, t, n);
 	}],
 	grass: [1.4, (e, t, n) => {
 		e.fillStyle = "#cfd6c0", e.fillRect(0, 0, t, t);
@@ -14641,14 +14682,14 @@ var nf = (e, t = 1) => `rgba(${e | 0},${e | 0},${e | 0},${t})`, rf = (e, t, n, r
 		}
 	}],
 	paving: [1.2, (e, t, n) => {
-		af(8, 4, "#8d8a86")(e, t, n);
+		pf(8, 4, "#8d8a86")(e, t, n);
 	}],
 	brick: [.96, (e, t, n) => {
-		af(14, 4, "#efe9df")(e, t, n), rf(1600, 150, 220, 1.6)(e, t, n);
+		pf(14, 4, "#efe9df")(e, t, n), ff(1600, 150, 220, 1.6)(e, t, n);
 	}],
 	boards: [1.2, (e, t, n) => {
 		let r = t / 8;
-		for (let i = 0; i < 8; i++) e.fillStyle = nf(222 + n() * 26), e.fillRect(0, i * r, t, r), e.fillStyle = "rgba(40,40,40,.5)", e.fillRect(0, i * r, t, 3);
+		for (let i = 0; i < 8; i++) e.fillStyle = df(222 + n() * 26), e.fillRect(0, i * r, t, r), e.fillStyle = "rgba(40,40,40,.5)", e.fillRect(0, i * r, t, 3);
 	}],
 	roof: [1.2, (e, t) => {
 		let n = t / 5, r = t / 4;
@@ -14664,7 +14705,7 @@ var nf = (e, t = 1) => `rgba(${e | 0},${e | 0},${e | 0},${t})`, rf = (e, t, n, r
 	marble: [1.6, (e, t, n) => {
 		e.fillStyle = "#f4f3f1", e.fillRect(0, 0, t, t);
 		for (let r = 0; r < 26; r++) {
-			e.strokeStyle = nf(130 + n() * 70, .12 + n() * .2), e.lineWidth = .5 + n() * 2.5, e.beginPath();
+			e.strokeStyle = df(130 + n() * 70, .12 + n() * .2), e.lineWidth = .5 + n() * 2.5, e.beginPath();
 			let r = n() * t, i = n() * t;
 			e.moveTo(r, i);
 			for (let t = 0; t < 6; t++) e.lineTo(r += n() * 70 - 20, i += n() * 60 - 30);
@@ -14679,30 +14720,30 @@ var nf = (e, t = 1) => `rgba(${e | 0},${e | 0},${e | 0},${t})`, rf = (e, t, n, r
 		}
 	}]
 };
-of.planks = [of.wood[0], (e, t, n) => {
-	e.translate(t, 0), e.rotate(Math.PI / 2), of.wood[1](e, t, n), e.setTransform(1, 0, 0, 1, 0, 0);
-}], Object.keys(of);
-var sf = (e) => of[e.split("@")[0]]?.[0] ?? 1, cf = /* @__PURE__ */ new Map();
-function lf(e) {
+mf.planks = [mf.wood[0], (e, t, n) => {
+	e.translate(t, 0), e.rotate(Math.PI / 2), mf.wood[1](e, t, n), e.setTransform(1, 0, 0, 1, 0, 0);
+}], Object.keys(mf);
+var hf = (e) => mf[e.split("@")[0]]?.[0] ?? 1, gf = /* @__PURE__ */ new Map();
+function _f(e) {
 	e = e.split("@")[0];
-	let t = of[e];
+	let t = mf[e];
 	if (!t) return null;
-	let n = cf.get(e);
+	let n = gf.get(e);
 	if (!n) {
 		let r = document.createElement("canvas");
 		r.width = r.height = 512;
 		let i = 7, a = () => (i = i * 16807 % 2147483647) / 2147483647, o = r.getContext("2d");
-		o.fillStyle = "#fff", o.fillRect(0, 0, 512, 512), t[1](o, 512, a), n = new Pa(r), n.wrapS = n.wrapT = D, n.colorSpace = lt, n.anisotropy = 8, cf.set(e, n);
+		o.fillStyle = "#fff", o.fillRect(0, 0, 512, 512), t[1](o, 512, a), n = new Pa(r), n.wrapS = n.wrapT = D, n.colorSpace = lt, n.anisotropy = 8, gf.set(e, n);
 	}
 	return n;
 }
 // src/mesh.ts
-var uf = /* @__PURE__ */ new Map();
-function df(e) {
-	let t = uf.get(e);
+var vf = /* @__PURE__ */ new Map();
+function yf(e) {
+	let t = vf.get(e);
 	if (!t) {
 		let n = new q(e);
-		uf.set(e, t = [
+		vf.set(e, t = [
 			n.r,
 			n.g,
 			n.b
@@ -14710,7 +14751,7 @@ function df(e) {
 	}
 	return t;
 }
-var ff = (e, t) => Math.max(1, Math.round(e / t)), pf = class {
+var bf = (e, t) => Math.max(1, Math.round(e / t)), xf = class {
 	constructor(e) {
 		this.cell = e, this.parts = /* @__PURE__ */ new Map();
 	}
@@ -14739,7 +14780,7 @@ var ff = (e, t) => Math.max(1, Math.round(e / t)), pf = class {
 	}
 	vertex(e, t, n, r, i) {
 		let a = this.place;
-		return a && (a.side < 0 && (t = [
+		a && (a.side < 0 && (t = [
 			-t[0],
 			t[1],
 			t[2]
@@ -14755,7 +14796,9 @@ var ff = (e, t) => Math.max(1, Math.round(e / t)), pf = class {
 			n[0] * a.cos - n[1] * a.sin,
 			n[0] * a.sin + n[1] * a.cos,
 			n[2]
-		]), e.position.push(...t), e.normal.push(...n), e.uv.push(...r), e.color.push(...df(i.color)), e.room.push(i.room), e.item.push(i.item ?? -1), e.position.length / 3 - 1;
+		]);
+		let o = yf(i.color);
+		return e.position.push(t[0], t[1], t[2]), e.normal.push(n[0], n[1], n[2]), e.uv.push(r[0], r[1]), e.color.push(o[0], o[1], o[2]), e.room.push(i.room), e.item.push(i.item ?? -1), e.position.length / 3 - 1;
 	}
 	face(e, t, n, r) {
 		let i = e.position, a = e.normal, o = t * 3, s = n * 3, c = r * 3, l = i[s] - i[o], u = i[s + 1] - i[o + 1], d = i[s + 2] - i[o + 2], f = i[c] - i[o], p = i[c + 1] - i[o + 1], m = i[c + 2] - i[o + 2];
@@ -14765,7 +14808,7 @@ var ff = (e, t) => Math.max(1, Math.round(e / t)), pf = class {
 		for (let n = 0; n + 1 < t.length; n++) for (let r = 0; r + 1 < t[n].length; r++) this.face(e, t[n][r], t[n][r + 1], t[n + 1][r]), this.face(e, t[n + 1][r], t[n][r + 1], t[n + 1][r + 1]);
 	}
 	patch(e, t, n, r, i, a = [0, 0], o = this.cell) {
-		let s = this.part(i.mat), c = Math.hypot(...t), l = Math.hypot(...n), u = ff(c, o), d = ff(l, o), f = sf(i.mat || ""), p = [];
+		let s = this.part(i.mat), c = Math.hypot(...t), l = Math.hypot(...n), u = bf(c, o), d = bf(l, o), f = hf(i.mat || ""), p = [];
 		for (let o = 0; o <= d; o++) {
 			let m = [];
 			for (let p = 0; p <= u; p++) {
@@ -14781,14 +14824,14 @@ var ff = (e, t) => Math.max(1, Math.round(e / t)), pf = class {
 		this.sheet(s, p);
 	}
 	quad(e, t, n, r, i, a, o = this.cell) {
-		let s = this.part(a.mat), c = (e, t) => Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]), l = sf(a.mat || ""), u = c(e, t), d = Math.max(c(e, n), c(t, r)), f = ff(u, o), p = ff(d, o), m = Math.hypot(...i), h = i.map((e) => e / m), g = t.map((t, n) => (t - e[n]) / (u || 1));
+		let s = this.part(a.mat), c = (e, t) => Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]), l = hf(a.mat || ""), u = c(e, t), d = Math.max(c(e, n), c(t, r)), f = bf(u, o), p = bf(d, o), m = Math.hypot(...i), h = i.map((e) => e / m), g = t.map((t, n) => (t - e[n]) / (u || 1));
 		this.sheet(s, Array.from({ length: p + 1 }, (i, o) => Array.from({ length: f + 1 }, (i, c) => {
 			let u = c / f, m = o / p, _ = e.map((i, a) => (e[a] * (1 - u) + t[a] * u) * (1 - m) + (n[a] * (1 - u) + r[a] * u) * m), v = _.reduce((t, n, r) => t + (n - e[r]) * g[r], 0);
 			return this.vertex(s, _, h, [v / l, d * m / l], a);
 		})));
 	}
 	polygon(e, t, n, r, i) {
-		let a = this.part(r.mat), o = sf(r.mat || ""), s = e.map((e) => e[0]), c = e.map((e) => e[1]), l = Math.min(...s), u = Math.min(...c), d = Math.max(...s) - l, f = Math.max(...c) - u, p = ff(d, this.cell), m = ff(f, this.cell), h = [
+		let a = this.part(r.mat), o = hf(r.mat || ""), s = e.map((e) => e[0]), c = e.map((e) => e[1]), l = Math.min(...s), u = Math.min(...c), d = Math.max(...s) - l, f = Math.max(...c) - u, p = bf(d, this.cell), m = bf(f, this.cell), h = [
 			0,
 			0,
 			n ? 1 : -1
@@ -14823,7 +14866,7 @@ var ff = (e, t) => Math.max(1, Math.round(e / t)), pf = class {
 		}
 	}
 	box(e, t, n, r, i, a, o, s = .015, c = Math.max(this.cell * 1.6, .16)) {
-		let l = this.part(o.mat), u = sf(o.mat || ""), d = [
+		let l = this.part(o.mat), u = hf(o.mat || ""), d = [
 			r / 2,
 			i / 2,
 			a / 2
@@ -14834,7 +14877,7 @@ var ff = (e, t) => Math.max(1, Math.round(e / t)), pf = class {
 		];
 		s = Math.min(s, ...d.map((e) => e * .98));
 		let p = (e) => {
-			let t = e - s, n = ff(t * 2, c);
+			let t = e - s, n = bf(t * 2, c);
 			return [
 				-e,
 				...Array.from({ length: n + 1 }, (e, r) => -t + 2 * t * r / n),
@@ -14957,7 +15000,7 @@ var ff = (e, t) => Math.max(1, Math.round(e / t)), pf = class {
 		for (let r of [-1, 1]) for (let i = 0; i < a; i++) for (let c = 0; c < o; c++) s(r * (e / 2 - .05), (c + .5) / o * t - t / 2, (i + .5) / a * n, c + i);
 	}
 	leaves(e, t, n, r, i, a, o) {
-		let s = this.part("leaves"), c = 11 + Math.abs(Math.round(e * 977 + t * 613 + n * 389)), l = () => (c = c * 16807 % 2147483647) / 2147483647, u = df(o.color);
+		let s = this.part("leaves"), c = 11 + Math.abs(Math.round(e * 977 + t * 613 + n * 389)), l = () => (c = c * 16807 % 2147483647) / 2147483647, u = yf(o.color);
 		for (let c = 0; c < i; c++) {
 			let i = l() * 2 - 1, c = l() * Math.PI * 2, d = Math.sqrt(1 - i * i), f = .55 + l() * .45, p = [
 				Math.cos(c) * d,
@@ -14993,13 +15036,13 @@ var ff = (e, t) => Math.max(1, Math.round(e / t)), pf = class {
 			s.index.push(y[0], y[1], y[2], y[2], y[1], y[3]);
 		}
 	}
-}, mf = {
+}, Sf = {
 	heat: "#ff3d2a",
 	cool: "#2f9dff",
 	fan: "#dbe6ee",
 	dry: "#e8c46a"
-}, hf = 26;
-function gf({ kind: e, w: t, d: n, h: r }) {
+}, Cf = 26;
+function wf({ kind: e, w: t, d: n, h: r }) {
 	let i = (e) => Math.max(3, Math.min(14, Math.round(e / .11)));
 	switch (e) {
 		case "airco": return {
@@ -15065,13 +15108,13 @@ function gf({ kind: e, w: t, d: n, h: r }) {
 		default: return;
 	}
 }
-var _f = class e {
+var Tf = class e {
 	constructor(e, t) {
 		this.item = e, this.jet = t, this.strength = 0, this.fresh = !0;
 		let { lanes: n, wide: r } = t, i = [], a = [], o = [];
 		for (let e = 0; e < n; e++) for (let t = 0; t < 2; t++) {
 			let s = i.length / 3, c = ((e + .5) / n - .5) * r, l = (e * .618 + t / 2 + e % 2 * .13) % 1;
-			for (let t = 0; t <= hf; t++) for (let n of [-1, 1]) if (i.push(t / hf, n, l), a.push(c, e), t < hf && n < 0) {
+			for (let t = 0; t <= Cf; t++) for (let n of [-1, 1]) if (i.push(t / Cf, n, l), a.push(c, e), t < Cf && n < 0) {
 				let e = s + t * 2;
 				o.push(e, e + 1, e + 2, e + 1, e + 3, e + 2);
 			}
@@ -15099,17 +15142,17 @@ var _f = class e {
 		this.mesh = new na(s, c), this.mesh.frustumCulled = !1, this.mesh.renderOrder = 5, this.mesh.visible = !1, this.mesh.userData.air = !0;
 	}
 	static of(t) {
-		let n = gf(t);
+		let n = wf(t);
 		return n && new e(t, n);
 	}
 	set(e) {
-		e && this.jet.only && !this.jet.only.includes(e) && (e = void 0), e && this.mesh.material.uniforms.color.value.set(mf[e]).convertLinearToSRGB(), this.aim = e, this.fresh &&= (this.strength = +!!e, !1), this.mesh.material.uniforms.strength.value = this.strength, this.mesh.visible = this.strength > 0 || !!e;
+		e && this.jet.only && !this.jet.only.includes(e) && (e = void 0), e && this.mesh.material.uniforms.color.value.set(Sf[e]).convertLinearToSRGB(), this.aim = e, this.fresh &&= (this.strength = +!!e, !1), this.mesh.material.uniforms.strength.value = this.strength, this.mesh.visible = this.strength > 0 || !!e;
 	}
 	step(e, t) {
 		let n = this.mesh.material.uniforms, r = +!!this.aim;
 		return this.strength = t ? r : r > this.strength ? Math.min(1, this.strength + e * 2) : Math.max(r, this.strength - e * 1.5), n.strength.value = this.strength, this.mesh.visible = this.strength > 0, t || (n.time.value += e), this.mesh.visible && !t;
 	}
-}, vf = {
+}, Ef = {
 	fireplace: ({ d: e, h: t }) => [
 		[
 			-.12,
@@ -15192,7 +15235,7 @@ var _f = class e {
 			"#ffd98a"
 		];
 	})
-}, yf = class e {
+}, Df = class e {
 	constructor(e, t, n) {
 		this.item = e, this.spots = t, this.on = !1, this.time = 0, this.sprites = t.map(([e, t, r, i, a]) => {
 			let o = new ji(new _i({
@@ -15206,7 +15249,7 @@ var _f = class e {
 		});
 	}
 	static of(t, n) {
-		let r = vf[t.kind]?.(t);
+		let r = Ef[t.kind]?.(t);
 		return r && new e(t, r, n);
 	}
 	set(e) {
@@ -15219,21 +15262,21 @@ var _f = class e {
 			e.scale.set(r * (2 - i), r * i, 1), e.position.y = n + (i - 1) * r * .2;
 		}), !0);
 	}
-}, bf = o + s, xf = [
+}, Of = o + s, kf = [
 	.62,
 	.63,
 	.66
-], Sf;
-function Cf() {
-	if (!Sf) {
+], Af;
+function jf() {
+	if (!Af) {
 		let e = document.createElement("canvas");
 		e.width = e.height = 64;
 		let t = e.getContext("2d"), n = t.createRadialGradient(32, 32, 0, 32, 32, 32);
-		n.addColorStop(0, "rgba(255,255,255,.9)"), n.addColorStop(.25, "rgba(255,255,255,.35)"), n.addColorStop(1, "rgba(255,255,255,0)"), t.fillStyle = n, t.fillRect(0, 0, 64, 64), Sf = new Pa(e);
+		n.addColorStop(0, "rgba(255,255,255,.9)"), n.addColorStop(.25, "rgba(255,255,255,.35)"), n.addColorStop(1, "rgba(255,255,255,0)"), t.fillStyle = n, t.fillRect(0, 0, 64, 64), Af = new Pa(e);
 	}
-	return Sf;
+	return Af;
 }
-function wf(e, t, n) {
+function Mf(e, t, n) {
 	let r = .02, i = r + n * Math.tan(t), a = e.map((e) => new za(i, r, n, 40, 8, !0).translate(0, n / 2 + .05, 0).applyQuaternion(new en().setFromUnitVectors(new W(0, 1, 0), new W(e[0], e[2], e[1])))), o = new Vo({
 		transparent: !0,
 		depthWrite: !1,
@@ -15248,108 +15291,108 @@ function wf(e, t, n) {
 	});
 	return new na(Od(a), o);
 }
-var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = class {
-	constructor(n, r, a, s) {
-		this.house = n, this.floor = r, this.level = s, this.group = new $n(), this.picks = [], this.lamps = [], this.openings = [], this.screens = [], this.shades = [], this.waves = [], this.glows = [], this.machines = [], this.spinners = [], this.moving = [], this.walls = [], this.blocks = [], this.attributes = [], this.staticCount = 0, this.sunKey = "", this.sunDirection = "", this.sunAt = 0, this.sunNow = {
+var Nf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Pf = class {
+	constructor(n, r, a, s, c = !1) {
+		this.house = n, this.floor = r, this.level = s, this.patient = c, this.group = new $n(), this.picks = [], this.lamps = [], this.openings = [], this.screens = [], this.shades = [], this.waves = [], this.glows = [], this.machines = [], this.spinners = [], this.moving = [], this.walls = [], this.blocks = [], this.attributes = [], this.staticCount = 0, this.jobDirection = "", this.sunOld = !1, this.sunKey = "", this.sunDirection = "", this.sunAt = 0, this.sunNow = {
 			elevation: 0,
 			azimuth: 0
-		}, this.skyNow = _d, this.stale = !1, this.started = !1, this.layers = [], this.hazes = [], this.view = "cut";
-		let c = new pf(a), u = p(r), d = h(r, u), m = r.height, g = n.outside, _ = r.rooms.filter((e) => !e.outdoor), v = (n) => {
+		}, this.skyNow = _d, this.stale = !1, this.started = !1, this.layers = [], this.hazes = [], this.view = "cut", this.fresh = !1, this.shownAt = 0;
+		let u = new xf(a), d = p(r), m = h(r, d), g = r.height, _ = n.outside, v = r.rooms.filter((e) => !e.outdoor), y = (n) => {
 			let i = -1, a = Infinity;
 			return r.rooms.forEach((r, o) => {
 				let s = Math.abs(t(r.points));
 				!r.outdoor && s < a && e(n, r.points) && (i = o, a = s);
 			}), i;
-		}, y = (t, n) => _.some((r) => e([t, n], r.points));
+		}, b = (t, n) => v.some((r) => e([t, n], r.points));
 		r.rooms.forEach((e, n) => {
 			let r = e.outdoor ? e.points : l(e.points), i = e.outdoor ? -1 : n, a = Math.sign(t(e.points)) || 1;
-			c.polygon(r, e.outdoor ? -.02 - n * 4e-4 : 0, !0, {
+			u.polygon(r, e.outdoor ? -.02 - n * 4e-4 : 0, !0, {
 				mat: e.floor,
 				color: f[e.floor].color,
 				room: i
-			}, Tf), e.outdoor || (c.polygon(r, m, !1, {
+			}, Nf), e.outdoor || (u.polygon(r, g, !1, {
 				mat: "plain@inside",
 				color: "#f3f1ec",
 				room: n
-			}, Tf), r.forEach((t, i) => {
+			}, Nf), r.forEach((t, i) => {
 				let o = r[(i + 1) % r.length], s = e.points[i];
 				e.points[(i + 1) % r.length];
-				let l = Math.hypot(o[0] - t[0], o[1] - t[1]);
-				if (l < .02) return;
-				let u = [(o[0] - t[0]) / l, (o[1] - t[1]) / l], f = [
-					-u[1] * a,
-					u[0] * a,
+				let c = Math.hypot(o[0] - t[0], o[1] - t[1]);
+				if (c < .02) return;
+				let l = [(o[0] - t[0]) / c, (o[1] - t[1]) / c], d = [
+					-l[1] * a,
+					l[0] * a,
 					0
-				], p = d.flatMap(({ opening: e, x: n, y: r, from: i, to: a }) => {
-					let o = Math.abs(-(n - s[0]) * u[1] + (r - s[1]) * u[0]), c = (n - t[0]) * u[0] + (r - t[1]) * u[1], d = (a - i) / 2;
-					return o < .05 && c + d > 0 && c - d < l ? [{
-						from: c - d,
-						to: c + d,
+				], f = m.flatMap(({ opening: e, x: n, y: r, from: i, to: a }) => {
+					let o = Math.abs(-(n - s[0]) * l[1] + (r - s[1]) * l[0]), u = (n - t[0]) * l[0] + (r - t[1]) * l[1], d = (a - i) / 2;
+					return o < .05 && u + d > 0 && u - d < c ? [{
+						from: u - d,
+						to: u + d,
 						low: e.sill,
-						high: Math.min(e.sill + e.height, m)
+						high: Math.min(e.sill + e.height, g)
 					}] : [];
 				});
-				this.wall(c, [t[0], t[1]], u, f, l, 0, m, p, {
+				this.wall(u, [t[0], t[1]], l, d, c, 0, g, f, {
 					color: e.wall,
 					room: n
 				});
-				let h = p.filter((e) => e.low < .05).sort((e, t) => e.from - t.from), g = 0;
-				for (let e of [...h, {
-					from: l,
-					to: l
-				}]) e.from - g > .05 && c.patch([
-					t[0] + u[0] * g + f[0] * .012,
-					t[1] + u[1] * g + f[1] * .012,
+				let p = f.filter((e) => e.low < .05).sort((e, t) => e.from - t.from), h = 0;
+				for (let e of [...p, {
+					from: c,
+					to: c
+				}]) e.from - h > .05 && u.patch([
+					t[0] + l[0] * h + d[0] * .012,
+					t[1] + l[1] * h + d[1] * .012,
 					0
 				], [
-					u[0] * (e.from - g),
-					u[1] * (e.from - g),
+					l[0] * (e.from - h),
+					l[1] * (e.from - h),
 					0
 				], [
 					0,
 					0,
 					.09
-				], f, {
+				], d, {
 					color: "#f6f5f1",
 					room: n
-				}, [0, 0], .3), g = e.to;
+				}, [0, 0], .3), h = e.to;
 			}));
 		});
-		for (let e of u) {
-			let t = d.filter((t) => t.run === e).map((e) => ({
+		for (let e of d) {
+			let t = m.filter((t) => t.run === e).map((e) => ({
 				from: e.from,
 				to: e.to,
 				low: e.opening.sill,
-				high: Math.min(e.opening.sill + e.opening.height, m)
+				high: Math.min(e.opening.sill + e.opening.height, g)
 			})), n = (t, n) => {
-				let r = (r) => y(t[0] + e.dir[0] * n * .1 + e.out[0] * r, t[1] + e.dir[1] * n * .1 + e.out[1] * r);
+				let r = (r) => b(t[0] + e.dir[0] * n * .1 + e.out[0] * r, t[1] + e.dir[1] * n * .1 + e.out[1] * r);
 				return !r(.1) && !r(-.1);
-			}, r = e.exterior && n(e.a, -1) ? bf : 0, i = e.exterior && n(e.b, 1) ? bf : 0, a = e.length + r + i, l = e.dir, u = e.out, f = e.a[0] - l[0] * r, p = e.a[1] - l[1] * r;
-			e.exterior && this.wall(c, [f + u[0] * bf, p + u[1] * bf], l, [
-				u[0],
-				u[1],
+			}, r = e.exterior && n(e.a, -1) ? Of : 0, i = e.exterior && n(e.b, 1) ? Of : 0, a = e.length + r + i, c = e.dir, l = e.out, d = e.a[0] - c[0] * r, f = e.a[1] - c[1] * r;
+			e.exterior && this.wall(u, [d + l[0] * Of, f + l[1] * Of], c, [
+				l[0],
+				l[1],
 				0
-			], a, s ? -.3 : -.12, m, t.map((e) => ({
+			], a, s ? -.3 : -.12, g, t.map((e) => ({
 				...e,
 				from: e.from + r,
 				to: e.to + r
 			})), {
-				mat: g.wall === "plaster" ? "plain" : g.wall,
-				color: g.color,
+				mat: _.wall === "plaster" ? "plain" : _.wall,
+				color: _.color,
 				room: -1
 			});
-			let h = -o, _ = e.exterior ? bf : o;
-			c.patch([
-				f + u[0] * h,
-				p + u[1] * h,
-				m
+			let p = -o, h = e.exterior ? Of : o;
+			u.patch([
+				d + l[0] * p,
+				f + l[1] * p,
+				g
 			], [
-				l[0] * a,
-				l[1] * a,
+				c[0] * a,
+				c[1] * a,
 				0
 			], [
-				u[0] * (_ - h),
-				u[1] * (_ - h),
+				l[0] * (h - p),
+				l[1] * (h - p),
 				0
 			], [
 				0,
@@ -15362,23 +15405,23 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 			}, [0, 0], .5), this.walls.push({
 				ax: e.a[0],
 				ay: e.a[1],
-				dx: l[0],
-				dy: l[1],
+				dx: c[0],
+				dy: c[1],
 				length: e.length,
-				height: m,
+				height: g,
 				holes: []
 			});
 		}
 		r.items.forEach((e, t) => {
-			let n = i(e, m);
-			ef(c, e, v([e.x, e.y]), t, n), this.blocks.push(...tf(e, t, n));
+			let n = i(e, g);
+			lf(u, e, y([e.x, e.y]), t, n), this.blocks.push(...uf(e, t, n));
 		});
-		for (let e of d) this.opening(c, e, this.walls[u.indexOf(e.run)], v([e.x - e.run.out[0] * .3, e.y - e.run.out[1] * .3]), v([e.x + e.run.out[0] * .3, e.y + e.run.out[1] * .3]));
-		for (let e of r.lamps) this.lamp(c, e, v([e.x, e.y]));
+		for (let e of m) this.opening(u, e, this.walls[d.indexOf(e.run)], y([e.x - e.run.out[0] * .3, e.y - e.run.out[1] * .3]), y([e.x + e.run.out[0] * .3, e.y + e.run.out[1] * .3]));
+		for (let e of r.lamps) this.lamp(u, e, y([e.x, e.y]));
 		for (let e of r.items) this.item(e);
-		this.roofs(c), s || this.ground(c), this.finish(c), r.rooms.forEach((e) => {
+		this.roofs(u), s || this.ground(u), this.finish(u), r.rooms.forEach((e) => {
 			e.air?.length && !e.outdoor && this.haze(e);
-		}), this.group.position.y = s, this.indoors = y;
+		}), this.group.position.y = s, this.indoors = b;
 	}
 	haze(e) {
 		let t = l(e.points, -.02), n = t.map(([e, t]) => new U(e, t)), r = Do.triangulateShape(n, []), i = new Ri({
@@ -15444,7 +15487,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 		}), s = new na(e, o);
 		return this.moving.push({
 			material: o,
-			color: df(t),
+			color: yf(t),
 			at: n,
 			room: r
 		}), s;
@@ -15454,7 +15497,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 			let n = new Ri();
 			return this.moving.push({
 				material: n,
-				color: df(r),
+				color: yf(r),
 				at: e,
 				room: t
 			}), n;
@@ -15477,7 +15520,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 		}, this.group.add(u), this.picks.push(u);
 	}
 	opening(e, t, r, i, a) {
-		let { opening: s, run: c, x: l, y: u } = t, f = t.to - t.from, p = Math.min(s.sill + s.height, this.floor.height), m = p - s.sill, h = s.sill, _ = Math.atan2(c.dir[1], c.dir[0]), v = _ * 180 / Math.PI, y = Math.sign(-c.dir[1] * c.out[0] + c.dir[0] * c.out[1]) || 1, b = c.exterior ? bf : o, x = b + o, S = this.house.outside.frame, C = d(s.kind), w = g(s.kind), T = s.flip ? -1 : 1, E = s.swing ? -1 : 1, D = (e) => [
+		let { opening: s, run: c, x: l, y: u } = t, f = t.to - t.from, p = Math.min(s.sill + s.height, this.floor.height), m = p - s.sill, h = s.sill, _ = Math.atan2(c.dir[1], c.dir[0]), v = _ * 180 / Math.PI, y = Math.sign(-c.dir[1] * c.out[0] + c.dir[0] * c.out[1]) || 1, b = c.exterior ? Of : o, x = b + o, S = this.house.outside.frame, C = d(s.kind), w = g(s.kind), T = s.flip ? -1 : 1, E = s.swing ? -1 : 1, D = (e) => [
 			l + c.out[0] * e,
 			u + c.out[1] * e,
 			h + m / 2
@@ -15694,7 +15737,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 			});
 		}
 		let ae = (e, t, n, r, a, o, s, l = {}) => {
-			let u = lf(t).clone();
+			let u = _f(t).clone();
 			u.needsUpdate = !0;
 			let d = this.mesh(new Ra(r, 1, .025).translate(0, -.5, 0), e, D(n), c.exterior && n > .1 ? -1 : i, u, l);
 			N(d, 0, O(n), s), j.push(() => {
@@ -15702,7 +15745,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 				d.scale.y = e, u.repeat.set(1, e / .4);
 			});
 		};
-		s.kind === "garage" && ae(Df(S), "slats", .06, f - .08, m - .05, () => 1 - A.open, p - .04);
+		s.kind === "garage" && ae(Ff(S), "slats", .06, f - .08, m - .05, () => 1 - A.open, p - .04);
 		let oe = n(s);
 		oe.forEach((t, n) => {
 			if (!t) return;
@@ -15735,7 +15778,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 					});
 					break;
 				case "awning": {
-					let e = this.mesh(new Ra(f + .4, .02, 1).translate(0, 0, .5), "#b98a5a", D(b + .6), g, lf("boards"));
+					let e = this.mesh(new Ra(f + .4, .02, 1).translate(0, 0, .5), "#b98a5a", D(b + .6), g, _f("boards"));
 					N(e, 0, O(b), p + .12), e.rotation.x = y * .32, y < 0 && (e.rotation.y = Math.PI), j.push(() => {
 						e.scale.z = .08 + 1.7 * r();
 					}), s(b + .06, p + .06, f + .44, .12, "#d6d3cc", g, .03);
@@ -15784,7 +15827,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 			high: p,
 			pass: (e, n) => {
 				let r = (e - t.from) / f, i = (n - h) / m;
-				return s.kind === "slidingdoor" ? +(T > 0 ? r < A.open : r > 1 - A.open) : s.kind === "frontdoor" && A.open <= .4 ? r > .18 && r < .82 && i > .42 && i < .92 ? .75 : 0 : w ? +(A.open > .4) : s.bars && (s.kind === "french" || s.kind === "gardendoor") && A.open <= .4 && i < .2 ? 0 : s.kind === "garage" ? +(i < A.open) : Ud(oe[0]?.kind, A.closed, r, i) * Ud(oe[1]?.kind, A.closed2, r, i);
+				return s.kind === "slidingdoor" ? +(T > 0 ? r < A.open : r > 1 - A.open) : s.kind === "frontdoor" && A.open <= .4 ? r > .18 && r < .82 && i > .42 && i < .92 ? .75 : 0 : w ? +(A.open > .4) : s.bars && (s.kind === "french" || s.kind === "gardendoor") && A.open <= .4 && i < .2 ? 0 : s.kind === "garage" ? +(i < A.open) : Zd(oe[0]?.kind, A.closed, r, i) * Zd(oe[1]?.kind, A.closed2, r, i);
 			}
 		};
 		r.holes.push(se);
@@ -15822,7 +15865,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 		let h = new Ri();
 		this.moving.push({
 			material: h,
-			color: df("#f1e9da"),
+			color: yf("#f1e9da"),
 			at: [
 				r,
 				i,
@@ -15838,7 +15881,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 			], n);
 			t.position.set(r, e.z, i), this.group.add(t);
 			let a = new ji(new _i({
-				map: Cf(),
+				map: jf(),
 				blending: 2,
 				transparent: !0,
 				depthWrite: !1,
@@ -16018,7 +16061,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 		], n);
 		b.name = `lamp_${t.id}`, b.position.set(h, p, g), _ && y || (b.rotation.y = -d), this.group.add(b);
 		let x = new ji(new _i({
-			map: Cf(),
+			map: jf(),
 			blending: 2,
 			transparent: !0,
 			depthWrite: !1,
@@ -16034,7 +16077,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 			0,
 			-1
 		]] : [];
-		n < 0 && w.length && !v(t.kind) && C < 175 && (S = wf(w, Math.min(C, 90) / 2 * Math.PI / 180, 1.8), S.position.set(l, i, u), S.userData.air = !0, S.renderOrder = 3, S.visible = !1, this.group.add(S)), this.lamps.push({
+		n < 0 && w.length && !v(t.kind) && C < 175 && (S = Mf(w, Math.min(C, 90) / 2 * Math.PI / 180, 1.8), S.position.set(l, i, u), S.userData.air = !0, S.renderOrder = 3, S.visible = !1, this.group.add(S)), this.lamps.push({
 			lamp: t,
 			room: n,
 			now: [
@@ -16094,9 +16137,9 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 				on: !1
 			});
 		}
-		let l = _f.of(t);
+		let l = Tf.of(t);
 		l && (s(l.mesh, 0, 0, 0), this.waves.push(l));
-		let u = yf.of(t, Cf());
+		let u = Df.of(t, jf());
 		if (u) {
 			for (let e of u.sprites) s(e, e.position.x, e.position.z, e.position.y);
 			this.glows.push(u);
@@ -16172,7 +16215,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 	roofs(e) {
 		let t = this.house.outside;
 		this.floor.roofs.forEach((n, r) => e.at(n.x, n.y, this.floor.height + r * .004, n.angle, () => {
-			let r = n.w / 2 + bf, i = n.d / 2 + bf, a = .32, o = Math.tan(n.pitch * Math.PI / 180), s = {
+			let r = n.w / 2 + Of, i = n.d / 2 + Of, a = .32, o = Math.tan(n.pitch * Math.PI / 180), s = {
 				mat: "roof@roof",
 				color: n.color,
 				room: -1
@@ -16450,7 +16493,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 			u.setAttribute("position", new Ur(c, 3)), u.setAttribute("uv", new Ur(new Float32Array(n.uv), 2)), u.setAttribute("color", d), u.setIndex(n.index);
 			let f = new na(u, new Ri({
 				vertexColors: !0,
-				map: lf(e),
+				map: _f(e),
 				side: e === "leaves" || e === "glass" || e.endsWith("@roof") ? 2 : 0,
 				...e === "glass" ? {
 					transparent: !0,
@@ -16466,12 +16509,12 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 		}
 		this.moving.forEach((e, t) => {
 			i.set(e.at, (n + t) * 3), this.base.set(e.color, (n + t) * 3), this.rooms[n + t] = e.room;
-		}), this.free = e.cell > .3 ? new Float32Array(n).fill(.9) : Rd(this.walls, this.blocks, {
+		});
+		let c = {
 			...this.points,
 			count: n
-		});
-		let c = new Float32Array(r).fill(1);
-		c.set(this.free), this.free = c;
+		}, l = new Float32Array(r).fill(1);
+		this.free = l, e.cell > .3 || this.patient ? l.fill(.9, 0, n) : l.set(Gd(this.walls, this.blocks, c)), e.cell <= .3 && this.patient && (this.corners = Kd(this.walls, this.blocks, c));
 	}
 	plain() {
 		for (let e of this.openings) e.closed = 0, e.closed2 = 0, e.open = 0, e.show();
@@ -16586,10 +16629,34 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 		r && (this.stale = !0);
 		let i = this.stale && !this.openings.some((e) => e.closed !== e.closedAim || e.closed2 !== e.closed2Aim || e.open !== e.openAim);
 		if (i) {
-			for (let e of this.lamps) e.reach = void 0;
+			for (let e of this.lamps) e.old = !0, e.job = void 0;
 			this.stale = !1;
 		}
-		return (r && performance.now() - this.sunAt > 90 || i) && (this.sunKey = "", this.sunDirection = ""), (n || r || i || this.sunKey !== this.keyOfSun()) && this.compose(i), t;
+		return (r && performance.now() - this.sunAt > 90 || i) && (this.sunKey = "", this.sunOld = !0, this.sunAt = performance.now()), (n || r || i || this.sunKey !== this.keyOfSun()) && this.compose(i), t;
+	}
+	get dark() {
+		return this.started && (!!this.corners || !!this.sunJob || this.lamps.some((e) => this.waits(e)));
+	}
+	waits(e) {
+		return (!e.reach || !!e.old) && e.now.some((e) => e > .002);
+	}
+	shineOf(e) {
+		return Ud(Md(e.lamp, this.floor.height, e.room >= 0), this.walls, this.blocks, this.points);
+	}
+	work(e) {
+		let t = performance.now() + e, n = this.fresh;
+		for (; this.dark && performance.now() < t;) {
+			let e = t - performance.now();
+			if (this.corners) this.corners(e) && (this.free.set(this.corners.out), this.corners = void 0, n = !0);
+			else if (this.sunJob) {
+				let t = this.sunJob(e);
+				t && (this.sun = t, this.sunJob = void 0, this.sunDirection = this.jobDirection, n = !0);
+			} else {
+				let t = this.lamps.find((e) => this.waits(e)), r = (t.job ??= this.shineOf(t))(e);
+				r && (t.reach = r, t.old = !1, t.job = void 0, n = !0);
+			}
+		}
+		return n && (!this.dark || performance.now() - this.shownAt > 500) ? (this.compose(!1), n = !1, this.shownAt = performance.now(), this.fresh = !1, !0) : (this.fresh = n, !1);
 	}
 	keyOfSun() {
 		return `${Math.round(this.sunNow.elevation)}/${Math.round(this.sunNow.azimuth / 2)}/${Math.round(Td(this.skyNow) * 20)}/${Math.round(Ed(this.skyNow) * 20)}/${Math.round(this.skyNow.snow * 10)}`;
@@ -16599,7 +16666,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 		for (let { placed: t, closed: i, closed2: a, open: o } of this.openings) {
 			let s = t.opening;
 			if (!t.run.exterior || g(s.kind) && s.kind !== "frontdoor" && o < .4) continue;
-			let c = n(s), l = s.kind === "garage" ? o : s.kind === "frontdoor" ? Math.max(o, .3) : (c[0] ? Wd(c[0].kind, i) : 1) * (c[1] ? Wd(c[1].kind, a) : 1), u = this.floor.rooms.findIndex((n) => !n.outdoor && e([t.x - t.run.out[0] * .3, t.y - t.run.out[1] * .3], n.points));
+			let c = n(s), l = s.kind === "garage" ? o : s.kind === "frontdoor" ? Math.max(o, .3) : (c[0] ? Qd(c[0].kind, i) : 1) * (c[1] ? Qd(c[1].kind, a) : 1), u = this.floor.rooms.findIndex((n) => !n.outdoor && e([t.x - t.run.out[0] * .3, t.y - t.run.out[1] * .3], n.points));
 			u >= 0 && (r[u] += (t.to - t.from) * s.height * l);
 		}
 		let i = this.floor.rooms.map((e, n) => Math.min(1, r[n] / Math.max(Math.abs(t(e.points)) * .12, .5)));
@@ -16613,9 +16680,9 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 		return i;
 	}
 	compose(n) {
-		let { light: r, base: i, color: a, points: o, rooms: s, free: c } = this, l = Bd(this.sunNow.elevation).map((e) => .07 + e * .95 * Ed(this.skyNow)), u = this.windows(), d = o.count, f = o.normal, p = this.floor.rooms.map((e, t) => Bd(this.sunNow.elevation, u[t]).slice());
-		for (let e of this.lamps) if (e.now.some((e) => e > .002) && (e.reach ??= Id(Md(e.lamp, this.floor.height, e.room >= 0), this.walls, this.blocks, o), e.room >= 0)) {
-			let n = this.floor.rooms[e.room].points, r = Math.abs(t(n)), i = n.reduce((e, t, r) => e + Math.hypot(n[(r + 1) % n.length][0] - t[0], n[(r + 1) % n.length][1] - t[1]), 0), a = zd(e.lamp.lumen, r * 2 + i * this.floor.height);
+		let { light: r, base: i, color: a, points: o, rooms: s, free: c } = this, l = Jd(this.sunNow.elevation).map((e) => .07 + e * .95 * Ed(this.skyNow)), u = this.windows(), d = o.count, f = o.normal, p = this.floor.rooms.map((e, t) => Jd(this.sunNow.elevation, u[t]).slice());
+		for (let e of this.lamps) if (e.now.some((e) => e > .002) && (!this.patient && this.waits(e) && (e.reach = this.shineOf(e)(Infinity), e.old = !1), e.room >= 0)) {
+			let n = this.floor.rooms[e.room].points, r = Math.abs(t(n)), i = n.reduce((e, t, r) => e + Math.hypot(n[(r + 1) % n.length][0] - t[0], n[(r + 1) % n.length][1] - t[1]), 0), a = qd(e.lamp.lumen, r * 2 + i * this.floor.height);
 			for (let t = 0; t < 3; t++) p[e.room][t] += a * e.now[t] * 1.6;
 		}
 		for (let { item: t, on: n } of this.screens) if (n) {
@@ -16623,7 +16690,7 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 			n >= 0 && (p[n][0] += .015, p[n][1] += .022, p[n][2] += .035);
 		}
 		for (let e = 0, t = 0; e < d; e++, t += 3) {
-			let n = s[e] === -2 ? xf : s[e] < 0 ? l : p[s[e]], i = .86 + .1 * f[t + 2] + .05 * f[t] - .03 * f[t + 1], a = c[e] * i;
+			let n = s[e] === -2 ? kf : s[e] < 0 ? l : p[s[e]], i = .86 + .1 * f[t + 2] + .05 * f[t] - .03 * f[t + 1], a = c[e] * i;
 			r[t] = n[0] * a, r[t + 1] = n[1] * a, r[t + 2] = n[2] * a;
 		}
 		for (let { reach: e, now: t } of this.lamps) if (e && t.some((e) => e > .002)) for (let n = 0; n < e.index.length; n++) {
@@ -16631,16 +16698,16 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 			r[i] += a * t[0], r[i + 1] += a * t[1], r[i + 2] += a * t[2];
 		}
 		let m = this.keyOfSun(), h = m.split("/").slice(0, 2).join("/");
-		if (this.sunKey = m, this.sunDirection !== h || !this.sun) {
+		if (this.sunKey = m, this.sunDirection !== h || !this.sun || this.sunOld) {
 			let e = this.sunNow.elevation * Math.PI / 180, t = (this.sunNow.azimuth - this.house.north) * Math.PI / 180;
-			this.sun = Ld([
+			this.sunJob || (this.sunJob = Wd([
 				Math.sin(t) * Math.cos(e),
 				-Math.cos(t) * Math.cos(e),
 				Math.sin(e)
-			], this.walls, this.blocks, o, this.floor.height, this.indoors), this.sunDirection = h, this.sunAt = performance.now();
+			], this.walls, this.blocks, o, this.floor.height, this.indoors), this.jobDirection = h, this.sunOld = !1), this.patient || (this.sun = this.sunJob(Infinity), this.sunJob = void 0, this.sunDirection = h);
 		}
-		let g = Td(this.skyNow), _ = Vd(this.sunNow.elevation).map((e) => e * g);
-		if (_[0] > .003) for (let e = 0; e < this.sun.index.length; e++) {
+		let g = Td(this.skyNow), _ = Yd(this.sunNow.elevation).map((e) => e * g);
+		if (_[0] > .003 && this.sun) for (let e = 0; e < this.sun.index.length; e++) {
 			let t = this.sun.index[e] * 3, n = this.sun.value[e];
 			r[t] += n * _[0], r[t + 1] += n * _[1], r[t + 2] += n * _[2];
 		}
@@ -16704,37 +16771,37 @@ var Tf = (e) => Do.triangulateShape(e.map(([e, t]) => new U(e, t)), []), Ef = cl
 		this.group.traverse((e) => {
 			let t = e;
 			t.geometry?.dispose?.();
-			for (let e of [t.material].flat()) e && (e.map && e.map.isCanvasTexture && !this.layers.some((e) => e.mesh === t) && e.map !== Sf && e.map.dispose(), e.dispose());
+			for (let e of [t.material].flat()) e && (e.map && e.map.isCanvasTexture && !this.layers.some((e) => e.mesh === t) && e.map !== Af && e.map.dispose(), e.dispose());
 		}), this.group.removeFromParent();
 	}
-}, Df = (e) => "#" + [
+}, Ff = (e) => "#" + [
 	1,
 	3,
 	5
-].map((t) => Math.min(255, Math.round(parseInt(e.slice(t, t + 2), 16) * 1.9 + 20)).toString(16).padStart(2, "0")).join(""), Of = (e) => [
+].map((t) => Math.min(255, Math.round(parseInt(e.slice(t, t + 2), 16) * 1.9 + 20)).toString(16).padStart(2, "0")).join(""), If = (e) => [
 	"light",
 	"switch",
 	"input_boolean",
 	"group"
-].includes(e.split(".")[0]), kf = (e, t) => e.area && t?.areas?.[e.area]?.name || e.name, Af = (n, r) => n.rooms.filter((t) => e(r, t.points)).sort((e, n) => Math.abs(t(e.points)) - Math.abs(t(n.points)))[0];
-function jf(e) {
+].includes(e.split(".")[0]), Lf = (e, t) => e.area && t?.areas?.[e.area]?.name || e.name, Rf = (n, r) => n.rooms.filter((t) => e(r, t.points)).sort((e, n) => Math.abs(t(e.points)) - Math.abs(t(n.points)))[0];
+function zf(e) {
 	let t = e?.attributes.entity_id;
 	return Array.isArray(t) ? t.filter((e) => typeof e == "string") : [];
 }
-var Mf = (e) => Object.values(e).filter((e) => !!e && [
+var Bf = (e) => Object.values(e).filter((e) => !!e && [
 	"light",
 	"switch",
 	"group"
-].includes(e.entity_id.split(".")[0]) && (jf(e).some(Of) || !!e.attributes.is_hue_group || !!e.attributes.is_deconz_group)).sort((t, n) => m(e, t.entity_id).localeCompare(m(e, n.entity_id))), Nf = (e) => `group:${e.id}`;
-function Pf(e, t, n) {
+].includes(e.entity_id.split(".")[0]) && (zf(e).some(If) || !!e.attributes.is_hue_group || !!e.attributes.is_deconz_group)).sort((t, n) => m(e, t.entity_id).localeCompare(m(e, n.entity_id))), Vf = (e) => `group:${e.id}`;
+function Hf(e, t, n) {
 	if (!e.startsWith("group:")) return {
 		ref: e,
 		name: m(n, e),
 		entities: [e],
-		group: jf(n[e]).length > 0,
+		group: zf(n[e]).length > 0,
 		own: !1
 	};
-	let r = t.groups?.find((t) => Nf(t) === e);
+	let r = t.groups?.find((t) => Vf(t) === e);
 	return r && {
 		ref: e,
 		name: r.name,
@@ -16743,17 +16810,17 @@ function Pf(e, t, n) {
 		own: !0
 	};
 }
-function Ff(e, t, n, r, i) {
-	let a = t.lamps.filter((n) => Af(t, [n.x, n.y])?.id === e.id).flatMap(y), o = e.area ? Object.entries(i?.entities || {}).filter(([t, n]) => n && t.startsWith("light.") && r[t] && !n.hidden && !n.entity_category && (n.area_id || n.device_id && i?.devices?.[n.device_id]?.area_id) === e.area).map(([e]) => e).sort((e, t) => m(r, e).localeCompare(m(r, t))) : [], s = [.../* @__PURE__ */ new Set([...a, ...o])], c = new Set(s.flatMap((e) => jf(r[e])));
+function Uf(e, t, n, r, i) {
+	let a = t.lamps.filter((n) => Rf(t, [n.x, n.y])?.id === e.id).flatMap(y), o = e.area ? Object.entries(i?.entities || {}).filter(([t, n]) => n && t.startsWith("light.") && r[t] && !n.hidden && !n.entity_category && (n.area_id || n.device_id && i?.devices?.[n.device_id]?.area_id) === e.area).map(([e]) => e).sort((e, t) => m(r, e).localeCompare(m(r, t))) : [], s = [.../* @__PURE__ */ new Set([...a, ...o])], c = new Set(s.flatMap((e) => zf(r[e])));
 	s = s.filter((e) => !c.has(e));
 	for (let e of n.groups || []) if (e.entities.length > 1 && e.entities.every((e) => s.includes(e))) {
 		let t = s.findIndex((t) => e.entities.includes(t));
-		s[t] = Nf(e), s = s.filter((t) => !e.entities.includes(t));
+		s[t] = Vf(e), s = s.filter((t) => !e.entities.includes(t));
 	}
 	return s;
 }
-var If = (e, t, n, r, i) => (e.lights || Ff(e, t, n, r, i)).map((e) => Pf(e, n, r)).filter((e) => !!e);
-function Lf(e, t) {
+var Wf = (e, t, n, r, i) => (e.lights || Uf(e, t, n, r, i)).map((e) => Hf(e, n, r)).filter((e) => !!e);
+function Gf(e, t) {
 	let n = e.entities.map((e) => t[e]).filter((e) => e?.state === "on"), r = n.filter((e) => typeof e.attributes.brightness == "number"), i = e.entities.filter((e) => e.startsWith("light.") && (t[e]?.attributes.supported_color_modes || []).some((e) => e !== "onoff"));
 	return {
 		on: n.length > 0,
@@ -16763,7 +16830,7 @@ function Lf(e, t) {
 	};
 }
 // node_modules/three/examples/jsm/controls/OrbitControls.js
-var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = new Li(), Hf = new mi(), Uf = Math.cos(70 * $t.DEG2RAD), Wf = new W(), Gf = 2 * Math.PI, $ = {
+var Kf = { type: "change" }, qf = { type: "start" }, Jf = { type: "end" }, Yf = new Li(), Xf = new mi(), Zf = Math.cos(70 * $t.DEG2RAD), Qf = new W(), $f = 2 * Math.PI, $ = {
 	NONE: -1,
 	ROTATE: 0,
 	DOLLY: 1,
@@ -16772,7 +16839,7 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 	TOUCH_PAN: 4,
 	TOUCH_DOLLY_PAN: 5,
 	TOUCH_DOLLY_ROTATE: 6
-}, Kf = 1e-6, qf = class extends Qs {
+}, ep = 1e-6, tp = class extends Qs {
 	constructor(e, t = null) {
 		super(e, t), this.state = $.NONE, this.target = new W(), this.cursor = new W(), this.minDistance = 0, this.maxDistance = Infinity, this.minZoom = 0, this.maxZoom = Infinity, this.minTargetRadius = 0, this.maxTargetRadius = Infinity, this.minPolarAngle = 0, this.maxPolarAngle = Math.PI, this.minAzimuthAngle = -Infinity, this.maxAzimuthAngle = Infinity, this.enableDamping = !1, this.dampingFactor = .05, this.enableZoom = !0, this.zoomSpeed = 1, this.enableRotate = !0, this.rotateSpeed = 1, this.keyRotateSpeed = 1, this.enablePan = !0, this.panSpeed = 1, this.screenSpacePanning = !0, this.keyPanSpeed = 7, this.zoomToCursor = !1, this.autoRotate = !1, this.autoRotateSpeed = 2, this.keys = {
 			LEFT: "ArrowLeft",
@@ -16786,7 +16853,7 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 		}, this.touches = {
 			ONE: E.ROTATE,
 			TWO: E.DOLLY_PAN
-		}, this.target0 = this.target.clone(), this.position0 = this.object.position.clone(), this.zoom0 = this.object.zoom, this._cursorStyle = "", this._domElementKeyEvents = null, this._lastPosition = new W(), this._lastQuaternion = new en(), this._lastTargetPosition = new W(), this._quat = new en().setFromUnitVectors(e.up, new W(0, 1, 0)), this._quatInverse = this._quat.clone().invert(), this._spherical = new Zs(), this._sphericalDelta = new Zs(), this._scale = 1, this._panOffset = new W(), this._rotateStart = new U(), this._rotateEnd = new U(), this._rotateDelta = new U(), this._panStart = new U(), this._panEnd = new U(), this._panDelta = new U(), this._dollyStart = new U(), this._dollyEnd = new U(), this._dollyDelta = new U(), this._dollyDirection = new W(), this._mouse = new U(), this._performCursorZoom = !1, this._pointers = [], this._pointerPositions = {}, this._controlActive = !1, this._onPointerMove = Yf.bind(this), this._onPointerDown = Jf.bind(this), this._onPointerUp = Xf.bind(this), this._onContextMenu = rp.bind(this), this._onMouseWheel = $f.bind(this), this._onKeyDown = ep.bind(this), this._onTouchStart = tp.bind(this), this._onTouchMove = np.bind(this), this._onMouseDown = Zf.bind(this), this._onMouseMove = Qf.bind(this), this._interceptControlDown = ip.bind(this), this._interceptControlUp = ap.bind(this), this.domElement !== null && this.connect(this.domElement), this.update();
+		}, this.target0 = this.target.clone(), this.position0 = this.object.position.clone(), this.zoom0 = this.object.zoom, this._cursorStyle = "", this._domElementKeyEvents = null, this._lastPosition = new W(), this._lastQuaternion = new en(), this._lastTargetPosition = new W(), this._quat = new en().setFromUnitVectors(e.up, new W(0, 1, 0)), this._quatInverse = this._quat.clone().invert(), this._spherical = new Zs(), this._sphericalDelta = new Zs(), this._scale = 1, this._panOffset = new W(), this._rotateStart = new U(), this._rotateEnd = new U(), this._rotateDelta = new U(), this._panStart = new U(), this._panEnd = new U(), this._panDelta = new U(), this._dollyStart = new U(), this._dollyEnd = new U(), this._dollyDelta = new U(), this._dollyDirection = new W(), this._mouse = new U(), this._performCursorZoom = !1, this._pointers = [], this._pointerPositions = {}, this._controlActive = !1, this._onPointerMove = rp.bind(this), this._onPointerDown = np.bind(this), this._onPointerUp = ip.bind(this), this._onContextMenu = dp.bind(this), this._onMouseWheel = sp.bind(this), this._onKeyDown = cp.bind(this), this._onTouchStart = lp.bind(this), this._onTouchMove = up.bind(this), this._onMouseDown = ap.bind(this), this._onMouseMove = op.bind(this), this._interceptControlDown = fp.bind(this), this._interceptControlUp = pp.bind(this), this.domElement !== null && this.connect(this.domElement), this.update();
 	}
 	set cursorStyle(e) {
 		this._cursorStyle = e, e === "grab" ? this.domElement.style.cursor = "grab" : this.domElement.style.cursor = "";
@@ -16825,7 +16892,7 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 		this.target0.copy(this.target), this.position0.copy(this.object.position), this.zoom0 = this.object.zoom;
 	}
 	reset() {
-		this.target.copy(this.target0), this.object.position.copy(this.position0), this.object.zoom = this.zoom0, this._sphericalDelta.set(0, 0, 0), this._panOffset.set(0, 0, 0), this.object.updateProjectionMatrix(), this.dispatchEvent(Rf), this.update(), this.state = $.NONE;
+		this.target.copy(this.target0), this.object.position.copy(this.position0), this.object.zoom = this.zoom0, this._sphericalDelta.set(0, 0, 0), this._panOffset.set(0, 0, 0), this.object.updateProjectionMatrix(), this.dispatchEvent(Kf), this.update(), this.state = $.NONE;
 	}
 	pan(e, t) {
 		this._pan(e, t), this.update();
@@ -16844,19 +16911,19 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 	}
 	update(e = null) {
 		let t = this.object.position;
-		Wf.copy(t).sub(this.target), Wf.applyQuaternion(this._quat), this._spherical.setFromVector3(Wf), this.autoRotate && this.state === $.NONE && this._rotateLeft(this._getAutoRotationAngle(e)), this.enableDamping ? (this._spherical.theta += this._sphericalDelta.theta * this.dampingFactor, this._spherical.phi += this._sphericalDelta.phi * this.dampingFactor) : (this._spherical.theta += this._sphericalDelta.theta, this._spherical.phi += this._sphericalDelta.phi);
+		Qf.copy(t).sub(this.target), Qf.applyQuaternion(this._quat), this._spherical.setFromVector3(Qf), this.autoRotate && this.state === $.NONE && this._rotateLeft(this._getAutoRotationAngle(e)), this.enableDamping ? (this._spherical.theta += this._sphericalDelta.theta * this.dampingFactor, this._spherical.phi += this._sphericalDelta.phi * this.dampingFactor) : (this._spherical.theta += this._sphericalDelta.theta, this._spherical.phi += this._sphericalDelta.phi);
 		let n = this.minAzimuthAngle, r = this.maxAzimuthAngle;
-		isFinite(n) && isFinite(r) && (n < -Math.PI ? n += Gf : n > Math.PI && (n -= Gf), r < -Math.PI ? r += Gf : r > Math.PI && (r -= Gf), n <= r ? this._spherical.theta = Math.max(n, Math.min(r, this._spherical.theta)) : this._spherical.theta = this._spherical.theta > (n + r) / 2 ? Math.max(n, this._spherical.theta) : Math.min(r, this._spherical.theta)), this._spherical.phi = Math.max(this.minPolarAngle, Math.min(this.maxPolarAngle, this._spherical.phi)), this._spherical.makeSafe(), this.enableDamping === !0 ? this.target.addScaledVector(this._panOffset, this.dampingFactor) : this.target.add(this._panOffset), this.target.sub(this.cursor), this.target.clampLength(this.minTargetRadius, this.maxTargetRadius), this.target.add(this.cursor);
+		isFinite(n) && isFinite(r) && (n < -Math.PI ? n += $f : n > Math.PI && (n -= $f), r < -Math.PI ? r += $f : r > Math.PI && (r -= $f), n <= r ? this._spherical.theta = Math.max(n, Math.min(r, this._spherical.theta)) : this._spherical.theta = this._spherical.theta > (n + r) / 2 ? Math.max(n, this._spherical.theta) : Math.min(r, this._spherical.theta)), this._spherical.phi = Math.max(this.minPolarAngle, Math.min(this.maxPolarAngle, this._spherical.phi)), this._spherical.makeSafe(), this.enableDamping === !0 ? this.target.addScaledVector(this._panOffset, this.dampingFactor) : this.target.add(this._panOffset), this.target.sub(this.cursor), this.target.clampLength(this.minTargetRadius, this.maxTargetRadius), this.target.add(this.cursor);
 		let i = !1;
 		if (this.zoomToCursor && this._performCursorZoom || this.object.isOrthographicCamera) this._spherical.radius = this._clampDistance(this._spherical.radius);
 		else {
 			let e = this._spherical.radius;
 			this._spherical.radius = this._clampDistance(this._spherical.radius * this._scale), i = e != this._spherical.radius;
 		}
-		if (Wf.setFromSpherical(this._spherical), Wf.applyQuaternion(this._quatInverse), t.copy(this.target).add(Wf), this.object.lookAt(this.target), this.enableDamping === !0 ? (this._sphericalDelta.theta *= 1 - this.dampingFactor, this._sphericalDelta.phi *= 1 - this.dampingFactor, this._panOffset.multiplyScalar(1 - this.dampingFactor)) : (this._sphericalDelta.set(0, 0, 0), this._panOffset.set(0, 0, 0)), this.zoomToCursor && this._performCursorZoom) {
+		if (Qf.setFromSpherical(this._spherical), Qf.applyQuaternion(this._quatInverse), t.copy(this.target).add(Qf), this.object.lookAt(this.target), this.enableDamping === !0 ? (this._sphericalDelta.theta *= 1 - this.dampingFactor, this._sphericalDelta.phi *= 1 - this.dampingFactor, this._panOffset.multiplyScalar(1 - this.dampingFactor)) : (this._sphericalDelta.set(0, 0, 0), this._panOffset.set(0, 0, 0)), this.zoomToCursor && this._performCursorZoom) {
 			let e = null;
 			if (this.object.isPerspectiveCamera) {
-				let t = Wf.length();
+				let t = Qf.length();
 				e = this._clampDistance(t * this._scale);
 				let n = t - e;
 				this.object.position.addScaledVector(this._dollyDirection, n), this.object.updateMatrixWorld(), i = !!n;
@@ -16866,17 +16933,17 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 				let n = this.object.zoom;
 				this.object.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.object.zoom / this._scale)), this.object.updateProjectionMatrix(), i = n !== this.object.zoom;
 				let r = new W(this._mouse.x, this._mouse.y, 0);
-				r.unproject(this.object), this.object.position.sub(r).add(t), this.object.updateMatrixWorld(), e = Wf.length();
+				r.unproject(this.object), this.object.position.sub(r).add(t), this.object.updateMatrixWorld(), e = Qf.length();
 			} else console.warn("WARNING: OrbitControls.js encountered an unknown camera type - zoom to cursor disabled."), this.zoomToCursor = !1;
-			e !== null && (this.screenSpacePanning ? this.target.set(0, 0, -1).transformDirection(this.object.matrix).multiplyScalar(e).add(this.object.position) : (Vf.origin.copy(this.object.position), Vf.direction.set(0, 0, -1).transformDirection(this.object.matrix), Math.abs(this.object.up.dot(Vf.direction)) < Uf ? this.object.lookAt(this.target) : (Hf.setFromNormalAndCoplanarPoint(this.object.up, this.target), Vf.intersectPlane(Hf, this.target))));
+			e !== null && (this.screenSpacePanning ? this.target.set(0, 0, -1).transformDirection(this.object.matrix).multiplyScalar(e).add(this.object.position) : (Yf.origin.copy(this.object.position), Yf.direction.set(0, 0, -1).transformDirection(this.object.matrix), Math.abs(this.object.up.dot(Yf.direction)) < Zf ? this.object.lookAt(this.target) : (Xf.setFromNormalAndCoplanarPoint(this.object.up, this.target), Yf.intersectPlane(Xf, this.target))));
 		} else if (this.object.isOrthographicCamera) {
 			let e = this.object.zoom;
 			this.object.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.object.zoom / this._scale)), e !== this.object.zoom && (this.object.updateProjectionMatrix(), i = !0);
 		}
-		return this._scale = 1, this._performCursorZoom = !1, i || this._lastPosition.distanceToSquared(this.object.position) > Kf || 8 * (1 - this._lastQuaternion.dot(this.object.quaternion)) > Kf || this._lastTargetPosition.distanceToSquared(this.target) > Kf ? (this.dispatchEvent(Rf), this._lastPosition.copy(this.object.position), this._lastQuaternion.copy(this.object.quaternion), this._lastTargetPosition.copy(this.target), !0) : !1;
+		return this._scale = 1, this._performCursorZoom = !1, i || this._lastPosition.distanceToSquared(this.object.position) > ep || 8 * (1 - this._lastQuaternion.dot(this.object.quaternion)) > ep || this._lastTargetPosition.distanceToSquared(this.target) > ep ? (this.dispatchEvent(Kf), this._lastPosition.copy(this.object.position), this._lastQuaternion.copy(this.object.quaternion), this._lastTargetPosition.copy(this.target), !0) : !1;
 	}
 	_getAutoRotationAngle(e) {
-		return e === null ? Gf / 60 / 60 * this.autoRotateSpeed : Gf / 60 * this.autoRotateSpeed * e;
+		return e === null ? $f / 60 / 60 * this.autoRotateSpeed : $f / 60 * this.autoRotateSpeed * e;
 	}
 	_getZoomScale(e) {
 		let t = Math.abs(e * .01);
@@ -16889,17 +16956,17 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 		this._sphericalDelta.phi -= e;
 	}
 	_panLeft(e, t) {
-		Wf.setFromMatrixColumn(t, 0), Wf.multiplyScalar(-e), this._panOffset.add(Wf);
+		Qf.setFromMatrixColumn(t, 0), Qf.multiplyScalar(-e), this._panOffset.add(Qf);
 	}
 	_panUp(e, t) {
-		this.screenSpacePanning === !0 ? Wf.setFromMatrixColumn(t, 1) : (Wf.setFromMatrixColumn(t, 0), Wf.crossVectors(this.object.up, Wf)), Wf.multiplyScalar(e), this._panOffset.add(Wf);
+		this.screenSpacePanning === !0 ? Qf.setFromMatrixColumn(t, 1) : (Qf.setFromMatrixColumn(t, 0), Qf.crossVectors(this.object.up, Qf)), Qf.multiplyScalar(e), this._panOffset.add(Qf);
 	}
 	_pan(e, t) {
 		let n = this.domElement;
 		if (this.object.isPerspectiveCamera) {
 			let r = this.object.position;
-			Wf.copy(r).sub(this.target);
-			let i = Wf.length();
+			Qf.copy(r).sub(this.target);
+			let i = Qf.length();
 			i *= Math.tan(this.object.fov / 2 * Math.PI / 180), this._panLeft(2 * e * i / n.clientHeight, this.object.matrix), this._panUp(2 * t * i / n.clientHeight, this.object.matrix);
 		} else this.object.isOrthographicCamera ? (this._panLeft(e * (this.object.right - this.object.left) / this.object.zoom / n.clientWidth, this.object.matrix), this._panUp(t * (this.object.top - this.object.bottom) / this.object.zoom / n.clientHeight, this.object.matrix)) : (console.warn("WARNING: OrbitControls.js encountered an unknown camera type - pan disabled."), this.enablePan = !1);
 	}
@@ -16930,7 +16997,7 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 	_handleMouseMoveRotate(e) {
 		this._rotateEnd.set(e.clientX, e.clientY), this._rotateDelta.subVectors(this._rotateEnd, this._rotateStart).multiplyScalar(this.rotateSpeed);
 		let t = this.domElement;
-		this._rotateLeft(Gf * this._rotateDelta.x / t.clientHeight), this._rotateUp(Gf * this._rotateDelta.y / t.clientHeight), this._rotateStart.copy(this._rotateEnd), this.update();
+		this._rotateLeft($f * this._rotateDelta.x / t.clientHeight), this._rotateUp($f * this._rotateDelta.y / t.clientHeight), this._rotateStart.copy(this._rotateEnd), this.update();
 	}
 	_handleMouseMoveDolly(e) {
 		this._dollyEnd.set(e.clientX, e.clientY), this._dollyDelta.subVectors(this._dollyEnd, this._dollyStart), this._dollyDelta.y > 0 ? this._dollyOut(this._getZoomScale(this._dollyDelta.y)) : this._dollyDelta.y < 0 && this._dollyIn(this._getZoomScale(this._dollyDelta.y)), this._dollyStart.copy(this._dollyEnd), this.zoomToCursor && (this._performCursorZoom = !0, this._dollyDirection.set(this._mouse.x, this._mouse.y, 1).unproject(this.object).sub(this.object.position).normalize()), this.update();
@@ -16945,15 +17012,15 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 		let t = !1;
 		switch (e.code) {
 			case this.keys.UP:
-				e.ctrlKey || e.metaKey || e.shiftKey ? this.enableRotate && this._rotateUp(Gf * this.keyRotateSpeed / this.domElement.clientHeight) : this.enablePan && this._pan(0, this.keyPanSpeed), t = !0;
+				e.ctrlKey || e.metaKey || e.shiftKey ? this.enableRotate && this._rotateUp($f * this.keyRotateSpeed / this.domElement.clientHeight) : this.enablePan && this._pan(0, this.keyPanSpeed), t = !0;
 				break;
 			case this.keys.BOTTOM:
-				e.ctrlKey || e.metaKey || e.shiftKey ? this.enableRotate && this._rotateUp(-Gf * this.keyRotateSpeed / this.domElement.clientHeight) : this.enablePan && this._pan(0, -this.keyPanSpeed), t = !0;
+				e.ctrlKey || e.metaKey || e.shiftKey ? this.enableRotate && this._rotateUp(-$f * this.keyRotateSpeed / this.domElement.clientHeight) : this.enablePan && this._pan(0, -this.keyPanSpeed), t = !0;
 				break;
 			case this.keys.LEFT:
-				e.ctrlKey || e.metaKey || e.shiftKey ? this.enableRotate && this._rotateLeft(Gf * this.keyRotateSpeed / this.domElement.clientHeight) : this.enablePan && this._pan(this.keyPanSpeed, 0), t = !0;
+				e.ctrlKey || e.metaKey || e.shiftKey ? this.enableRotate && this._rotateLeft($f * this.keyRotateSpeed / this.domElement.clientHeight) : this.enablePan && this._pan(this.keyPanSpeed, 0), t = !0;
 				break;
-			case this.keys.RIGHT: e.ctrlKey || e.metaKey || e.shiftKey ? this.enableRotate && this._rotateLeft(-Gf * this.keyRotateSpeed / this.domElement.clientHeight) : this.enablePan && this._pan(-this.keyPanSpeed, 0), t = !0;
+			case this.keys.RIGHT: e.ctrlKey || e.metaKey || e.shiftKey ? this.enableRotate && this._rotateLeft(-$f * this.keyRotateSpeed / this.domElement.clientHeight) : this.enablePan && this._pan(-this.keyPanSpeed, 0), t = !0;
 		}
 		t && (e.preventDefault(), this.update());
 	}
@@ -16989,7 +17056,7 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 		}
 		this._rotateDelta.subVectors(this._rotateEnd, this._rotateStart).multiplyScalar(this.rotateSpeed);
 		let t = this.domElement;
-		this._rotateLeft(Gf * this._rotateDelta.x / t.clientHeight), this._rotateUp(Gf * this._rotateDelta.y / t.clientHeight), this._rotateStart.copy(this._rotateEnd);
+		this._rotateLeft($f * this._rotateDelta.x / t.clientHeight), this._rotateUp($f * this._rotateDelta.y / t.clientHeight), this._rotateStart.copy(this._rotateEnd);
 	}
 	_handleTouchMovePan(e) {
 		if (this._pointers.length === 1) this._panEnd.set(e.pageX, e.pageY);
@@ -17048,16 +17115,16 @@ var Rf = { type: "change" }, zf = { type: "start" }, Bf = { type: "end" }, Vf = 
 		return e.ctrlKey && !this._controlActive && (n.deltaY *= 10), n;
 	}
 };
-function Jf(e) {
+function np(e) {
 	this.enabled !== !1 && (this._pointers.length === 0 && (this.domElement.setPointerCapture(e.pointerId), this.domElement.ownerDocument.addEventListener("pointermove", this._onPointerMove), this.domElement.ownerDocument.addEventListener("pointerup", this._onPointerUp)), this._isTrackingPointer(e) || (this._addPointer(e), e.pointerType === "touch" ? this._onTouchStart(e) : this._onMouseDown(e), this._cursorStyle === "grab" && (this.domElement.style.cursor = "grabbing")));
 }
-function Yf(e) {
+function rp(e) {
 	this.enabled !== !1 && (e.pointerType === "touch" ? this._onTouchMove(e) : this._onMouseMove(e));
 }
-function Xf(e) {
+function ip(e) {
 	switch (this._removePointer(e), this._pointers.length) {
 		case 0:
-			this.domElement.releasePointerCapture(e.pointerId), this.domElement.ownerDocument.removeEventListener("pointermove", this._onPointerMove), this.domElement.ownerDocument.removeEventListener("pointerup", this._onPointerUp), this.dispatchEvent(Bf), this.state = $.NONE, this._cursorStyle === "grab" && (this.domElement.style.cursor = "grab");
+			this.domElement.releasePointerCapture(e.pointerId), this.domElement.ownerDocument.removeEventListener("pointermove", this._onPointerMove), this.domElement.ownerDocument.removeEventListener("pointerup", this._onPointerUp), this.dispatchEvent(Jf), this.state = $.NONE, this._cursorStyle === "grab" && (this.domElement.style.cursor = "grab");
 			break;
 		case 1:
 			let t = this._pointers[0], n = this._pointerPositions[t];
@@ -17068,7 +17135,7 @@ function Xf(e) {
 			});
 	}
 }
-function Zf(e) {
+function ap(e) {
 	let t;
 	switch (e.button) {
 		case 0:
@@ -17107,9 +17174,9 @@ function Zf(e) {
 			break;
 		default: this.state = $.NONE;
 	}
-	this.state !== $.NONE && this.dispatchEvent(zf);
+	this.state !== $.NONE && this.dispatchEvent(qf);
 }
-function Qf(e) {
+function op(e) {
 	switch (this.state) {
 		case $.ROTATE:
 			if (this.enableRotate === !1) return;
@@ -17124,13 +17191,13 @@ function Qf(e) {
 			this._handleMouseMovePan(e);
 	}
 }
-function $f(e) {
-	this.enabled !== !1 && this.enableZoom !== !1 && this.state === $.NONE && (e.preventDefault(), this.dispatchEvent(zf), this._handleMouseWheel(this._customWheelEvent(e)), this.dispatchEvent(Bf));
+function sp(e) {
+	this.enabled !== !1 && this.enableZoom !== !1 && this.state === $.NONE && (e.preventDefault(), this.dispatchEvent(qf), this._handleMouseWheel(this._customWheelEvent(e)), this.dispatchEvent(Jf));
 }
-function ep(e) {
+function cp(e) {
 	this.enabled !== !1 && this._handleKeyDown(e);
 }
-function tp(e) {
+function lp(e) {
 	switch (this._trackPointer(e), this._pointers.length) {
 		case 1:
 			switch (this.touches.ONE) {
@@ -17166,9 +17233,9 @@ function tp(e) {
 			break;
 		default: this.state = $.NONE;
 	}
-	this.state !== $.NONE && this.dispatchEvent(zf);
+	this.state !== $.NONE && this.dispatchEvent(qf);
 }
-function np(e) {
+function up(e) {
 	switch (this._trackPointer(e), this.state) {
 		case $.TOUCH_ROTATE:
 			if (this.enableRotate === !1) return;
@@ -17189,23 +17256,23 @@ function np(e) {
 		default: this.state = $.NONE;
 	}
 }
-function rp(e) {
+function dp(e) {
 	this.enabled !== !1 && e.preventDefault();
 }
-function ip(e) {
+function fp(e) {
 	e.key === "Control" && (this._controlActive = !0, this.domElement.ownerDocument.addEventListener("keyup", this._interceptControlUp, {
 		passive: !0,
 		capture: !0
 	}));
 }
-function ap(e) {
+function pp(e) {
 	e.key === "Control" && (this._controlActive = !1, this.domElement.ownerDocument.removeEventListener("keyup", this._interceptControlUp, {
 		passive: !0,
 		capture: !0
 	}));
 }
 // src/weather-fx.ts
-var op = 16, sp = (e, t) => e + Math.random() * (t - e), cp = class {
+var mp = 16, hp = (e, t) => e + Math.random() * (t - e), gp = class {
 	constructor(e = 2600, t = 1800) {
 		this.maxDrops = e, this.maxFlakes = t, this.group = new $n(), this.box = {
 			x0: -10,
@@ -17225,7 +17292,7 @@ var op = 16, sp = (e, t) => e + Math.random() * (t - e), cp = class {
 		r.setAttribute("position", new Ur(this.flakes, 3)), this.snow = new Aa(r, new Ta({
 			color: 16777215,
 			size: .09,
-			map: lp(),
+			map: _p(),
 			transparent: !0,
 			depthWrite: !1,
 			alphaTest: .02,
@@ -17259,15 +17326,15 @@ var op = 16, sp = (e, t) => e + Math.random() * (t - e), cp = class {
 	}
 	spot() {
 		for (let e = 0; e < 12; e++) {
-			let e = sp(this.box.x0, this.box.x1), t = sp(this.box.z0, this.box.z1);
+			let e = hp(this.box.x0, this.box.x1), t = hp(this.box.z0, this.box.z1);
 			if (!this.indoors(e, t)) return [e, t];
 		}
-		return [this.box.x0, sp(this.box.z0, this.box.z1)];
+		return [this.box.x0, hp(this.box.z0, this.box.z1)];
 	}
 	fill() {
 		let e = this.sky, t = Math.round((e?.rain || 0) * this.maxDrops), n = Math.round((e?.snow || 0) * this.maxFlakes);
 		for (let e = 0; e < t; e++) {
-			let [t, n] = this.spot(), r = sp(0, op), i = e * 6;
+			let [t, n] = this.spot(), r = hp(0, mp), i = e * 6;
 			this.drops.set([
 				t,
 				r,
@@ -17281,7 +17348,7 @@ var op = 16, sp = (e, t) => e + Math.random() * (t - e), cp = class {
 			let [t, n] = this.spot(), r = e * 3;
 			this.flakes.set([
 				t,
-				sp(0, op),
+				hp(0, mp),
 				n
 			], r), this.seeds[e] = Math.random() * 6.3;
 		}
@@ -17296,7 +17363,7 @@ var op = 16, sp = (e, t) => e + Math.random() * (t - e), cp = class {
 			let t = 7.5 + n.rain * 3, a = this.rain.geometry.drawRange.count / 2, o = this.drops, s = .35 / t;
 			for (let n = 0; n < a; n++) {
 				let a = n * 6, c = o[a + 1] - t * e, l = o[a] + r * e, u = o[a + 2] + i * e;
-				(c < 0 || l < this.box.x0 - 4 || l > this.box.x1 + 4 || u < this.box.z0 - 4 || u > this.box.z1 + 4) && ([l, u] = this.spot(), c += op, c < 0 && (c = op), l -= r * (op - c) / t, u -= i * (op - c) / t), o[a] = l, o[a + 1] = c, o[a + 2] = u, o[a + 3] = l - r * s, o[a + 4] = c + .35, o[a + 5] = u - i * s;
+				(c < 0 || l < this.box.x0 - 4 || l > this.box.x1 + 4 || u < this.box.z0 - 4 || u > this.box.z1 + 4) && ([l, u] = this.spot(), c += mp, c < 0 && (c = mp), l -= r * (mp - c) / t, u -= i * (mp - c) / t), o[a] = l, o[a + 1] = c, o[a + 2] = u, o[a + 3] = l - r * s, o[a + 4] = c + .35, o[a + 5] = u - i * s;
 			}
 			this.rain.geometry.attributes.position.needsUpdate = !0;
 		}
@@ -17304,12 +17371,12 @@ var op = 16, sp = (e, t) => e + Math.random() * (t - e), cp = class {
 			let t = n.hail ? 6 : .9, a = this.snow.geometry.drawRange.count, o = this.flakes;
 			for (let s = 0; s < a; s++) {
 				let a = s * 3, c = n.hail ? 0 : Math.sin(this.time * 1.3 + this.seeds[s]) * .25, l = o[a] + (r * .6 + c) * e, u = o[a + 1] - t * e, d = o[a + 2] + (i * .6 + Math.cos(this.time + this.seeds[s]) * .15) * e;
-				(u < 0 || l < this.box.x0 - 4 || l > this.box.x1 + 4 || d < this.box.z0 - 4 || d > this.box.z1 + 4) && ([l, d] = this.spot(), u = op), o[a] = l, o[a + 1] = u, o[a + 2] = d;
+				(u < 0 || l < this.box.x0 - 4 || l > this.box.x1 + 4 || d < this.box.z0 - 4 || d > this.box.z1 + 4) && ([l, d] = this.spot(), u = mp), o[a] = l, o[a + 1] = u, o[a + 2] = d;
 			}
 			this.snow.geometry.attributes.position.needsUpdate = !0;
 		}
 		if (n.storm && !t) {
-			if (this.next -= e, this.next <= 0 && (this.next = sp(4, 11), this.flashLeft = .5, this.strike()), this.flashLeft > 0) {
+			if (this.next -= e, this.next <= 0 && (this.next = hp(4, 11), this.flashLeft = .5, this.strike()), this.flashLeft > 0) {
 				this.flashLeft -= e;
 				let t = .5 - this.flashLeft;
 				this.flash = Math.max(0, t < .08 ? 1 : t < .14 ? .25 : t < .22 ? .8 : 1 - t * 2), this.bolt.visible = this.flash > .3, this.bolt.material.opacity = this.flash;
@@ -17318,9 +17385,9 @@ var op = 16, sp = (e, t) => e + Math.random() * (t - e), cp = class {
 		return !0;
 	}
 	strike() {
-		let e = this.bolt.geometry.attributes.position.array, t = sp(0, Math.PI * 2), n = (this.box.x0 + this.box.x1) / 2, r = (this.box.z0 + this.box.z1) / 2, i = n + Math.cos(t) * 38, a = 34, o = r + Math.sin(t) * 38, s = 0;
+		let e = this.bolt.geometry.attributes.position.array, t = hp(0, Math.PI * 2), n = (this.box.x0 + this.box.x1) / 2, r = (this.box.z0 + this.box.z1) / 2, i = n + Math.cos(t) * 38, a = 34, o = r + Math.sin(t) * 38, s = 0;
 		for (; a > 0 && s < 30;) {
-			let t = i + sp(-1.6, 1.6), n = a - sp(1.2, 2.4), r = o + sp(-1.6, 1.6);
+			let t = i + hp(-1.6, 1.6), n = a - hp(1.2, 2.4), r = o + hp(-1.6, 1.6);
 			e.set([
 				i,
 				a,
@@ -17341,16 +17408,16 @@ var op = 16, sp = (e, t) => e + Math.random() * (t - e), cp = class {
 		this.snow.material.map?.dispose();
 	}
 };
-function lp() {
+function _p() {
 	let e = document.createElement("canvas");
 	e.width = e.height = 32;
 	let t = e.getContext("2d"), n = t.createRadialGradient(16, 16, 0, 16, 16, 16);
 	return n.addColorStop(0, "rgba(255,255,255,1)"), n.addColorStop(.45, "rgba(255,255,255,.75)"), n.addColorStop(1, "rgba(255,255,255,0)"), t.fillStyle = n, t.fillRect(0, 0, 32, 32), new Pa(e);
 }
 // src/scene.ts
-var up = class {
-	constructor(t) {
-		this.canvas = t, this.scene = new lr(), this.camera = new Ts(36, 1, .05, 220), this.models = /* @__PURE__ */ new Map(), this.levels = /* @__PURE__ */ new Map(), this.cell = .12, this.active = "", this.view = "cut", this.frame = 0, this.last = 0, this.drawing = !1, this.marks = new $n(), this.fx = new cp(), this.sky = _d, this.compass = new $n(), this.showCompass = !1, this.eye = {
+var vp = class {
+	constructor(t, n = !1) {
+		this.canvas = t, this.patient = n, this.scene = new lr(), this.camera = new Ts(36, 1, .05, 220), this.models = /* @__PURE__ */ new Map(), this.levels = /* @__PURE__ */ new Map(), this.cell = .12, this.active = "", this.view = "cut", this.frame = 0, this.last = 0, this.drawing = !1, this.marks = new $n(), this.fx = new gp(), this.sky = _d, this.compass = new $n(), this.showCompass = !1, this.eye = {
 			yaw: 0,
 			pitch: 0
 		}, this.pointers = /* @__PURE__ */ new Set(), this.size = [1, 1], this.grabbed = 0, this.pointerDown = (e) => {
@@ -17394,8 +17461,12 @@ var up = class {
 			this.view === "inside" && !r.pick && r.point && this.floor?.rooms.some((t) => e(r.point, t.points)) ? (this.walk = new W(r.point[0], this.camera.position.y, r.point[1]), this.draw()) : this.onTap?.(r);
 		}, this.wheel = (e) => {
 			this.view === "inside" && (this.camera.fov = Math.min(Math.max(this.camera.fov + e.deltaY * .03, 32), 80), this.camera.updateProjectionMatrix(), this.draw());
-		}, this.calm = matchMedia("(prefers-reduced-motion: reduce)"), this.rest = 0, this.tick = (e) => {
-			this.drawing = !1;
+		}, this.calm = matchMedia("(prefers-reduced-motion: reduce)"), this.rest = 0, this.paused = !1, this.lighting = 0, this.light = () => {
+			this.lighting = 0;
+			let e = [...this.models.values()].find((e) => e.group.visible && e.dark);
+			e && !this.paused && (e.work(16) && this.draw(), this.before = 0, this.lighting = window.setTimeout(this.light));
+		}, this.ratio = 1, this.lower = 0, this.pace = 0, this.before = 0, this.sharpen = 0, this.paced = 0, this.tick = (e) => {
+			this.drawing = !1, clearTimeout(this.sharpen), this.before && e - this.before < 1e3 && this.measure(e - this.before - this.waited);
 			let t = Math.min(this.last ? (e - this.last) / 1e3 : .016, .25), n = !1, r = !1;
 			for (let e of this.models.values()) e.group.visible && (n = e.step(t) || n);
 			if (this.walk) {
@@ -17406,13 +17477,22 @@ var up = class {
 			for (let e of this.models.values()) e.group.visible && (r = e.stir(t, this.calm.matches) || r);
 			this.fx.step(t, this.calm.matches) && !this.calm.matches && (r = !0);
 			let i = this.fx.flash;
-			this.renderer.toneMappingExposure = 1.05 + i * 1.6, this.dome.material.uniforms.flash.value = i, this.dome.position.copy(this.camera.position), this.renderer.render(this.scene, this.camera), this.onDraw?.(), this.last = n || r ? e : 0, n ? this.draw() : r && (clearTimeout(this.rest), this.rest = window.setTimeout(() => this.draw(), 24));
-		}, this.renderer = new gd({
+			this.renderer.toneMappingExposure = 1.05 + i * 1.6, this.dome.material.uniforms.flash.value = i;
+			let a = n || r || this.drawing;
+			this.use(a ? Math.min(this.sharp, [
+				9,
+				1.25,
+				1,
+				.75
+			][this.lower]) : this.settled ? this.sharp : this.ratio), this.settled = !1, this.dome.position.copy(this.camera.position), this.renderer.render(this.scene, this.camera), this.onDraw?.(), this.last = n || r ? e : 0, this.before = a ? e : 0, this.waited = 0, !a && this.ratio !== this.sharp && (this.sharpen = window.setTimeout(() => {
+				this.settled = !0, this.draw();
+			}, 200)), this.patient && !this.lighting && this.dim && (this.lighting = window.setTimeout(this.light)), n ? this.draw() : r && !this.drawing && (clearTimeout(this.rest), this.waited = this.lower >= 3 ? 58 : 24, this.rest = window.setTimeout(() => this.draw(), this.waited));
+		}, this.waited = 0, this.settled = !1, this.renderer = new gd({
 			canvas: t,
 			antialias: !0,
 			alpha: !0,
 			powerPreference: "low-power"
-		}), this.renderer.toneMapping = 7, this.renderer.toneMappingExposure = 1.05, this.controls = new qf(this.camera, t), this.controls.enableDamping = !0, this.controls.dampingFactor = .12, this.controls.screenSpacePanning = !1, this.controls.addEventListener("change", () => this.draw()), this.dome = new na(new jo(110, 32, 20), new Vo({
+		}), this.renderer.toneMapping = 7, this.renderer.toneMappingExposure = 1.05, this.controls = new tp(this.camera, t), this.controls.enableDamping = !0, this.controls.dampingFactor = .12, this.controls.screenSpacePanning = !1, this.controls.addEventListener("change", () => this.draw()), this.dome = new na(new jo(110, 32, 20), new Vo({
 			side: 1,
 			depthWrite: !1,
 			fog: !1,
@@ -17426,14 +17506,14 @@ var up = class {
 				stars: { value: 0 },
 				flash: { value: 0 }
 			},
-			vertexShader: dp,
-			fragmentShader: fp
-		})), this.scene.add(this.dome, this.marks, this.fx.group, this.compass), t.addEventListener("pointerdown", this.pointerDown), t.addEventListener("pointermove", this.pointerMove), t.addEventListener("pointerup", this.pointerUp), t.addEventListener("pointercancel", this.pointerUp), t.addEventListener("wheel", this.wheel, { passive: !0 });
+			vertexShader: yp,
+			fragmentShader: bp
+		})), this.dome.renderOrder = 1, t.addEventListener("webglcontextrestored", () => this.draw()), this.scene.add(this.dome, this.marks, this.fx.group, this.compass), t.addEventListener("pointerdown", this.pointerDown), t.addEventListener("pointermove", this.pointerMove), t.addEventListener("pointerup", this.pointerUp), t.addEventListener("pointercancel", this.pointerUp), t.addEventListener("wheel", this.wheel, { passive: !0 });
 	}
 	resize(e, t) {
 		if (!e || !t || e === this.size[0] && t === this.size[1]) return;
 		let n = this.size[0] === 1;
-		this.size = [e, t], this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)), this.renderer.setSize(e, t, !1), this.camera.aspect = e / t, this.camera.updateProjectionMatrix(), n && this.look(), this.draw();
+		this.size = [e, t], this.ratio = this.sharp, this.renderer.setPixelRatio(this.ratio), this.renderer.setSize(e, t, !1), this.camera.aspect = e / t, this.camera.updateProjectionMatrix(), n && this.look(), this.draw();
 	}
 	setHouse(e, t = !1) {
 		let n = !this.house;
@@ -17495,7 +17575,7 @@ var up = class {
 			"W"
 		]).forEach((e, t) => {
 			let n = t * Math.PI / 2 - f, r = new ji(new _i({
-				map: pp(e, t === 0),
+				map: xp(e, t === 0),
 				transparent: !0,
 				depthWrite: !1,
 				fog: !1
@@ -17517,7 +17597,7 @@ var up = class {
 	}
 	model(e) {
 		let t = this.models.get(e.id), n = this.view === "cut" ? 0 : this.levels.get(e.id) || 0;
-		return t && !t.level != !n && (t.dispose(), t.group.removeFromParent(), this.models.delete(e.id), t = void 0), t || (t = new Ef(this.house, e, this.cell, n), this.models.set(e.id, t), this.scene.add(t.group), this.source && t.aim(this.source)), t;
+		return t && !t.level != !n && (t.dispose(), t.group.removeFromParent(), this.models.delete(e.id), t = void 0), t || (t = new Pf(this.house, e, this.cell, n, this.patient), this.models.set(e.id, t), this.scene.add(t.group), this.source && t.aim(this.source)), t;
 	}
 	refresh() {
 		let e = this.view !== "cut";
@@ -17568,7 +17648,7 @@ var up = class {
 	enter(t) {
 		let n = this.floor;
 		if (!n) return;
-		let i = n.rooms.filter((e) => !e.outdoor), a = t ? void 0 : [...i].sort((e, t) => mp(t.points) - mp(e.points))[0], [o, s] = t || (a ? r(a.points) : [0, 0]), c = i.find((t) => e([o, s], t.points)), l = [o, s];
+		let i = n.rooms.filter((e) => !e.outdoor), a = t ? void 0 : [...i].sort((e, t) => Sp(t.points) - Sp(e.points))[0], [o, s] = t || (a ? r(a.points) : [0, 0]), c = i.find((t) => e([o, s], t.points)), l = [o, s];
 		if (c && !t) {
 			let e = [...c.points].sort((e, t) => Math.hypot(t[0] - o, t[1] - s) - Math.hypot(e[0] - o, e[1] - s))[0];
 			l = [o + (e[0] - o) * .72, s + (e[1] - s) * .72], this.eye = {
@@ -17644,8 +17724,32 @@ var up = class {
 		}
 		this.draw();
 	}
+	pause() {
+		this.paused = !0, clearTimeout(this.rest), clearTimeout(this.sharpen), clearTimeout(this.lighting), this.lighting = 0, cancelAnimationFrame(this.frame), this.drawing = !1, this.before = this.last = 0;
+	}
+	resume() {
+		this.paused && (this.paused = !1, this.draw());
+	}
+	get dim() {
+		return [...this.models.values()].some((e) => e.group.visible && e.dark);
+	}
+	get sharp() {
+		return Math.min(window.devicePixelRatio || 1, 2);
+	}
+	use(e) {
+		e !== this.ratio && (this.ratio = e, this.renderer.setPixelRatio(e));
+	}
+	measure(e) {
+		this.pace = this.pace ? this.pace * .8 + e * .2 : e, ++this.paced < 10 || this.pace < 45 || this.lower >= 3 || (this.lower++, this.pace = this.paced = 0);
+	}
+	get tempo() {
+		return {
+			lower: this.lower,
+			ratio: this.ratio
+		};
+	}
 	draw() {
-		this.drawing || (clearTimeout(this.rest), this.drawing = !0, this.frame = requestAnimationFrame(this.tick));
+		this.drawing || this.paused || (clearTimeout(this.rest), this.drawing = !0, this.frame = requestAnimationFrame(this.tick));
 	}
 	lightOn(e, t, n = 0) {
 		return this.models.get(this.active)?.lightOn(e, t, n);
@@ -17654,7 +17758,7 @@ var up = class {
 		return [...this.models.values()].reduce((e, t) => e + t.size, 0);
 	}
 	dispose() {
-		clearTimeout(this.rest), cancelAnimationFrame(this.frame), this.fx.dispose();
+		this.pause(), this.fx.dispose();
 		for (let e of this.models.values()) e.dispose();
 		this.controls.dispose(), this.renderer.dispose(), this.renderer.forceContextLoss();
 		for (let [e, t] of [
@@ -17665,15 +17769,15 @@ var up = class {
 		]) this.canvas.removeEventListener(e, t);
 		this.canvas.removeEventListener("wheel", this.wheel);
 	}
-}, dp = "varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fp = "uniform vec3 low;uniform vec3 high;uniform vec3 sun;uniform float glow;uniform float cloud;uniform vec3 grey;uniform float stars;uniform float flash;varying vec3 p;\nfloat h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}\nfloat n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}\nfloat fbm(vec2 q){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(q);q*=2.03;a*=.5;}return v;}\nvoid main(){float t=pow(clamp(p.y*1.7+.02,0.,1.),.62);vec3 c=mix(low,high,t);\n float s=max(dot(p,normalize(sun)),0.);c+=vec3(1.,.86,.62)*glow*(pow(s,600.)*3.+pow(s,24.)*.28);\n if(p.y>0.){vec2 q=p.xz/(p.y+.18)*1.6;float d=fbm(q)+fbm(q*2.7+7.)*.35;float k=smoothstep(1.05-cloud*.95,1.25-cloud*.8,d)*smoothstep(0.,.12,p.y);vec3 lit=mix(grey,vec3(1.),.35+glow*.4);c=mix(c,mix(grey*.85,lit,clamp(d-.4,0.,1.)),k*.92);\n  vec2 g=floor(p.xz/(p.y+.05)*140.);float st=step(.9965,h(g))*smoothstep(.05,.4,p.y)*stars;c+=vec3(st*.9);}\n c=mix(c,vec3(.86,.9,1.),flash*.7);gl_FragColor=vec4(c,1.);}";
-function pp(e, t) {
+}, yp = "varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}", bp = "uniform vec3 low;uniform vec3 high;uniform vec3 sun;uniform float glow;uniform float cloud;uniform vec3 grey;uniform float stars;uniform float flash;varying vec3 p;\nfloat h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}\nfloat n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}\nfloat fbm(vec2 q){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(q);q*=2.03;a*=.5;}return v;}\nvoid main(){float t=pow(clamp(p.y*1.7+.02,0.,1.),.62);vec3 c=mix(low,high,t);\n float s=max(dot(p,normalize(sun)),0.);c+=vec3(1.,.86,.62)*glow*(pow(s,600.)*3.+pow(s,24.)*.28);\n if(p.y>0.){vec2 q=p.xz/(p.y+.18)*1.6;float d=fbm(q)+fbm(q*2.7+7.)*.35;float k=smoothstep(1.05-cloud*.95,1.25-cloud*.8,d)*smoothstep(0.,.12,p.y);vec3 lit=mix(grey,vec3(1.),.35+glow*.4);c=mix(c,mix(grey*.85,lit,clamp(d-.4,0.,1.)),k*.92);\n  vec2 g=floor(p.xz/(p.y+.05)*140.);float st=step(.9965,h(g))*smoothstep(.05,.4,p.y)*stars;c+=vec3(st*.9);}\n c=mix(c,vec3(.86,.9,1.),flash*.7);gl_FragColor=vec4(c,1.);}";
+function xp(e, t) {
 	let n = document.createElement("canvas");
 	n.width = n.height = 64;
 	let r = n.getContext("2d");
 	return r.fillStyle = t ? "rgba(224,72,60,.92)" : "rgba(20,24,34,.62)", r.beginPath(), r.arc(32, 32, 28, 0, Math.PI * 2), r.fill(), r.fillStyle = "#fff", r.font = "700 34px system-ui, sans-serif", r.textAlign = "center", r.textBaseline = "middle", r.fillText(e, 32, 34), new Pa(n);
 }
-var mp = (e) => Math.abs(e.reduce((t, [n, r], i) => {
+var Sp = (e) => Math.abs(e.reduce((t, [n, r], i) => {
 	let [a, o] = e[(i + 1) % e.length];
 	return t + n * o - a * r;
 }, 0) / 2);
-export { te as A, Ts as B, Ma as C, tt as D, dn as E, Wo as F, lt as G, en as H, k as I, W as J, lr as K, A as L, $t as M, Cn as N, nt as O, na as P, M as R, q as S, $n as T, he as U, Ks as V, D as W, w as Y, gd as _, jf as a, oi as b, If as c, Ef as d, pf as f, yd as g, Sd as h, Mf as i, ee as j, N as k, Pf as l, ef as m, Ff as n, Af as o, lf as p, pn as q, Nf as r, kf as s, up as t, Lf as u, ks as v, Os as w, O as x, Ur as y, j as z };
+export { te as A, Ts as B, Ma as C, tt as D, dn as E, Wo as F, lt as G, en as H, k as I, W as J, lr as K, A as L, $t as M, Cn as N, nt as O, na as P, M as R, q as S, $n as T, he as U, Ks as V, D as W, w as Y, gd as _, zf as a, oi as b, Wf as c, Pf as d, xf as f, yd as g, Sd as h, Bf as i, ee as j, N as k, Hf as l, lf as m, Uf as n, Rf as o, _f as p, pn as q, Vf as r, Lf as s, vp as t, Gf as u, ks as v, Os as w, O as x, Ur as y, j as z };

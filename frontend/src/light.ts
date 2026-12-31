@@ -71,53 +71,94 @@ export function through(walls: Wall[], blocks: Block[], x: number, y: number, z:
   return light;
 }
 
+const CELL = 0.6, CORNER = CELL * Math.SQRT1_2 + 0.03;
+const toSegment = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => { const vx = bx - ax, vy = by - ay, t = Math.min(Math.max(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1), 0), 1); return Math.hypot(ax + vx * t - px, ay + vy * t - py); };
+const between = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number) => {
+  const side = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  if (side(ax, ay, bx, by, cx, cy) * side(ax, ay, bx, by, dx, dy) < 0 && side(cx, cy, dx, dy, ax, ay) * side(cx, cy, dx, dy, bx, by) < 0) return 0;
+  return Math.min(toSegment(ax, ay, cx, cy, dx, dy), toSegment(bx, by, cx, cy, dx, dy), toSegment(cx, cy, ax, ay, bx, by), toSegment(dx, dy, ax, ay, bx, by));
+};
+export type Between = { walls: Wall[]; blocks: Block[] };
+/** What can be in the way on lines that start in the same small square of the plan. Most walls and furniture never are, so
+ *  they are left out once for each square instead of for every point. It leaves out only what no line of the square can touch. */
+export function corridor(walls: Wall[], blocks: Block[], end: (x: number, y: number) => [number, number], wide: number): (x: number, y: number) => Between {
+  const known = new Map<number, Between>(), size = blocks.map(block => Math.hypot(block.w, block.d));
+  return (x, y) => {
+    const i = Math.floor(x / CELL), j = Math.floor(y / CELL), key = i * 65536 + j; let found = known.get(key);
+    if (!found) {
+      const cx = (i + 0.5) * CELL, cy = (j + 0.5) * CELL, [ex, ey] = end(cx, cy), far = Math.max(CORNER, wide);
+      known.set(key, found = { walls: walls.filter(w => between(cx, cy, ex, ey, w.ax, w.ay, w.ax + w.dx * w.length, w.ay + w.dy * w.length) <= far), blocks: blocks.filter((block, n) => toSegment(block.x, block.y, cx, cy, ex, ey) <= size[n] + far) });
+    }
+    return found;
+  };
+}
+
 /** The light of one lamp at one place; without a normal it is that of a small ball. */
-export function lightAt(source: Source, walls: Wall[], blocks: Block[], x: number, y: number, z: number, nx = 0, ny = 0, nz = 0, skip = -1) {
+function shineAt(source: Source, way: (x: number, y: number) => Between, x: number, y: number, z: number, nx = 0, ny = 0, nz = 0, skip = -1) {
   const dx = source.x - x, dy = source.y - y, dz = source.z - z, square = dx * dx + dy * dy + dz * dz, distance = Math.sqrt(square) || 1e-3;
   const facing = nx || ny || nz ? (dx * nx + dy * ny + dz * nz) / distance : 0.5;
   if (facing <= 0) return 0;
   const value = source.lumen * UNIT * source.shine(-dx / distance, -dy / distance, -dz / distance) * facing / Math.max(square + (source.soft || 0), 0.06);
   if (value < 0.0015) return 0;
-  const o = 0.015;
+  const o = 0.015, { walls, blocks } = way(x, y);
   return value * through(walls, blocks, x + nx * o, y + ny * o, z + nz * o, source.x, source.y, source.z, skip);
 }
 
+export const lightAt = (source: Source, walls: Wall[], blocks: Block[], x: number, y: number, z: number, nx = 0, ny = 0, nz = 0, skip = -1) => shineAt(source, () => ({ walls, blocks }), x, y, z, nx, ny, nz, skip);
+
+/** Work that goes in small parts, so the picture can move on in between. Gives the result when it is done. */
+export type Job = (milliseconds: number) => Reach | undefined;
+const PART = 2048;
+/** Go along all points, `one` gives the light on a point. */
+function along(count: number, one: (i: number) => number, least: number): Job {
+  const index: number[] = [], value: number[] = []; let i = 0;
+  return milliseconds => {
+    const until = performance.now() + milliseconds;
+    while (i < count) { for (const end = Math.min(i + PART, count); i < end; i++) { const light = one(i); if (light > least) { index.push(i); value.push(light); } } if (i < count && performance.now() > until) return undefined; }
+    return { index: Uint32Array.from(index), value: Float32Array.from(value) };
+  };
+}
+
 /** All points a lamp reaches. */
-export function reach(list: Source[], walls: Wall[], blocks: Block[], points: Points): Reach {
+export const reach = (list: Source[], walls: Wall[], blocks: Block[], points: Points): Reach => reachJob(list, walls, blocks, points)(Infinity)!;
+export function reachJob(list: Source[], walls: Wall[], blocks: Block[], points: Points): Job {
   // A lamp that stands in or on a piece of furniture is not hidden by it.
   const near = blocks.filter(block => !list.some(({ x, y, z }) => { const ox = x - block.x, oy = y - block.y; return Math.abs(ox * block.cos + oy * block.sin) <= block.w && Math.abs(-ox * block.sin + oy * block.cos) <= block.d && z >= block.low && z <= block.high; }));
-  const index: number[] = [], value: number[] = [], { position: p, normal: n } = points;
-  for (let i = 0, k = 0; i < points.count; i++, k += 3) {
-    let sum = 0;
-    for (const source of list) sum += lightAt(source, walls, near, p[k], p[k + 1], p[k + 2], n[k], n[k + 1], n[k + 2], points.item[i]);
-    if (sum > 0) { index.push(i); value.push(sum); }
-  }
-  return { index: Uint32Array.from(index), value: Float32Array.from(value) };
+  const { position: p, normal: n } = points;
+  // The parts of a small lamp are so close together that they share what is in the way.
+  const one = list[0], apart = Math.max(0, ...list.map(s => Math.hypot(s.x - one.x, s.y - one.y))), shared = apart < 0.25 ? corridor(walls, near, () => [one.x, one.y], apart + 0.01) : undefined, ways = list.map(s => shared || corridor(walls, near, () => [s.x, s.y], 0));
+  return along(points.count, i => {
+    const k = i * 3; let sum = 0;
+    for (let s = 0; s < list.length; s++) sum += shineAt(list[s], ways[s], p[k], p[k + 1], p[k + 2], n[k], n[k + 1], n[k + 2], points.item[i]);
+    return sum;
+  }, 0);
 }
 
 /** Where the sun shines: outside, and inside only through the glass. `indoors` tells if there is a ceiling above a place. */
-export function sunReach(direction: [number, number, number], walls: Wall[], blocks: Block[], points: Points, ceiling: number, indoors: (x: number, y: number) => boolean): Reach {
-  const index: number[] = [], value: number[] = [], { position: p, normal: n } = points, [sx, sy, sz] = direction;
-  if (sz > 0.02) for (let i = 0, k = 0; i < points.count; i++, k += 3) {
-    const facing = n[k] * sx + n[k + 1] * sy + n[k + 2] * sz;
-    if (facing <= 0) continue;
+export const sunReach = (...from: Parameters<typeof sunJob>): Reach => sunJob(...from)(Infinity)!;
+export function sunJob(direction: [number, number, number], walls: Wall[], blocks: Block[], points: Points, ceiling: number, indoors: (x: number, y: number) => boolean): Job {
+  const { position: p, normal: n } = points, [sx, sy, sz] = direction;
+  const reachable = Math.min((ceiling + 0.5) / Math.max(sz, 0.02), 60), way = corridor(walls, blocks, (x, y) => [x + sx * reachable, y + sy * reachable], 0);
+  return along(sz > 0.02 ? points.count : 0, i => {
+    const k = i * 3, facing = n[k] * sx + n[k + 1] * sy + n[k + 2] * sz;
+    if (facing <= 0) return 0;
     const x = p[k] + n[k] * 0.015, y = p[k + 1] + n[k + 1] * 0.015, z = p[k + 2] + n[k + 2] * 0.015, far = Math.min(Math.max((ceiling - z) / sz, 0), 60), tx = x + sx * far, ty = y + sy * far;
-    if (z < ceiling && indoors(tx, ty)) continue;
-    const light = through(walls, blocks, x, y, z, tx, ty, z + sz * far, points.item[i]) * facing;
-    if (light > 0.004) { index.push(i); value.push(light); }
-  }
-  return { index: Uint32Array.from(index), value: Float32Array.from(value) };
+    if (z < ceiling && indoors(tx, ty)) return 0;
+    const near = way(p[k], p[k + 1]); return through(near.walls, near.blocks, x, y, z, tx, ty, z + sz * far, points.item[i]) * facing;
+  }, 0.004);
 }
 
 /** How open the space around a point is, from 0 to 1: corners and the floor under a table get less light from everywhere. */
-export function openness(walls: Wall[], blocks: Block[], points: Points): Float32Array {
-  const out = new Float32Array(points.count).fill(1), { position: p, normal: n } = points, far = 0.75;
+export function openness(walls: Wall[], blocks: Block[], points: Points): Float32Array { const job = opennessJob(walls, blocks, points); job(Infinity); return job.out; }
+/** The same in small parts. Until it is done `out` holds an average. */
+export function opennessJob(walls: Wall[], blocks: Block[], points: Points): ((milliseconds: number) => boolean) & { out: Float32Array } {
+  const out = new Float32Array(points.count).fill(1), { position: p, normal: n } = points, far = 0.75, way = corridor(walls, blocks, (x, y) => [x, y], CORNER + far);
   const rays = Array.from({ length: 10 }, (_, i) => { const a = i * 2.4, u = 0.25 + 0.7 * ((i * 0.618) % 1), r = Math.sqrt(1 - u * u); return [Math.cos(a) * r, Math.sin(a) * r, u]; });
-  for (let i = 0, k = 0; i < points.count; i++, k += 3) {
-    const nx = n[k], ny = n[k + 1], nz = n[k + 2];
-    if (!nx && !ny && !nz) continue;
+  const one = (i: number) => {
+    const k = i * 3, nx = n[k], ny = n[k + 1], nz = n[k + 2];
+    if (!nx && !ny && !nz) return;
     const x = p[k] + nx * 0.02, y = p[k + 1] + ny * 0.02, z = p[k + 2] + nz * 0.02;
-    const near = blocks.filter(block => Math.abs(block.x - x) < block.w + block.d + far && Math.abs(block.y - y) < block.w + block.d + far);
+    const near = way(p[k], p[k + 1]);
     // Two directions along the surface, to turn the rays to its side.
     let ax = -ny, ay = nx, az = 0; const l = Math.hypot(ax, ay); if (l < 0.01) { ax = 1; ay = 0; } else { ax /= l; ay /= l; }
     const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax;
@@ -125,11 +166,12 @@ export function openness(walls: Wall[], blocks: Block[], points: Points): Float3
     for (const [u, v, w] of rays) {
       const dx = (ax * u + bx * v + nx * w) * far, dy = (ay * u + by * v + ny * w) * far, dz = (az * u + bz * v + nz * w) * far;
       if (z + dz < 0) { free += 0.35; continue; }
-      free += through(walls, near, x, y, z, x + dx, y + dy, z + dz, points.item[i]) > 0 ? 1 : 0;
+      free += through(near.walls, near.blocks, x, y, z, x + dx, y + dy, z + dz, points.item[i]) > 0 ? 1 : 0;
     }
     out[i] = 0.45 + 0.55 * free / rays.length;
-  }
-  return out;
+  };
+  let i = 0;
+  return Object.assign((milliseconds: number) => { const until = performance.now() + milliseconds; while (i < points.count) { for (const end = Math.min(i + PART, points.count); i < end; i++) one(i); if (performance.now() > until) break; } return i >= points.count; }, { out });
 }
 
 /** The light that walls and floor throw back into the room of a lamp, everywhere the same. */

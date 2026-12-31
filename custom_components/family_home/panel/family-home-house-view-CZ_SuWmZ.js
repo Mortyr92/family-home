@@ -1,5 +1,5 @@
 import { At as e, C as t, D as n, E as r, G as i, H as a, It as o, Mt as s, Nt as c, Ot as l, Pt as u, S as d, _ as f, b as p, g as m, h, j as g, jt as _, kt as v, m as y, p as b, r as x, rt as S, t as C, w, x as T, y as E } from "./family-home-decorate-C4rHhEST.js";
-import { Y as D, c as O, g as k, h as A, o as j, s as M, t as N, u as P } from "./family-home-scene-Bj7tNdm4.js";
+import { Y as D, c as O, g as k, h as A, o as j, s as M, t as N, u as P } from "./family-home-scene-BtntrAaC.js";
 // node_modules/lit-html/directive.js
 var F = {
 	ATTRIBUTE: 1,
@@ -49,7 +49,11 @@ var F = {
 		}
 		return c;
 	}
-}), V = class extends _ {
+}), V, H = () => {
+	V &&= (clearTimeout(V.timer), V.scene.dispose(), void 0);
+};
+window.addEventListener("family-home-free-3d", H);
+var U = 9e5, W = class extends _ {
 	constructor(...e) {
 		super(...e), this.language = "en", this.view = "cut", this.floorId = "", this.failed = !1, this.labels = localStorage.getItem("family-home-labels") !== "off", this.spots = [];
 	}
@@ -60,26 +64,39 @@ var F = {
 		super.connectedCallback(), this.hasUpdated && this.start();
 	}
 	disconnectedCallback() {
-		this.watch?.disconnect(), this.scene?.dispose(), this.scene = void 0, this.seen = this.seenHouse = void 0, super.disconnectedCallback();
+		if (this.watch?.disconnect(), this.scene) {
+			H();
+			let e = this.scene;
+			e.pause(), e.onTap = e.onDraw = void 0, this.seenHouse ? V = {
+				scene: e,
+				house: JSON.stringify(this.seenHouse),
+				timer: window.setTimeout(H, U)
+			} : e.dispose();
+		}
+		this.scene = void 0, this.seen = this.seenHouse = void 0, super.disconnectedCallback();
 	}
 	firstUpdated() {
 		this.start();
 	}
 	start() {
-		let e = document.createElement("canvas");
-		this.canvas.replaceWith(e);
-		try {
-			this.scene = new N(e);
-		} catch {
-			this.failed = !0;
-			return;
+		if (V && this.house && V.house === JSON.stringify(this.house)) clearTimeout(V.timer), this.scene = V.scene, V = void 0, this.canvas.replaceWith(this.scene.canvas), this.seenHouse = this.house, this.floorId = this.house.floors[0].id, this.view = "cut", this.scene.resume(), this.scene.setFloor(this.floorId), this.scene.setView("cut");
+		else {
+			H();
+			let e = document.createElement("canvas");
+			this.canvas.replaceWith(e);
+			try {
+				this.scene = new N(e, !0);
+			} catch {
+				this.failed = !0;
+				return;
+			}
 		}
 		this.scene.onTap = (e) => this.tap(e), this.scene.onDraw = () => this.place(), this.watch = new ResizeObserver(() => {
 			let e = this.getBoundingClientRect();
 			this.scene?.resize(e.width, e.height);
 		}), this.watch.observe(this);
-		let t = this.getBoundingClientRect();
-		this.scene.resize(t.width, t.height), this.show();
+		let e = this.getBoundingClientRect();
+		this.scene.resize(e.width, e.height), this.show();
 	}
 	updated(e) {
 		this.show();
@@ -337,5 +354,5 @@ var F = {
   `];
 	}
 };
-C([v({ attribute: !1 })], V.prototype, "hass", void 0), C([v({ attribute: !1 })], V.prototype, "house", void 0), C([v()], V.prototype, "language", void 0), C([l()], V.prototype, "view", void 0), C([l()], V.prototype, "floorId", void 0), C([l()], V.prototype, "chosen", void 0), C([l()], V.prototype, "roomId", void 0), C([l()], V.prototype, "machineId", void 0), C([l()], V.prototype, "failed", void 0), C([l()], V.prototype, "labels", void 0), C([l()], V.prototype, "spots", void 0), C([D("canvas")], V.prototype, "canvas", void 0), V = C([e("family-home-view")], V);
-export { V as FamilyHomeView };
+C([v({ attribute: !1 })], W.prototype, "hass", void 0), C([v({ attribute: !1 })], W.prototype, "house", void 0), C([v()], W.prototype, "language", void 0), C([l()], W.prototype, "view", void 0), C([l()], W.prototype, "floorId", void 0), C([l()], W.prototype, "chosen", void 0), C([l()], W.prototype, "roomId", void 0), C([l()], W.prototype, "machineId", void 0), C([l()], W.prototype, "failed", void 0), C([l()], W.prototype, "labels", void 0), C([l()], W.prototype, "spots", void 0), C([D("canvas")], W.prototype, "canvas", void 0), W = C([e("family-home-view")], W);
+export { W as FamilyHomeView };

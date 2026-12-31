@@ -33,6 +33,8 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
   the climate. Family Organizer has the same bar, with what goes on in the house.
 - **Air quality.** Link CO₂, fine dust, VOC or humidity sensors to a room. When the air is bad the room gets a colored haze and its
   name shows what to do, such as "Too much CO₂: open a window now".
+- **Made for a tablet on the wall.** The house is there at once and the light follows, nothing is drawn while nothing moves,
+  it stays ready when you open another page, and a slow screen gets fewer pixels only while something moves.
 - **Energy.** Tabs for an overview, electricity, gas, water and the devices, for a day, week, month or year, back in time and
   compared with the period before; tap a bar for that day or month. What each device used and cost in that period, with its
   own chart and a table per month, day or hour, and a download for a spreadsheet. Everything of the Energy dashboard of Home Assistant: the

@@ -2,7 +2,7 @@ import { CLEAR, daylight, sunThrough, type Sky } from "./weather";
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, type BufferGeometry as Geometry, type Object3D, type Texture } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { HALF, OUTER, aimOf, area, beamOf, baseOf, bulbsOf, covers, floorKinds, hasGlass, inset, inside, isDoor, isLine, itemKinds, placeOpenings, wallRuns, type Floor, type House, type Item, type Lamp, type Opening, type Placed, type Room, type Vec } from "./house";
-import { bounce, coverLight, coverPass, openness, reach, sky, sources, sunColor, sunReach, type Block, type Hole, type Points, type Reach, type Wall } from "./light";
+import { bounce, coverLight, coverPass, openness, opennessJob, reachJob, sky, sources, sunColor, sunJob, type Block, type Hole, type Job, type Points, type Reach, type Wall } from "./light";
 import { blocksOf, drawItem } from "./furniture";
 import { MeshBuilder, linear, type P3, type Paint } from "./mesh";
 import { texture } from "./textures";
@@ -13,7 +13,7 @@ import { MACHINES, type Air, type Light, type Machine, type Rgb } from "./device
 export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; machine(item: Item): Machine; /** How bad the air in a room is: 0, 1 or 2. */ quality(room: Room): number; sun(): { elevation: number; azimuth: number } ; /** The weather outside; without it, a light sky. */ weather?(): Sky };
 export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean; /** Hangs over other things: those go first when tapped. */ over?: boolean };
 type Moving = { material: MeshBasicMaterial; color: Rgb; at: P3; room: number };
-type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; /** The light in the air outside. */ rays?: Mesh<Geometry, ShaderMaterial>; moving: Moving };
+type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; /** The light is that of before a shutter or door moved. */ old?: boolean; job?: Job; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; /** The light in the air outside. */ rays?: Mesh<Geometry, ShaderMaterial>; moving: Moving };
 type OpeningState = { placed: Placed; closed: number; closedAim: number; closed2: number; closed2Aim: number; open: number; openAim: number; show: () => void };
 
 const WALL = HALF + OUTER;
@@ -53,11 +53,12 @@ export class FloorModel {
   private base!: Float32Array; private color!: Float32Array; private light!: Float32Array; private free!: Float32Array; private rooms!: Int16Array;
   private attributes: BufferAttribute[] = [];
   private staticCount = 0;
-  private sun?: Reach; private sunKey = ""; private sunDirection = ""; private sunAt = 0; private sunNow = { elevation: 0, azimuth: 0 }; private skyNow: Sky = CLEAR;
+  private sun?: Reach; private sunJob?: Job; private jobDirection = ""; /** A shutter or door moved, so the sun falls in differently. */ private sunOld = false; private sunKey = ""; private sunDirection = ""; private sunAt = 0; private sunNow = { elevation: 0, azimuth: 0 }; private skyNow: Sky = CLEAR;
   private stale = false; private started = false;
   private layers: { mesh: Mesh; layer: string; start: number }[] = [];
 
-  constructor(private house: House, public floor: Floor, cell: number, readonly level: number) {
+  /** Work the light out in small parts, so the picture is there at once. In the configurator it is done in one go. */
+  constructor(private house: House, public floor: Floor, cell: number, readonly level: number, private patient = false) {
     const m = new MeshBuilder(cell), runs = wallRuns(floor), placed = placeOpenings(floor, runs), high = floor.height, out = house.outside;
     const indoor = floor.rooms.filter(room => !room.outdoor), roomIndex = (p: Vec) => { let best = -1, size = Infinity; floor.rooms.forEach((room, i) => { const a = Math.abs(area(room.points)); if (!room.outdoor && a < size && inside(p, room.points)) { best = i; size = a; } }); return best; };
     const isIndoor = (x: number, y: number) => indoor.some(room => inside([x, y], room.points));
@@ -389,8 +390,9 @@ export class FloorModel {
     }
     this.moving.forEach((moving, i) => { position.set(moving.at, (n + i) * 3); this.base.set(moving.color, (n + i) * 3); this.rooms[n + i] = moving.room; });
     // While something is dragged the corners are not worked out.
-    this.free = m.cell > 0.3 ? new Float32Array(n).fill(0.9) : openness(this.walls, this.blocks, { ...this.points, count: n });
-    const free = new Float32Array(total).fill(1); free.set(this.free); this.free = free;
+    const all = { ...this.points, count: n }, free = new Float32Array(total).fill(1); this.free = free;
+    if (m.cell > 0.3 || this.patient) free.fill(0.9, 0, n); else free.set(openness(this.walls, this.blocks, all));
+    if (m.cell <= 0.3 && this.patient) this.corners = opennessJob(this.walls, this.blocks, all);
   }
 
   /** A copy with ordinary materials and everything open, without ground, cut tops, lamp glow or tap areas. */
@@ -469,12 +471,29 @@ export class FloorModel {
     for (const state of this.openings) for (const [now, aim, speed] of [["closed", "closedAim", 0.45], ["closed2", "closed2Aim", 0.45], ["open", "openAim", 1.6]] as const) { const gap = state[aim] - state[now]; if (gap) { state[now] = Math.abs(gap) <= speed * seconds ? state[aim] : state[now] + Math.sign(gap) * speed * seconds; moved = true; state.show(); if (state[now] !== state[aim]) busy = true; } }
     if (moved) this.stale = true;
     const done = this.stale && !this.openings.some(s => s.closed !== s.closedAim || s.closed2 !== s.closed2Aim || s.open !== s.openAim);
-    if (done) { for (const lamp of this.lamps) lamp.reach = undefined; this.stale = false; }
+    if (done) { for (const lamp of this.lamps) { lamp.old = true; lamp.job = undefined; } this.stale = false; }
     // The sun through a moving shutter: a few times per second is enough, and always at the end.
-    if (moved && performance.now() - this.sunAt > 90 || done) { this.sunKey = ""; this.sunDirection = ""; }
+    if (moved && performance.now() - this.sunAt > 90 || done) { this.sunKey = ""; this.sunOld = true; this.sunAt = performance.now(); }
     if (lit || moved || done || this.sunKey !== this.keyOfSun()) this.compose(done);
     return busy;
   }
+  /** Whether there is light to work out: of the sun, or of lamps that are on. */
+  get dark() { return this.started && (!!this.corners || !!this.sunJob || this.lamps.some(state => this.waits(state))); }
+  private waits(state: LampState) { return (!state.reach || !!state.old) && state.now.some(v => v > 0.002); }
+  private shineOf(state: LampState) { return reachJob(sources(state.lamp, this.floor.height, state.room >= 0), this.walls, this.blocks, this.points); }
+  /** Work on the light for some milliseconds. Shows it a few times per second and when it is complete. */
+  work(milliseconds: number): boolean {
+    const until = performance.now() + milliseconds; let fresh = this.fresh;
+    while (this.dark && performance.now() < until) {
+      const left = until - performance.now();
+      if (this.corners) { if (this.corners(left)) { this.free.set(this.corners.out); this.corners = undefined; fresh = true; } }
+      else if (this.sunJob) { const sun = this.sunJob(left); if (sun) { this.sun = sun; this.sunJob = undefined; this.sunDirection = this.jobDirection; fresh = true; } }
+      else { const state = this.lamps.find(state => this.waits(state))!; const result = (state.job ??= this.shineOf(state))(left); if (result) { state.reach = result; state.old = false; state.job = undefined; fresh = true; } }
+    }
+    if (fresh && (!this.dark || performance.now() - this.shownAt > 500)) { this.compose(false); fresh = false; this.shownAt = performance.now(); this.fresh = false; return true; }
+    this.fresh = fresh; return false;
+  }
+  private corners?: ReturnType<typeof opennessJob>; private fresh = false; private shownAt = 0;
   private keyOfSun() { return `${Math.round(this.sunNow.elevation)}/${Math.round(this.sunNow.azimuth / 2)}/${Math.round(sunThrough(this.skyNow) * 20)}/${Math.round(daylight(this.skyNow) * 20)}/${Math.round(this.skyNow.snow * 10)}`; }
 
   /** How much light the windows of a room let in, compared with its size. */
@@ -497,7 +516,7 @@ export class FloorModel {
     const ambient = this.floor.rooms.map((_, i) => sky(this.sunNow.elevation, own[i]).slice() as Rgb);
     for (const state of this.lamps) {
       const on = state.now.some(v => v > 0.002); if (!on) continue;
-      state.reach ??= reach(sources(state.lamp, this.floor.height, state.room >= 0), this.walls, this.blocks, points);
+      if (!this.patient && this.waits(state)) { state.reach = this.shineOf(state)(Infinity); state.old = false; }
       if (state.room >= 0) { const shape = this.floor.rooms[state.room].points, size = Math.abs(area(shape)), around = shape.reduce((sum, p, i) => sum + Math.hypot(shape[(i + 1) % shape.length][0] - p[0], shape[(i + 1) % shape.length][1] - p[1]), 0), back = bounce(state.lamp.lumen, size * 2 + around * this.floor.height); for (let c = 0; c < 3; c++) ambient[state.room][c] += back * state.now[c] * 1.6; }
     }
     for (const { item, on } of this.screens) if (on) { const r = this.floor.rooms.findIndex(room => !room.outdoor && inside([item.x, item.y], room.points)); if (r >= 0) { ambient[r][0] += 0.015; ambient[r][1] += 0.022; ambient[r][2] += 0.035; } }
@@ -507,11 +526,13 @@ export class FloorModel {
     }
     for (const { reach: r, now } of this.lamps) if (r && now.some(v => v > 0.002)) for (let j = 0; j < r.index.length; j++) { const k = r.index[j] * 3, v = r.value[j]; light[k] += v * now[0]; light[k + 1] += v * now[1]; light[k + 2] += v * now[2]; }
     const key = this.keyOfSun(), direction = key.split("/").slice(0, 2).join("/"); this.sunKey = key;
-    if (this.sunDirection !== direction || !this.sun) {
+    if (this.sunDirection !== direction || !this.sun || this.sunOld) {
       const up = this.sunNow.elevation * Math.PI / 180, a = (this.sunNow.azimuth - this.house.north) * Math.PI / 180;
-      this.sun = sunReach([Math.sin(a) * Math.cos(up), -Math.cos(a) * Math.cos(up), Math.sin(up)], this.walls, this.blocks, points, this.floor.height, this.indoors); this.sunDirection = direction; this.sunAt = performance.now();
+      // While a part is being worked out the sun stays where it was; with moving shutters it starts again after that.
+      if (!this.sunJob) { this.sunJob = sunJob([Math.sin(a) * Math.cos(up), -Math.cos(a) * Math.cos(up), Math.sin(up)], this.walls, this.blocks, points, this.floor.height, this.indoors); this.jobDirection = direction; this.sunOld = false; }
+      if (!this.patient) { this.sun = this.sunJob(Infinity); this.sunJob = undefined; this.sunDirection = direction; }
     }
-    const through = sunThrough(this.skyNow), s = sunColor(this.sunNow.elevation).map(v => v * through) as Rgb; if (s[0] > 0.003) for (let j = 0; j < this.sun.index.length; j++) { const k = this.sun.index[j] * 3, v = this.sun.value[j]; light[k] += v * s[0]; light[k + 1] += v * s[1]; light[k + 2] += v * s[2]; }
+    const through = sunThrough(this.skyNow), s = sunColor(this.sunNow.elevation).map(v => v * through) as Rgb; if (s[0] > 0.003) if (this.sun) for (let j = 0; j < this.sun.index.length; j++) { const k = this.sun.index[j] * 3, v = this.sun.value[j]; light[k] += v * s[0]; light[k + 1] += v * s[1]; light[k + 2] += v * s[2]; }
     for (let k = 0; k < n * 3; k++) color[k] = base[k] * light[k];
     // Snow stays on what faces up outside: the ground, the garden and the roof.
     const cover = this.skyNow.snow > 0.25 ? Math.min(this.skyNow.snow * 1.15, 0.92) : 0;
