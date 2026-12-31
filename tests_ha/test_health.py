@@ -26,6 +26,15 @@ def later(monkeypatch):
     return lambda **values: passed.__setitem__(0, passed[0] + timedelta(**values).total_seconds())
 
 
+@pytest.fixture(autouse=True)
+def nothing_to_unload(hass):
+    """The entries below only look loaded: Home Assistant must not look for their integrations when it stops."""
+    yield
+    for entry in hass.config_entries.async_entries():
+        if isinstance(entry, MockConfigEntry) and entry.domain not in ("family_home", "mqtt"):
+            entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
 def make(hass, domain="demo", name="Sensor", states=(), identifiers=None, **device):
     """A device with entities: (platform, suffix, state, attributes)."""
     entry = MockConfigEntry(domain=domain, state=ConfigEntryState.LOADED)
