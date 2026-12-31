@@ -82,7 +82,7 @@ export class FamilyHomeBuilder extends LitElement {
   private start() {
     if (this.plan) this.watch.observe(this.plan.parentElement!); if (this.solid) this.watch.observe(this.solid);
     try {
-      const canvas = this.solid!.querySelector("canvas")!, fresh = document.createElement("canvas"); canvas.replaceWith(fresh); this.scene = new HouseScene(fresh); this.scene.showCompass = true;
+      const canvas = this.solid!.querySelector("canvas")!, fresh = document.createElement("canvas"); canvas.replaceWith(fresh); window.dispatchEvent(new Event("family-home-free-3d")); this.scene = new HouseScene(fresh); this.scene.showCompass = true;
       this.scene.onTap = hit => this.tapSolid(hit);
       this.scene.onGrab = pick => { if (this.tool || pick.id !== this.selected?.id) return false; this.grabbed = undefined; this.remember(); return true; };
       this.scene.onMove = (pick, point) => { const thing = this.thing(pick.type, pick.id) as Lamp | undefined; if (!thing) return; this.grabbed ??= [point[0] - thing.x, point[1] - thing.y]; this.moveTo(pick.type, thing, [point[0] - this.grabbed[0], point[1] - this.grabbed[1]]); this.changed(true); };

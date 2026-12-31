@@ -40,12 +40,17 @@ export class HouseScene {
   onMove?: (pick: Pick, point: Vec) => void;
   onDrop?: () => void;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  /** `patient`: show the house at once and let the light follow, for the live view. */
+  constructor(readonly canvas: HTMLCanvasElement, private patient = false) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
     this.renderer.toneMapping = NeutralToneMapping; this.renderer.toneMappingExposure = 1.05;
     this.controls = new OrbitControls(this.camera, canvas); this.controls.enableDamping = true; this.controls.dampingFactor = 0.12; this.controls.screenSpacePanning = false;
     this.controls.addEventListener("change", () => this.draw());
     this.dome = new Mesh(new SphereGeometry(110, 32, 20), new ShaderMaterial({ side: BackSide, depthWrite: false, fog: false, uniforms: { low: { value: new Color() }, high: { value: new Color() }, sun: { value: new Vector3(0, 1, 0) }, glow: { value: 0 }, cloud: { value: 0 }, grey: { value: new Color() }, stars: { value: 0 }, flash: { value: 0 } }, vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT }));
+    // The sky comes last: then it is only worked out where the house does not cover it.
+    this.dome.renderOrder = 1;
+    // A tablet can drop the picture when memory is short; it comes back by itself, but has to be drawn.
+    canvas.addEventListener("webglcontextrestored", () => this.draw());
     this.scene.add(this.dome, this.marks, this.fx.group, this.compass);
     canvas.addEventListener("pointerdown", this.pointerDown); canvas.addEventListener("pointermove", this.pointerMove); canvas.addEventListener("pointerup", this.pointerUp); canvas.addEventListener("pointercancel", this.pointerUp); canvas.addEventListener("wheel", this.wheel, { passive: true });
   }
@@ -53,7 +58,7 @@ export class HouseScene {
   resize(width: number, height: number) {
     if (!width || !height || (width === this.size[0] && height === this.size[1])) return;
     const first = this.size[0] === 1; this.size = [width, height];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); this.renderer.setSize(width, height, false);
+    this.ratio = this.sharp; this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height; this.camera.updateProjectionMatrix();
     if (first) this.look(); this.draw();
   }
@@ -108,7 +113,7 @@ export class HouseScene {
     const level = this.view === "cut" ? 0 : this.levels.get(floor.id) || 0;
     // A floor made for the view from above has its own ground: higher up it would hide the floors below.
     if (model && !model.level !== !level) { model.dispose(); model.group.removeFromParent(); this.models.delete(floor.id); model = undefined; }
-    if (!model) { model = new FloorModel(this.house!, floor, this.cell, level); this.models.set(floor.id, model); this.scene.add(model.group); if (this.source) model.aim(this.source); }
+    if (!model) { model = new FloorModel(this.house!, floor, this.cell, level, this.patient); this.models.set(floor.id, model); this.scene.add(model.group); if (this.source) model.aim(this.source); }
     return model;
   }
   private refresh() {
@@ -204,31 +209,68 @@ export class HouseScene {
   }
 
   private calm = matchMedia("(prefers-reduced-motion: reduce)"); private rest = 0;
-  draw() { if (this.drawing) return; clearTimeout(this.rest); this.drawing = true; this.frame = requestAnimationFrame(this.tick); }
+  /** Stop everything while the house is not on the screen, and go on later. */
+  pause() { this.paused = true; clearTimeout(this.rest); clearTimeout(this.sharpen); clearTimeout(this.lighting); this.lighting = 0; cancelAnimationFrame(this.frame); this.drawing = false; this.before = this.last = 0; }
+  resume() { if (!this.paused) return; this.paused = false; this.draw(); }
+  private paused = false;
+
+  /** Work on the light next to the drawing, in parts of 16 milliseconds. */
+  private lighting = 0;
+  private light = () => {
+    this.lighting = 0; const model = [...this.models.values()].find(model => model.group.visible && model.dark); if (!model || this.paused) return;
+    if (model.work(16)) this.draw(); this.before = 0; this.lighting = window.setTimeout(this.light);
+  };
+  /** Whether light is still being worked out. */
+  get dim() { return [...this.models.values()].some(model => model.group.visible && model.dark); }
+
+  // A slow screen gets fewer pixels while something moves, and a sharp picture as soon as it stands still.
+  private ratio = 1; private lower = 0; private pace = 0; private before = 0; private sharpen = 0;
+  private get sharp() { return Math.min(window.devicePixelRatio || 1, 2); }
+  private use(ratio: number) { if (ratio === this.ratio) return; this.ratio = ratio; this.renderer.setPixelRatio(ratio); }
+  /** `gap` is how long a picture in a movement took. */
+  private measure(gap: number) {
+    this.pace = this.pace ? this.pace * 0.8 + gap * 0.2 : gap;
+    if (++this.paced < 10 || this.pace < 45 || this.lower >= 3) return;
+    this.lower++; this.pace = this.paced = 0;
+  }
+  private paced = 0;
+  /** For tests. */
+  get tempo() { return { lower: this.lower, ratio: this.ratio }; }
+
+  draw() { if (this.drawing || this.paused) return; clearTimeout(this.rest); this.drawing = true; this.frame = requestAnimationFrame(this.tick); }
   private tick = (time: number) => {
-    this.drawing = false; const seconds = Math.min(this.last ? (time - this.last) / 1000 : 0.016, 0.25); let busy = false, stirred = false;
+    this.drawing = false; clearTimeout(this.sharpen);
+    if (this.before && time - this.before < 1000) this.measure(time - this.before - this.waited);
+    const seconds = Math.min(this.last ? (time - this.last) / 1000 : 0.016, 0.25); let busy = false, stirred = false;
     for (const model of this.models.values()) if (model.group.visible) busy = model.step(seconds) || busy;
     if (this.walk) { const gap = this.walk.clone().sub(this.camera.position); if (gap.length() < 0.02) this.walk = undefined; else { this.camera.position.addScaledVector(gap, Math.min(seconds * 5, 1)); busy = true; } }
     if (this.controls.enabled) this.controls.update();
     for (const model of this.models.values()) if (model.group.visible) stirred = model.stir(seconds, this.calm.matches) || stirred;
     if (this.fx.step(seconds, this.calm.matches) && !this.calm.matches) stirred = true;
     const flash = this.fx.flash; this.renderer.toneMappingExposure = 1.05 + flash * 1.6; this.dome.material.uniforms.flash.value = flash;
+    // Moving on its own accord or by a finger: fewer pixels if the last movements were slow.
+    const moving = busy || stirred || this.drawing; this.use(moving ? Math.min(this.sharp, [9, 1.25, 1, 0.75][this.lower]) : this.settled ? this.sharp : this.ratio); this.settled = false;
     this.dome.position.copy(this.camera.position); this.renderer.render(this.scene, this.camera); this.onDraw?.();
-    this.last = busy || stirred ? time : 0; if (busy) this.draw();
+    this.last = busy || stirred ? time : 0; this.before = moving ? time : 0; this.waited = 0;
+    if (!moving && this.ratio !== this.sharp) this.sharpen = window.setTimeout(() => { this.settled = true; this.draw(); }, 200);
+    if (this.patient && !this.lighting && this.dim) this.lighting = window.setTimeout(this.light);
+    if (busy) this.draw();
     // Moving air is drawn 30 times per second, which is easier on a tablet on the wall.
-    else if (stirred) { clearTimeout(this.rest); this.rest = window.setTimeout(() => this.draw(), 24); }
+    // On a screen that cannot keep up it is half of that.
+    else if (stirred && !this.drawing) { clearTimeout(this.rest); this.waited = this.lower >= 3 ? 58 : 24; this.rest = window.setTimeout(() => this.draw(), this.waited); }
   };
+  private waited = 0; private settled = false;
   /** For tests. */
   lightOn(x: number, y: number, z = 0) { return this.models.get(this.active)?.lightOn(x, y, z); }
   get points() { return [...this.models.values()].reduce((sum, model) => sum + model.size, 0); }
 
   dispose() {
-    clearTimeout(this.rest); cancelAnimationFrame(this.frame); this.fx.dispose(); for (const model of this.models.values()) model.dispose(); this.controls.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
+    this.pause(); this.fx.dispose(); for (const model of this.models.values()) model.dispose(); this.controls.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
     for (const [name, handler] of [["pointerdown", this.pointerDown], ["pointermove", this.pointerMove], ["pointerup", this.pointerUp], ["pointercancel", this.pointerUp]] as const) this.canvas.removeEventListener(name, handler); this.canvas.removeEventListener("wheel", this.wheel);
   }
 }
 /** The sky: a gradient, the glow of the sun, clouds as many as the weather says, stars at night, and the flash of lightning. */
-const DOME_VERTEX = "varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}";
+const DOME_VERTEX = "varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}";
 const DOME_FRAGMENT = `uniform vec3 low;uniform vec3 high;uniform vec3 sun;uniform float glow;uniform float cloud;uniform vec3 grey;uniform float stars;uniform float flash;varying vec3 p;
 float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}

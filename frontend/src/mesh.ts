@@ -25,7 +25,8 @@ export class MeshBuilder {
   vertex(part: Part, p: P3, n: P3, uv: [number, number], paint: Paint) {
     const w = this.place;
     if (w) { if (w.side < 0) { p = [-p[0], p[1], p[2]]; n = [-n[0], n[1], n[2]]; } p = [w.x + p[0] * w.cos - p[1] * w.sin, w.y + p[0] * w.sin + p[1] * w.cos, w.z + p[2]]; n = [n[0] * w.cos - n[1] * w.sin, n[0] * w.sin + n[1] * w.cos, n[2]]; }
-    part.position.push(...p); part.normal.push(...n); part.uv.push(...uv); part.color.push(...linear(paint.color)); part.room.push(paint.room); part.item.push(paint.item ?? -1);
+    const c = linear(paint.color);
+    part.position.push(p[0], p[1], p[2]); part.normal.push(n[0], n[1], n[2]); part.uv.push(uv[0], uv[1]); part.color.push(c[0], c[1], c[2]); part.room.push(paint.room); part.item.push(paint.item ?? -1);
     return part.position.length / 3 - 1;
   }
   /** A triangle that is seen from the side of its normal. */
