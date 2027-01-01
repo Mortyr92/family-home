@@ -97,6 +97,8 @@ HOUSE = shape({
 })
 # What the alarm page shows; the alarm itself is Alarmo.
 ALARM = shape({vol.Optional("cameras"): vol.All([vol.All(str, vol.Match(r"^camera\.[a-z0-9_]+$"))], vol.Length(max=40))})
+# The camera that is the baby cam, for all devices.
+BABYCAM = shape({vol.Required("on"): bool, vol.Optional("camera"): vol.Any("", vol.All(str, vol.Match(r"^camera\.[a-z0-9_]+$")))})
 # A page of Family Home, or a link to another page of Home Assistant.
 MENU = vol.All([shape({
     vol.Required("id"): ID, vol.Optional("name"): text(40), vol.Optional("icon"): ICON, vol.Optional("hidden"): bool,

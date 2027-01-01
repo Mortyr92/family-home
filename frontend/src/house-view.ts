@@ -59,8 +59,8 @@ export class FamilyHomeView extends LitElement {
       try { this.scene = new HouseScene(canvas, true); } catch { this.failed = true; return; }
     }
     this.scene.onTap = hit => this.tap(hit); this.scene.onDraw = () => this.place();
-    this.watch = new ResizeObserver(() => { const box = this.getBoundingClientRect(); this.scene?.resize(box.width, box.height); }); this.watch.observe(this);
-    const box = this.getBoundingClientRect(); this.scene.resize(box.width, box.height); this.show();
+    this.watch = new ResizeObserver(() => { this.scene?.resize(this.offsetWidth, this.offsetHeight); }); this.watch.observe(this);
+    this.scene.resize(this.offsetWidth, this.offsetHeight); this.show();
   }
   updated(changed: Map<string, unknown>) { if (changed.has("still")) { if (this.still) this.scene?.pause(); else this.scene?.resume(); } this.show(); const before = changed.get("hass") as Hass | undefined; if (before && before.areas !== this.hass?.areas) this.place(); }
   private show() {

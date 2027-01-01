@@ -9,11 +9,11 @@ from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from .const import CHANGED, DOMAIN
-from .schema import ALARM, HOUSE, MENU
+from .schema import ALARM, BABYCAM, HOUSE, MENU
 
 
 def async_register(hass) -> None:
-    for command in (get, save_house, save_menu, save_alarm, subscribe, health, health_ignore, zigbee_map):
+    for command in (get, save_house, save_menu, save_alarm, save_babycam, subscribe, health, health_ignore, zigbee_map):
         websocket_api.async_register_command(hass, command)
 
 
@@ -34,7 +34,7 @@ def get(hass, connection, msg):
     if house and not msg["edit"]:
         # The picture under the floor plan is only for the configurator.
         house = {**house, "floors": [{key: value for key, value in floor.items() if key != "underlay"} for floor in house["floors"]]}
-    connection.send_result(msg["id"], {"house": house, "menu": data.get("menu", []), "alarm": data.get("alarm", {}), "revision": data.get("revision", 0)})
+    connection.send_result(msg["id"], {"house": house, "menu": data.get("menu", []), "alarm": data.get("alarm", {}), "babycam": data.get("babycam", {}), "revision": data.get("revision", 0)})
 
 
 async def _save(hass, connection, msg, store, key, schema, revision=None):
@@ -80,6 +80,14 @@ async def save_menu(hass, connection, msg):
 async def save_alarm(hass, connection, msg):
     if (store := _store(hass, connection, msg)) is not None:
         await _save(hass, connection, msg, store, "alarm", ALARM)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/save_babycam", vol.Required("babycam"): dict})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def save_babycam(hass, connection, msg):
+    if (store := _store(hass, connection, msg)) is not None:
+        await _save(hass, connection, msg, store, "babycam", BABYCAM)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})

@@ -17,9 +17,11 @@ import "./photo-frame";
 import "./lock";
 import { defineBar } from "./family-bar";
 import { barChips, familyNews, homeNews } from "./family-news";
+import { babycamOf, babycamOpen, babycamPage, defineBabycam, openBabycam, resumeBabycam, watchBabycam, type BabycamSetting } from "./babycam";
 import { bellSeconds, cameraFor, defineDoorbell, findBells, readBell, saveBell, showBell, type BellChoice } from "./doorbell";
 
-defineBar("family-home-bar"); defineDoorbell("family-home-doorbell");
+const BABYCAM = "family-home-babycam";
+defineBar("family-home-bar"); defineDoorbell("family-home-doorbell"); defineBabycam(BABYCAM);
 import { DEVICE_KEY, frameMinutes, frameOn, type FrameSettings } from "./photos";
 import { readOnAlarm, saveOnAlarm, type OnAlarm } from "./device";
 
@@ -94,6 +96,8 @@ export class FamilyHomePanel extends LitElement {
   /** The doorbell is on the screen. */
   @state() private bell = false;
   @state() private framePhotos = localStorage.getItem(DEVICE_KEY) || "";
+  @state() private babycam: BabycamSetting = {};
+  private stopBabycam?: () => void;
   private used = Date.now(); private asked = 0;
   private stopLook?: () => void;
   private clock?: number;
@@ -101,7 +105,7 @@ export class FamilyHomePanel extends LitElement {
   set hass(value: Hass) {
     const first = !this._hass;
     this._hass = value;
-    if (first) { this.kiosk.apply(); void this.loadDefaults(); void this.load(); }
+    if (first) { this.kiosk.apply(); void this.loadDefaults(); void this.load(); if (this.isConnected) resumeBabycam(BABYCAM, value); }
     if (this.isConnected) this.link.update(value);
     this.requestUpdate();
   }
@@ -111,13 +115,14 @@ export class FamilyHomePanel extends LitElement {
     super.connectedCallback();
     this.syncLook();
     this.stopLook = watchLook(this.syncLook); this.kiosk.connect();
+    this.stopBabycam = watchBabycam(this.babycamChanged); this.babycamChanged(); if (this._hass) resumeBabycam(BABYCAM, this._hass);
     this.now = new Date();
     this.clock = window.setInterval(() => { this.now = new Date(); this.checkIdle(); }, 5000);
     this.note(); for (const name of ["pointerdown", "keydown", "wheel", "touchmove"]) window.addEventListener(name, this.note, { passive: true });
     if (this._hass) { void this.loadDefaults(); void this.load(); this.link.update(this._hass); }
   }
   disconnectedCallback() {
-    this.stopLook?.(); this.link.stop(); this.kiosk.disconnect();
+    this.stopBabycam?.(); this.stopLook?.(); this.link.stop(); this.kiosk.disconnect();
     this.unsubscribe?.(); this.unsubscribe = undefined;
     this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "";
     window.clearInterval(this.clock); this.frame = false; for (const name of ["pointerdown", "keydown", "wheel", "touchmove"]) window.removeEventListener(name, this.note);
@@ -127,9 +132,9 @@ export class FamilyHomePanel extends LitElement {
   /** The house and the menu, and from then on every change that is saved on another device. */
   private async load() {
     try {
-      const data = await this._hass!.callWS<{ house?: unknown; menu: MenuEntry[]; alarm?: AlarmSettings; revision: number }>({ type: "family_home/get" });
+      const data = await this._hass!.callWS<{ house?: unknown; menu: MenuEntry[]; alarm?: AlarmSettings; babycam?: BabycamSetting; revision: number }>({ type: "family_home/get" });
       const house = readHouse(data.house); if (JSON.stringify(house) !== JSON.stringify(this.house)) this.house = house;
-      this.menu = data.menu || []; this.alarm = data.alarm || {}; this.revision = data.revision; this.problem = "";
+      this.menu = data.menu || []; this.alarm = data.alarm || {}; this.babycam = data.babycam || {}; this.revision = data.revision; this.problem = "";
     } catch { this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op."); }
     this.loaded = true;
     if (!this.unsubscribe && this.isConnected && this._hass?.connection) { this.unsubscribe = () => {}; try { const stop = await this._hass.connection.subscribeMessage(() => void this.load(), { type: "family_home/subscribe" }); if (this.isConnected) this.unsubscribe = stop; else stop(); } catch { this.unsubscribe = undefined; } }
@@ -153,6 +158,10 @@ export class FamilyHomePanel extends LitElement {
     catch (error) { const code = (error as { code?: string })?.code; if (code === "changed") { const data = await this._hass!.callWS<{ house?: unknown; revision: number }>({ type: "family_home/get", edit: true }); this.edited = readHouse(data.house); this.revision = data.revision; return { error: "changed" }; } console.warn("Family Home:", error); return { error: "failed" }; }
   };
   private saveAlarm = async (alarm: AlarmSettings) => { try { await this._hass!.callWS({ type: "family_home/save_alarm", alarm }); this.alarm = alarm; return true; } catch { return false; } };
+  private async saveBabycam(babycam: BabycamSetting) { const before = this.babycam; this.babycam = babycam; try { await this._hass!.callWS({ type: "family_home/save_babycam", babycam }); this.problem = ""; } catch { this.babycam = before; this.problem = this.s("The baby cam could not be saved.", "De babycam kon niet worden opgeslagen."); } }
+  /** It starts or stops: this page becomes small or normal again, and the photo frame goes away. */
+  private babycamChanged = () => { this.toggleAttribute("babycam", babycamOpen()); if (babycamOpen()) this.closeFrame(); this.requestUpdate(); };
+  private openBabycam = () => { const camera = babycamOf(this.babycam); if (camera && this._hass) openBabycam(BABYCAM, this._hass, { camera, language: this.language }); };
   private closeAdmin() { this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "settings"; }
   private syncLook = () => { this.look = readLook(this.defaults); };
   private get hasFamily() { return !!this._hass?.panels?.[FAMILY]; }
@@ -172,7 +181,7 @@ export class FamilyHomePanel extends LitElement {
     const alarm = this.link.found === "yes" ? this.link.state?.state : undefined, idle = Date.now() - this.used;
     // Whoever walks in has to see the keys of the alarm.
     if (alarm && ["pending", "triggered"].includes(alarm)) { this.closeFrame(); return; }
-    if (this.frame || this.current === "build" || this.current === "menu") return;
+    if (this.frame || babycamOpen() || this.current === "build" || this.current === "menu") return;
     // What was changed in the meantime on another device counts too.
     if (this.hasFamily && idle > 30000 && Date.now() - this.asked > 300000) void this.loadDefaults();
     if (this.frameOn && idle >= frameMinutes(this.defaults, Number(localStorage.getItem("family-organizer-idle-minutes")) || 0) * 60000) { this.page = ""; this.frame = true; }
@@ -186,7 +195,7 @@ export class FamilyHomePanel extends LitElement {
     return html`<section class="surface"><h2>${this.icon("mdi:image-frame", "amber")}${title}</h2><p class="muted">${this.s(`Shows photos, the time and the agenda after ${minutes} min without touching the screen. The choice for this device also counts in Family Organizer.`, `Toont foto’s, de tijd en de agenda als het scherm ${minutes} min niet is aangeraakt. De keuze voor dit apparaat geldt ook in Family Organizer.`)}</p>
       <div class="options" style="margin-top:12px" role="group" aria-label=${title}>${choices.map(([value, icon, name]) => html`<button type="button" class=${this.framePhotos === value ? "active" : ""} aria-pressed=${this.framePhotos === value} @click=${() => this.setFrame(value)}><ha-icon icon=${icon} aria-hidden="true"></ha-icon>${name}</button>`)}</div>
       <p class="muted under">${this.defaults.photo_folder ? this.s(`Photo folder: ${this.defaults.photo_folder_name || ""}. `, `Fotomap: ${this.defaults.photo_folder_name || ""}. `) : this.s("No photo folder yet: only the time and the agenda are shown. ", "Nog geen fotomap: alleen de tijd en de agenda komen in beeld. ")}${this.s("Users, folder and minutes are in the settings of Family Organizer.", "Gebruikers, map en minuten staan in de instellingen van Family Organizer.")}</p>
-      <div class="row"><button type="button" @click=${() => { this.frame = true; }}><ha-icon icon="mdi:play"></ha-icon>${this.s("Show now", "Nu bekijken")}</button></div></section>`;
+      <div class="row"><button type="button" ?disabled=${babycamOpen()} @click=${() => { this.frame = true; }}><ha-icon icon="mdi:play"></ha-icon>${this.s("Show now", "Nu bekijken")}</button></div></section>`;
   }
 
   private get language() { return this._hass?.locale?.language || this._hass?.language || "en"; }
@@ -196,7 +205,7 @@ export class FamilyHomePanel extends LitElement {
     return this.hasFamily ? html`<button type="button" class=${className} style="--c:var(--pink)" @click=${() => openPath(`/${FAMILY}`)}><ha-icon icon="mdi:account-group" aria-hidden="true"></ha-icon><span>${this.s("Family", "Gezin")}</span></button>` : nothing;
   }
   private homeAssistantButton(className = "shell-button") {
-    return html`<button type="button" class=${className} aria-label=${this.kiosk.open ? this.s("Hide the menu of Home Assistant", "Menu van Home Assistant verbergen") : this.s("Open the menu of Home Assistant", "Menu van Home Assistant openen")} @click=${() => this.kiosk.press()}><ha-icon icon=${this.kiosk.open ? "mdi:menu-open" : "mdi:menu"} aria-hidden="true"></ha-icon><span>Home Assistant</span></button>`;
+    return html`<button type="button" class=${className} ?disabled=${babycamOpen()} aria-label=${this.kiosk.open ? this.s("Hide the menu of Home Assistant", "Menu van Home Assistant verbergen") : this.s("Open the menu of Home Assistant", "Menu van Home Assistant openen")} @click=${() => this.kiosk.press()}><ha-icon icon=${this.kiosk.open ? "mdi:menu-open" : "mdi:menu"} aria-hidden="true"></ha-icon><span>Home Assistant</span></button>`;
   }
   private pageButton(id: string, name: string, icon: string, path?: string) {
     const active = !path && this.current === id, alarm = id === "alarm" && this.link.found === "yes" ? this.link.state : undefined; if (alarm && icon === "mdi:shield-home-outline") icon = alarmIcon(alarm);
@@ -224,8 +233,9 @@ export class FamilyHomePanel extends LitElement {
     const hass = this._hass; if (!hass) return nothing;
     const states = hass.states as States, s = (en: string, nl: string) => this.s(en, nl), rooms = this.house?.floors.flatMap(floor => floor.rooms) || [];
     const air = homeNews(this.house ? { floors: this.house.floors.map(floor => ({ rooms: floor.rooms, items: [] })) } : undefined, states, hass, s).filter(item => item.icon.startsWith("mdi:air") || item.icon.startsWith("mdi:water"));
+    const { look } = paletteLook(this.look.palette, this.look.theme, hass.themes?.darkMode), dark = look === "dark";
     const inside = rooms.filter(room => !room.outdoor && room.sensor).map(room => room.sensor!);
-    return html`<family-home-bar class="top-bar" .hass=${hass} .language=${this.language} ?twelve=${hass.locale?.time_format === "12"} news-title="Family Organizer" .news=${this.hasFamily ? familyNews(states, s, this.language, hass.locale?.time_format === "12", `/${FAMILY}`) : []} .chips=${barChips(states, hass, s, inside, air)}></family-home-bar>`;
+    return html`<family-home-bar class="top-bar" ?babycam=${!!babycamOf(this.babycam)} ?dark=${dark} @babycam=${this.openBabycam} .hass=${hass} .language=${this.language} ?twelve=${hass.locale?.time_format === "12"} news-title="Family Organizer" .news=${this.hasFamily ? familyNews(states, s, this.language, hass.locale?.time_format === "12", `/${FAMILY}`) : []} .chips=${barChips(states, hass, s, inside, air)}></family-home-bar>`;
   }
   private bottomMenu(className: string) {
     return html`<nav class=${className} aria-label=${this.s("Navigation", "Navigatie")}>${this.pageButtons()}${this.adminButtons()}${this.familyButton("")}${this.homeAssistantButton("")}</nav>`;
@@ -314,6 +324,16 @@ export class FamilyHomePanel extends LitElement {
       ${bells.length ? nothing : html`<p class="muted under">${this.s("No doorbell was found in Home Assistant.", "Er is geen deurbel gevonden in Home Assistant.")}</p>`}
       <div class="row"><button type="button" @click=${showBell}><ha-icon icon="mdi:play"></ha-icon>${this.s("Show now", "Nu bekijken")}</button></div></section>`;
   }
+  /** The baby cam, for all devices: whether it is there, and which camera it is. */
+  private babycamChoice() {
+    const states = this._hass!.states, hass = this._hass!, value = this.babycam, title = this.s("Baby cam", "Babycam");
+    // Only cameras that can show live video, each with the room it is in.
+    const cameras = Object.keys(states).filter(id => id.startsWith("camera.") && (Number(states[id]!.attributes.supported_features) & 2 || id === value.camera)), label = (id: string) => { const entity = hass.entities?.[id], area = hass.areas?.[entity?.area_id || hass.devices?.[entity?.device_id || ""]?.area_id || ""]?.name, name = nameOf(states, id); return area && area.toLowerCase() !== name.toLowerCase() ? `${area} · ${name}` : name; };
+    return html`<section class="surface"><h2>${this.icon("mdi:baby-face-outline", "pink")}${title}</h2><p class="muted">${this.s("Puts a button BABYcam at the top right, in Family Home and Family Organizer, on all devices. It opens the live picture with sound, and warns when the stream stops.", "Zet rechtsbovenin een knop BABYcam, in Family Home en Family Organizer, op alle apparaten. Die opent het live beeld met geluid, en waarschuwt als de stream stopt.")}</p>
+      <label class="tick"><input type="checkbox" .checked=${!!value.on} @change=${(e: Event) => void this.saveBabycam({ ...value, on: (e.target as HTMLInputElement).checked })}>${this.s("Use a baby cam", "Babycam gebruiken")}</label>
+      ${value.on ? html`<div class="bell-fields"><label>${this.s("Camera", "Camera")}<select @change=${(e: Event) => void this.saveBabycam({ ...value, camera: (e.target as HTMLSelectElement).value })}><option value="" ?selected=${!value.camera}>${this.s("Choose a camera", "Kies een camera")}</option>${cameras.sort((a, b) => label(a).localeCompare(label(b))).map(id => html`<option value=${id} ?selected=${value.camera === id}>${label(id)}</option>`)}</select></label></div>
+        <div class="row"><button type="button" ?disabled=${!value.camera || babycamOpen()} @click=${this.openBabycam}><ha-icon icon="mdi:play"></ha-icon>${this.s("Open now", "Nu openen")}</button></div>` : nothing}</section>`;
+  }
   private settings() {
     const colors = this.s("Color theme", "Kleurthema");
     return html`<h1>${this.icon("mdi:cog", "violet")}${this.s("Settings", "Instellingen")}</h1>
@@ -324,7 +344,7 @@ export class FamilyHomePanel extends LitElement {
           ${this.choice(this.s("Menu", "Menu"), "menu", menus)}
           ${this.kioskChoice()}
         </section>
-        <div class="column">${this.alarmChoice()}${this.bellChoice()}${this.frameChoice()}${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
+        <div class="column">${this.isAdmin ? this.babycamChoice() : nothing}${this.alarmChoice()}${this.bellChoice()}${this.frameChoice()}${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
           ${this.admin ? html`<div class="row"><button type="button" class="primary" @click=${() => void this.go("build")}><ha-icon icon="mdi:home-edit-outline"></ha-icon>${this.s("Build house", "Huis bouwen")}</button><button type="button" class="primary" @click=${() => void this.go("menu")}><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${this.s("Edit menu", "Menu aanpassen")}</button><button type="button" @click=${() => this.closeAdmin()}>${this.s("Close management", "Beheer sluiten")}</button></div>` : html`<button type="button" class="primary" @click=${() => this.admin = true}>${this.s("Open management", "Beheer openen")}</button>`}</section>` : nothing}
         <section class="surface"><h2>${this.icon("mdi:account-group", "blue")}Family Organizer</h2>
           ${this.hasFamily
@@ -334,7 +354,7 @@ export class FamilyHomePanel extends LitElement {
       </div>`;
   }
 
-  static styles = [houseStyles, paletteStyles];
+  static styles = [houseStyles, paletteStyles, babycamPage];
 }
 
 declare global { interface HTMLElementTagNameMap { "family-home-panel": FamilyHomePanel } }
