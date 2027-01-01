@@ -88,6 +88,9 @@ pages of Home Assistant.
 - **Devices.** All devices by room with battery and signal. The button Needs attention shows what is wrong and what to do: empty
   batteries, devices without a connection, integrations that do not start, repairs, and automations that fail or use something
   that is gone. Below it the Zigbee network (Zigbee2MQTT, through MQTT) and the Matter network, each with its problems and a map.
+- **Doorbell.** When somebody rings, the live picture of the doorbell fills the screen, on every page of Family Home and Family
+  Organizer and over the photo frame. Works with a Reolink doorbell and with every doorbell event of Home Assistant; the camera
+  is found by itself. Each device chooses whether it does this, which camera and how long.
 - Photo frame when nobody touches the screen, with the users, folder and minutes of Family Organizer.
 - Kiosk mode for each device: the menu of Home Assistant is hidden, the button Home Assistant brings it back, and after a
   minute without touching the screen it goes away again (Home Assistant 2026.1 or newer)

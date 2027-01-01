@@ -17,8 +17,9 @@ import "./photo-frame";
 import "./lock";
 import { defineBar } from "./family-bar";
 import { barChips, familyNews, homeNews } from "./family-news";
+import { bellSeconds, cameraFor, defineDoorbell, findBells, readBell, saveBell, showBell, type BellChoice } from "./doorbell";
 
-defineBar("family-home-bar");
+defineBar("family-home-bar"); defineDoorbell("family-home-doorbell");
 import { DEVICE_KEY, frameMinutes, frameOn, type FrameSettings } from "./photos";
 import { readOnAlarm, saveOnAlarm, type OnAlarm } from "./device";
 
@@ -90,6 +91,8 @@ export class FamilyHomePanel extends LitElement {
   private defaults: LookDefaults & FrameSettings = {};
   /** The photo frame is on the screen. */
   @state() private frame = false;
+  /** The doorbell is on the screen. */
+  @state() private bell = false;
   @state() private framePhotos = localStorage.getItem(DEVICE_KEY) || "";
   private used = Date.now(); private asked = 0;
   private stopLook?: () => void;
@@ -234,6 +237,7 @@ export class FamilyHomePanel extends LitElement {
       ${menu === "top" ? this.topMenu() : menu === "bottom" ? nothing : this.sideMenu()}
       <main class=${this.current === "house" || this.current === "build" ? "full" : ""} data-page=${this.current}>${menu === "top" ? nothing : this.bar()}${this.alarmBar()}${this.problem ? html`<div class="problem" role="alert"><span>${this.problem}</span><button type="button" @click=${() => void this.load()}>${this.s("Try again", "Opnieuw")}</button></div>` : nothing}${this.renderPage()}</main>
       ${this.frame ? html`<family-home-photos .hass=${this._hass} .settings=${this.defaults} .language=${this.language} ?twelve=${this._hass?.locale?.time_format === "12"} @close=${this.closeFrame}></family-home-photos>` : nothing}
+      <family-home-doorbell .hass=${this._hass} .language=${this.language} ?twelve=${this._hass?.locale?.time_format === "12"} @doorbell=${(e: CustomEvent<boolean>) => { this.bell = e.detail; }}></family-home-doorbell>
       ${menu === "bottom" ? this.bottomMenu("floating-nav") : nothing}${menu === "top" ? nothing : this.bottomMenu("mobile-nav")}
     </div>`;
   }
@@ -258,7 +262,7 @@ export class FamilyHomePanel extends LitElement {
   private housePage() {
     if (!this.loaded) return this.waiting();
     if (isEmpty(this.house)) return html`<div class="middle"><section class="surface start"><span class="title-icon" style="--c:var(--orange)"><ha-icon icon="mdi:home-edit-outline"></ha-icon></span><h2>${this.s("There is no house yet", "Er is nog geen huis")}</h2><p class="muted">${this.isAdmin ? this.s("Build it in the 3D configurator: draw the rooms, put in the lamps and link them to your devices.", "Bouw het in de 3D-configurator: teken de kamers, zet de lampen erin en koppel ze aan je apparaten.") : this.s("An administrator of Home Assistant can build it, under Settings.", "Een beheerder van Home Assistant kan het bouwen, onder Instellingen.")}</p>${this.isAdmin ? html`<button type="button" class="primary" @click=${() => { this.admin = true; void this.go("build"); }}>${this.s("Build the house", "Huis bouwen")}</button>` : nothing}</section></div>`;
-    return this.need("view") ? html`<family-home-view .hass=${this._hass} .house=${this.house} .language=${this.language} .still=${this.frame}></family-home-view>` : this.waiting();
+    return this.need("view") ? html`<family-home-view .hass=${this._hass} .house=${this.house} .language=${this.language} .still=${this.frame || this.bell}></family-home-view>` : this.waiting();
   }
   private menuPage() {
     const draft = this.draft || [], nl = this.language.startsWith("nl"), set = (index: number, change: Partial<MenuEntry>) => this.draft = draft.map((entry, i) => i === index ? { ...entry, ...change } : entry), move = (index: number, by: number) => { const list = [...draft], [entry] = list.splice(index, 1); list.splice(index + by, 0, entry); this.draft = list; };
@@ -299,6 +303,17 @@ export class FamilyHomePanel extends LitElement {
     return html`<h3>${title}</h3><div class="options" role="group" aria-label=${title}>${[false, true].map(value => html`<button type="button" class=${on === value ? "active" : ""} aria-pressed=${on === value} ?disabled=${!can} @click=${() => saveKiosk(value)}><ha-icon icon=${value ? "mdi:fullscreen" : "mdi:dock-left"}></ha-icon>${value ? this.s("On", "Aan") : this.s("Off", "Uit")}</button>`)}</div>
       <p class="muted under">${can ? this.s("The menu of Home Assistant disappears on this device. The button Home Assistant brings it back, and after a minute without touching the screen it goes away again.", "Het menu van Home Assistant verdwijnt op dit apparaat. Met de knop Home Assistant haal je het terug, en na een minuut niets doen verdwijnt het weer.") : this.s("This needs Home Assistant 2026.1 or newer.", "Hiervoor is Home Assistant 2026.1 of nieuwer nodig.")}</p>`;
   }
+  /** The camera of the doorbell on the whole screen when somebody rings; every tablet and phone has its own choice. */
+  private bellChoice() {
+    const states = this._hass?.states || {}, bells = findBells(states, this._hass), value = readBell(), own = cameraFor(bells[0], states, this._hass), title = this.s("When somebody rings", "Als er wordt aangebeld"), save = (change: Partial<BellChoice>) => { saveBell(change); this.requestUpdate(); };
+    const cameras = Object.keys(states).filter(id => id.startsWith("camera.")).sort((a, b) => nameOf(states, a).localeCompare(nameOf(states, b)));
+    return html`<section class="surface"><h2>${this.icon("mdi:doorbell-video", "blue")}${title}</h2><p class="muted">${this.s("The camera of the doorbell fills the screen, on every page of Family Home and Family Organizer. Only for this device.", "De camera van de deurbel komt groot in beeld, op elke pagina van Family Home en Family Organizer. Alleen voor dit apparaat.")}</p>
+      <div class="options" style="margin-top:12px" role="group" aria-label=${title}>${[true, false].map(on => html`<button type="button" class=${value.on === on ? "active" : ""} aria-pressed=${value.on === on} @click=${() => save({ on })}><ha-icon icon=${on ? "mdi:doorbell-video" : "mdi:bell-off-outline"}></ha-icon>${on ? this.s("Show the camera", "Camera tonen") : this.s("Nothing", "Niets doen")}</button>`)}</div>
+      ${value.on ? html`<div class="bell-fields"><label>${this.s("Camera", "Camera")}<select @change=${(e: Event) => save({ camera: (e.target as HTMLSelectElement).value })}><option value="" ?selected=${!value.camera}>${this.s("Automatic", "Automatisch")}${own ? ` (${nameOf(states, own)})` : ""}</option>${cameras.map(id => html`<option value=${id} ?selected=${value.camera === id}>${nameOf(states, id)}</option>`)}</select></label>
+        <label>${this.s("Closes after", "Sluit na")}<select @change=${(e: Event) => save({ seconds: Number((e.target as HTMLSelectElement).value) })}>${bellSeconds.map(seconds => html`<option value=${seconds} ?selected=${value.seconds === seconds}>${seconds < 60 ? `${seconds} s` : `${seconds / 60} min`}</option>`)}</select></label></div>` : nothing}
+      ${bells.length ? nothing : html`<p class="muted under">${this.s("No doorbell was found in Home Assistant.", "Er is geen deurbel gevonden in Home Assistant.")}</p>`}
+      <div class="row"><button type="button" @click=${showBell}><ha-icon icon="mdi:play"></ha-icon>${this.s("Show now", "Nu bekijken")}</button></div></section>`;
+  }
   private settings() {
     const colors = this.s("Color theme", "Kleurthema");
     return html`<h1>${this.icon("mdi:cog", "violet")}${this.s("Settings", "Instellingen")}</h1>
@@ -309,7 +324,7 @@ export class FamilyHomePanel extends LitElement {
           ${this.choice(this.s("Menu", "Menu"), "menu", menus)}
           ${this.kioskChoice()}
         </section>
-        <div class="column">${this.alarmChoice()}${this.frameChoice()}${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
+        <div class="column">${this.alarmChoice()}${this.bellChoice()}${this.frameChoice()}${this.isAdmin ? html`<section class="surface"><h2>${this.icon("mdi:shield-home-outline", "green")}${this.s("Management", "Beheer")}</h2><p class="muted">${this.s("Build the house and change the menu, for all devices. Only administrators of Home Assistant see this.", "Bouw het huis en pas het menu aan, voor alle apparaten. Alleen beheerders van Home Assistant zien dit.")}</p>
           ${this.admin ? html`<div class="row"><button type="button" class="primary" @click=${() => void this.go("build")}><ha-icon icon="mdi:home-edit-outline"></ha-icon>${this.s("Build house", "Huis bouwen")}</button><button type="button" class="primary" @click=${() => void this.go("menu")}><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${this.s("Edit menu", "Menu aanpassen")}</button><button type="button" @click=${() => this.closeAdmin()}>${this.s("Close management", "Beheer sluiten")}</button></div>` : html`<button type="button" class="primary" @click=${() => this.admin = true}>${this.s("Open management", "Beheer openen")}</button>`}</section>` : nothing}
         <section class="surface"><h2>${this.icon("mdi:account-group", "blue")}Family Organizer</h2>
           ${this.hasFamily
