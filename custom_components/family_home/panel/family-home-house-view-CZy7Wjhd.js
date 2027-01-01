@@ -1,5 +1,5 @@
-import { At as e, C as t, D as n, E as r, G as i, H as a, It as o, Mt as s, Nt as c, Ot as l, Pt as u, S as d, _ as f, b as p, g as m, h, j as g, jt as _, kt as v, m as y, p as b, r as x, rt as S, t as C, w, x as T, y as E } from "./family-home-decorate-BwuSpclR.js";
-import { Y as D, c as O, g as k, h as A, o as j, s as M, t as N, u as P } from "./family-home-scene-Cq4M__yz.js";
+import { At as e, C as t, D as n, E as r, G as i, H as a, It as o, Mt as s, Nt as c, Ot as l, Pt as u, S as d, _ as f, b as p, g as m, h, j as g, jt as _, kt as v, m as y, p as b, r as x, rt as S, t as C, w, x as T, y as E } from "./family-home-decorate-Nw38xZwH.js";
+import { Y as D, c as O, g as k, h as A, o as j, s as M, t as N, u as P } from "./family-home-scene-CGyCZ5-h.js";
 // node_modules/lit-html/directive.js
 var F = {
 	ATTRIBUTE: 1,
@@ -92,11 +92,8 @@ var U = 9e5, W = class extends _ {
 			}
 		}
 		this.scene.onTap = (e) => this.tap(e), this.scene.onDraw = () => this.place(), this.watch = new ResizeObserver(() => {
-			let e = this.getBoundingClientRect();
-			this.scene?.resize(e.width, e.height);
-		}), this.watch.observe(this);
-		let e = this.getBoundingClientRect();
-		this.scene.resize(e.width, e.height), this.show();
+			this.scene?.resize(this.offsetWidth, this.offsetHeight);
+		}), this.watch.observe(this), this.scene.resize(this.offsetWidth, this.offsetHeight), this.show();
 	}
 	updated(e) {
 		e.has("still") && (this.still ? this.scene?.pause() : this.scene?.resume()), this.show();

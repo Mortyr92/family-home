@@ -88,6 +88,9 @@ pages of Home Assistant.
 - **Devices.** All devices by room with battery and signal. The button Needs attention shows what is wrong and what to do: empty
   batteries, devices without a connection, integrations that do not start, repairs, and automations that fail or use something
   that is gone. Below it the Zigbee network (Zigbee2MQTT, through MQTT) and the Matter network, each with its problems and a map.
+- **Baby cam.** Switch it on in Settings and choose the camera. A bright button BABYcam at the top right opens the live picture
+  and sound of one camera. When no picture comes in for more than 20 seconds it beeps and says so in red. Home Assistant and the
+  photo frame stay away until it is stopped. The device has to stay on, with the page open.
 - **Doorbell.** When somebody rings, the live picture of the doorbell fills the screen, on every page of Family Home and Family
   Organizer and over the photo frame. Works with a Reolink doorbell and with every doorbell event of Home Assistant; the camera
   is found by itself. Each device chooses whether it does this, which camera and how long.

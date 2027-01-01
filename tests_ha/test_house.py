@@ -45,7 +45,7 @@ async def admin(hass, enable_custom_integrations, hass_ws_client):
 
 
 async def test_house_is_kept_after_a_restart(hass, admin):
-    assert (await admin.call("get"))["result"] == {"house": None, "menu": [], "alarm": {}, "revision": 0}
+    assert (await admin.call("get"))["result"] == {"house": None, "menu": [], "alarm": {}, "babycam": {}, "revision": 0}
     assert (await admin.call("save_house", house=HOUSE, revision=0))["result"] == {"revision": 1}
     assert await hass.config_entries.async_reload(admin.entry.entry_id)
     assert (await admin.call("get", edit=True))["result"]["house"] == HOUSE
@@ -100,7 +100,7 @@ async def test_the_house_of_family_house_comes_along_once(hass, enable_custom_in
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     client = Client(await hass_ws_client(hass))
-    assert (await client.call("get", edit=True))["result"] == {"house": HOUSE, "menu": menu, "alarm": {}, "revision": 4}
+    assert (await client.call("get", edit=True))["result"] == {"house": HOUSE, "menu": menu, "alarm": {}, "babycam": {}, "revision": 4}
     # From then on Family Home has its own, and the old one is left as it was.
     assert (await client.call("save_menu", menu=[]))["success"]
     assert await hass.config_entries.async_reload(entry.entry_id)
@@ -115,3 +115,15 @@ async def test_cameras_of_the_alarm_page(hass, hass_ws_client, admin):
     token = await hass.auth.async_create_refresh_token(MockUser(groups=[]).add_to_hass(hass), "https://example.test")
     child = Client(await hass_ws_client(hass, hass.auth.async_create_access_token(token)))
     assert (await child.call("save_alarm", alarm={}))["error"]["code"] == "unauthorized"
+
+
+async def test_the_baby_cam_is_the_same_for_every_device(hass, hass_ws_client, admin, hass_read_only_access_token):
+    value = {"on": True, "camera": "camera.bedroom"}
+    child = Client(await hass_ws_client(hass, hass_read_only_access_token))
+    assert (await child.call("save_babycam", babycam=value))["error"]["code"] == "unauthorized"
+    assert "error" not in await admin.call("save_babycam", babycam=value)
+    assert (await child.call("get"))["result"]["babycam"] == value
+    assert await hass.config_entries.async_reload(admin.entry.entry_id)
+    assert (await admin.call("get"))["result"]["babycam"] == value
+    assert (await admin.call("save_babycam", babycam={"on": True, "camera": "light.bedroom"}))["error"]["code"] == "invalid_format"
+    assert "error" not in await admin.call("save_babycam", babycam={"on": True, "camera": ""})
