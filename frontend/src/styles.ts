@@ -39,6 +39,7 @@ export const houseStyles = css`
   .options button:hover { background:var(--soft); }
   .options button.active { color:var(--orange); border-color:var(--orange); background:var(--orange-soft); }
   .muted.under { margin:10px 0 0; }
+  .bell-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-top:14px; } .bell-fields label { display:grid; gap:5px; color:var(--muted); } .bell-fields select { width:100%; min-width:0; min-height:44px; padding:0 11px; border:1px solid var(--line); border-radius:11px; background:var(--surface); color:var(--text); font:inherit; }
   .option-icon { font-size:25px; font-weight:400; line-height:1.3; }
   .palettes { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); }
   .palette-colors { display:flex; padding:3px; border:1px solid var(--line); border-radius:999px; background:var(--surface); }
