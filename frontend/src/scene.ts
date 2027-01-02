@@ -7,7 +7,7 @@ import { WeatherFx } from "./weather-fx";
 import { fitDistance, tidy, towards, type Start } from "./start";
 
 export type View = "cut" | "outside" | "inside";
-export type Hit = { pick?: Pick; floor: string; point?: Vec; /** The place on the plan that is under the finger at some height. */ at?: (z: number) => Vec | undefined };
+export type Hit = { pick?: Pick; floor: string; point?: Vec };
 
 /** The picture of the house. It only draws when something changes, so a tablet on the wall stays cool. */
 export class HouseScene {
@@ -35,8 +35,6 @@ export class HouseScene {
   private pointers = new Set<number>();
   private size = [1, 1];
   onTap?: (hit: Hit) => void;
-  /** A finger that stays on a button. */
-  onHold?: (hit: Hit) => void;
   onDraw?: () => void;
   /** Lets the configurator move something: return true to take the finger over from the camera. */
   onGrab?: (pick: Pick, floor: string) => boolean;
@@ -118,7 +116,7 @@ export class HouseScene {
     const level = this.view === "cut" ? 0 : this.levels.get(floor.id) || 0;
     // A floor made for the view from above has its own ground: higher up it would hide the floors below.
     if (model && !model.level !== !level) { model.dispose(); model.group.removeFromParent(); this.models.delete(floor.id); model = undefined; }
-    if (!model) { model = new FloorModel(this.house!, floor, this.cell, level, this.patient, () => this.draw()); this.models.set(floor.id, model); this.scene.add(model.group); if (this.source) model.aim(this.source); }
+    if (!model) { model = new FloorModel(this.house!, floor, this.cell, level, this.patient); this.models.set(floor.id, model); this.scene.add(model.group); if (this.source) model.aim(this.source); }
     return model;
   }
   private refresh() {
@@ -177,46 +175,29 @@ export class HouseScene {
   private ray(x: number, y: number) { const r = this.canvas.getBoundingClientRect(), ray = new Raycaster(); ray.setFromCamera(new Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), this.camera); return ray; }
   hit(x: number, y: number): Hit {
     const ray = this.ray(x, y), shown = [...this.models.entries()].filter(([, model]) => model.group.visible), all = ray.intersectObjects(shown.flatMap(([, model]) => model.picks.filter(pick => this.view !== "cut" || !pick.userData.roof)), false), under = all.filter(f => !f.object.userData.over), found = under.length ? under : all;
-    // A button goes before everything, but not through a wall. A lamp or window goes before the table around it; of those, the closest.
-    const knob = all.find(f => f.object.userData.knob && this.knob(f.object.userData.id)?.group.visible && (this.view === "cut" || !this.behind(ray, f.distance)));
-    const first = knob || found.filter(f => !f.object.userData.knob).find(f => f.object.userData.type === "lamp" && f.distance < found[0].distance + 1.2) || found.find(f => !f.object.userData.knob), level = this.view === "cut" ? 0 : this.levels.get(this.active) || 0, spot = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -level), new Vector3());
+    // A lamp or window goes before the table around it; of those, the closest.
+    const first = found.find(f => f.object.userData.type === "lamp" && f.distance < found[0].distance + 1.2) || found[0], level = this.view === "cut" ? 0 : this.levels.get(this.active) || 0, spot = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -level), new Vector3());
     const owner = first && shown.find(([, model]) => model.picks.includes(first.object as Mesh));
-    return { pick: first?.object.userData as Pick | undefined, floor: owner?.[0] || this.active, point: spot ? [spot.x, spot.z] : undefined, at: z => this.plan(x, y, z + level) };
+    return { pick: first?.object.userData as Pick | undefined, floor: owner?.[0] || this.active, point: spot ? [spot.x, spot.z] : undefined };
   }
-  private behind(ray: Raycaster, distance: number) { return [...this.models.values()].some(model => model.group.visible && ray.intersectObjects(model.solid, false).some(f => f.distance < distance - 0.25)); }
-  private knob(id?: string) { if (!id) return undefined; for (const model of this.models.values()) { const knob = model.knobs.find(knob => knob.item.id === id); if (knob) return knob; } return undefined; }
-  /** A button did something: show that. */
-  pulse(id: string) { this.knob(id)?.pulse(); this.draw(); }
-  /** Half the width of a button on the screen. */
-  sizeOf(id: string) { return this.knob(id)?.radius ?? 24; }
   /** The place on the plan below the finger, at a height. */
-  plan(x: number, y: number, z: number): Vec | undefined { const p = this.ray(x, y).ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -z), new Vector3()); return p ? [p.x, p.z] : undefined; }
+  private plan(x: number, y: number, z: number): Vec | undefined { const p = this.ray(x, y).ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -z), new Vector3()); return p ? [p.x, p.z] : undefined; }
   private grabbed = 0;
-  private finger?: { id: string; timer: number };
-  private lift() { if (!this.finger) return; clearTimeout(this.finger.timer); this.knob(this.finger.id)?.hold(false); this.finger = undefined; this.draw(); }
-  private hovered?: string;
-  /** A mouse over a button: it comes a bit closer. */
-  private hover(event: PointerEvent) {
-    if (event.pointerType !== "mouse" || ![...this.models.values()].some(model => model.group.visible && model.knobs.length)) return;
-    const pick = this.hit(event.clientX, event.clientY).pick, id = pick?.knob ? pick.id : undefined; if (id === this.hovered) return;
-    this.knob(this.hovered)?.point(false); this.knob(id)?.point(true); this.hovered = id; this.canvas.style.cursor = id ? "pointer" : ""; this.draw();
-  }
 
   private pointerDown = (event: PointerEvent) => {
-    this.pointers.add(event.pointerId); this.lift(); if (this.pointers.size > 1) { this.down = undefined; return; }
-    const down = this.down = { x: event.clientX, y: event.clientY, moved: false, id: event.pointerId } as NonNullable<HouseScene["down"]>, touched = this.hit(event.clientX, event.clientY);
-    if (touched.pick?.knob) { this.knob(touched.pick.id)?.hold(true); this.draw(); this.finger = { id: touched.pick.id, timer: this.onHold ? window.setTimeout(() => { if (this.down !== down || down.moved) return; down.moved = true; this.lift(); this.onHold?.(touched); }, 480) : 0 }; }
-    if (this.onGrab && this.view === "cut") { const hit = this.hit(event.clientX, event.clientY); if (hit.pick && this.onGrab(hit.pick, hit.floor)) { this.down.grab = hit.pick; this.controls.enabled = false; const floor = this.floor, lamp = floor?.lamps.find(l => l.id === hit.pick!.id), knob = hit.pick.knob && floor?.items.find(i => i.id === hit.pick!.id); this.grabbed = knob ? baseOf(knob, floor!.height) + knob.h : lamp ? (lamp.z < 0 ? floor!.height + lamp.z : lamp.z) : hit.pick.type === "opening" ? 1 : 0.3; } }
+    this.pointers.add(event.pointerId); if (this.pointers.size > 1) { this.down = undefined; return; }
+    this.down = { x: event.clientX, y: event.clientY, moved: false, id: event.pointerId };
+    if (this.onGrab && this.view === "cut") { const hit = this.hit(event.clientX, event.clientY); if (hit.pick && this.onGrab(hit.pick, hit.floor)) { this.down.grab = hit.pick; this.controls.enabled = false; const floor = this.floor, lamp = floor?.lamps.find(l => l.id === hit.pick!.id); this.grabbed = lamp ? (lamp.z < 0 ? floor!.height + lamp.z : lamp.z) : hit.pick.type === "opening" ? 1 : 0.3; } }
     this.canvas.setPointerCapture?.(event.pointerId);
   };
   private pointerMove = (event: PointerEvent) => {
-    const d = this.down; if (!d) this.hover(event); if (!d || d.id !== event.pointerId) return;
-    const dx = event.clientX - d.x, dy = event.clientY - d.y; if (!d.moved && Math.hypot(dx, dy) < 7) return; d.moved = true; this.lift();
+    const d = this.down; if (!d || d.id !== event.pointerId) return;
+    const dx = event.clientX - d.x, dy = event.clientY - d.y; if (!d.moved && Math.hypot(dx, dy) < 7) return; d.moved = true;
     if (d.grab) { const p = this.plan(event.clientX, event.clientY, this.grabbed); if (p) this.onMove?.(d.grab, p); return; }
     if (this.view === "inside") { this.eye.yaw += dx * 0.0042; this.eye.pitch = Math.min(Math.max(this.eye.pitch + dy * 0.0036, -1.2), 1.2); d.x = event.clientX; d.y = event.clientY; this.turn(); }
   };
   private pointerUp = (event: PointerEvent) => {
-    this.pointers.delete(event.pointerId); this.lift(); const d = this.down; if (!d || d.id !== event.pointerId) return; this.down = undefined;
+    this.pointers.delete(event.pointerId); const d = this.down; if (!d || d.id !== event.pointerId) return; this.down = undefined;
     if (d.grab) { this.controls.enabled = true; if (d.moved) { this.onDrop?.(); return; } }
     if (d.moved || event.type === "pointercancel") return;
     const hit = this.hit(event.clientX, event.clientY);
@@ -232,14 +213,13 @@ export class HouseScene {
   }
   /** Mark what is selected in the configurator; for a lamp also how wide it shines. */
   mark(pick?: Pick) {
-    for (const model of this.models.values()) for (const knob of model.knobs) knob.choose(knob.item.id === pick?.id);
     for (const child of [...this.marks.children]) { (child as LineSegments).geometry.dispose(); child.removeFromParent(); }
     const floor = this.floor, line = (geometry: BoxGeometry | ConeGeometry, x: number, y: number, z: number, angle: number, color = 0xff8a3c) => { const l = new LineSegments(new EdgesGeometry(geometry, 1), new LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 })); l.position.set(x, z, y); l.rotation.y = -angle; l.renderOrder = 9; this.marks.add(l); };
     if (pick && floor) {
       if (pick.type === "lamp") { const lamp = floor.lamps.find(l => l.id === pick.id) as Lamp | undefined; if (lamp) { const z = lamp.z < 0 ? floor.height + lamp.z : lamp.z; line(new BoxGeometry(Math.max(0.25, lamp.length), 0.2, 0.25), lamp.x, lamp.y, z, lamp.angle * Math.PI / 180); const aim = aimOf(lamp);
         if (aim) { const h = 0.9, to = new Vector3(aim[0], aim[2], aim[1]), cone = new LineSegments(new EdgesGeometry(new ConeGeometry(Math.tan(Math.min(beamOf(lamp), 100) / 360 * Math.PI) * h, h, 16, 1, true), 1), new LineBasicMaterial({ color: 0xffc56b, depthTest: false, transparent: true, opacity: 0.9 })); cone.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), to); cone.position.set(lamp.x, z, lamp.y).addScaledVector(to, h / 2); cone.renderOrder = 9; this.marks.add(cone); }
         else if (lamp.beam < 175 && !isLine(lamp.kind) && lamp.kind !== "wall" && lamp.kind !== "updown") { const h = Math.min(z, 0.9); line(new ConeGeometry(Math.tan(lamp.beam / 360 * Math.PI) * h, h, 24, 1, true), lamp.x, lamp.y, z - h / 2, 0, 0xffc56b); } } }
-      if (pick.type === "item" && !this.knob(pick.id)) { const item = floor.items.find(i => i.id === pick.id) as Item | undefined; if (item) line(new BoxGeometry(item.w + 0.06, item.h + 0.04, item.d + 0.06), item.x, item.y, baseOf(item, floor.height) + item.h / 2, item.angle * Math.PI / 180); }
+      if (pick.type === "item") { const item = floor.items.find(i => i.id === pick.id) as Item | undefined; if (item) line(new BoxGeometry(item.w + 0.06, item.h + 0.04, item.d + 0.06), item.x, item.y, baseOf(item, floor.height) + item.h / 2, item.angle * Math.PI / 180); }
       if (pick.type === "opening") { const p = placeOpenings(floor).find(p => p.opening.id === pick.id) as Placed | undefined; if (p) line(new BoxGeometry(p.to - p.from + 0.05, p.opening.height + 0.05, 0.4), p.x, p.y, p.opening.sill + p.opening.height / 2, Math.atan2(p.run.dir[1], p.run.dir[0])); }
     }
     this.draw();
@@ -279,7 +259,7 @@ export class HouseScene {
     this.drawing = false; clearTimeout(this.sharpen);
     if (this.before && time - this.before < 1000) this.measure(time - this.before - this.waited);
     const seconds = Math.min(this.last ? (time - this.last) / 1000 : 0.016, 0.25); let busy = false, stirred = false;
-    for (const model of this.models.values()) if (model.group.visible) busy = model.step(seconds, this.calm.matches) || busy;
+    for (const model of this.models.values()) if (model.group.visible) busy = model.step(seconds) || busy;
     if (this.walk) { const gap = this.walk.clone().sub(this.camera.position); if (gap.length() < 0.02) this.walk = undefined; else { this.camera.position.addScaledVector(gap, Math.min(seconds * 5, 1)); busy = true; } }
     if (this.controls.enabled) this.controls.update();
     for (const model of this.models.values()) if (model.group.visible) stirred = model.stir(seconds, this.calm.matches) || stirred;
@@ -287,7 +267,6 @@ export class HouseScene {
     const flash = this.fx.flash; this.renderer.toneMappingExposure = 1.05 + flash * 1.6; this.dome.material.uniforms.flash.value = flash;
     // Moving on its own accord or by a finger: fewer pixels if the last movements were slow.
     const moving = busy || stirred || this.drawing; this.use(moving ? Math.min(this.sharp, [9, 1.25, 1, 0.75][this.lower]) : this.settled ? this.sharp : this.ratio); this.settled = false;
-    this.camera.updateMatrixWorld(); for (const model of this.models.values()) if (model.group.visible) for (const knob of model.knobs) knob.face(this.camera, this.size[1], this.view, model.group.position.y);
     this.dome.position.copy(this.camera.position); this.renderer.render(this.scene, this.camera); this.onDraw?.();
     this.last = busy || stirred ? time : 0; this.before = moving ? time : 0; this.waited = 0;
     if (!moving && this.ratio !== this.sharp) this.sharpen = window.setTimeout(() => { this.settled = true; this.draw(); }, 200);
@@ -303,7 +282,7 @@ export class HouseScene {
   get points() { return [...this.models.values()].reduce((sum, model) => sum + model.size, 0); }
 
   dispose() {
-    this.lift(); this.pause(); this.fx.dispose(); for (const model of this.models.values()) model.dispose(); this.controls.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
+    this.pause(); this.fx.dispose(); for (const model of this.models.values()) model.dispose(); this.controls.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
     for (const [name, handler] of [["pointerdown", this.pointerDown], ["pointermove", this.pointerMove], ["pointerup", this.pointerUp], ["pointercancel", this.pointerUp]] as const) this.canvas.removeEventListener(name, handler); this.canvas.removeEventListener("wheel", this.wheel);
   }
 }

@@ -68,7 +68,7 @@ ITEM = shape({
     vol.Required("id"): ID, vol.Required("kind"): text(30), vol.Required("x"): PLACE, vol.Required("y"): PLACE,
     vol.Required("w"): SIZE, vol.Required("d"): SIZE, vol.Required("h"): SIZE, vol.Required("angle"): ANGLE, vol.Required("color"): COLOR,
     vol.Optional("z"): number(0, 20), vol.Optional("flip"): bool, vol.Optional("entity"): ENTITY, vol.Optional("name"): text(80), vol.Optional("icon"): ICON,
-    vol.Optional("gas"): GAS, vol.Optional("label"): bool, vol.Optional("tap"): vol.In(["act", "card"]),
+    vol.Optional("gas"): GAS,
 })
 ROOF = shape({
     vol.Required("id"): ID, vol.Required("kind"): vol.In(["gable", "hip", "shed", "flat"]), vol.Required("x"): PLACE, vol.Required("y"): PLACE,
@@ -92,6 +92,12 @@ START = shape({
     vol.Required("turn"): number(-360, 360), vol.Required("tilt"): number(0, 90), vol.Required("zoom"): number(0.05, 5),
     vol.Required("x"): number(-100, 100), vol.Required("y"): number(-100, 100),
 })
+# A button on the screen, over the picture. Its place is a part of the screen, so it is at the same edge on every device.
+BUTTON = shape({
+    vol.Required("id"): ID, vol.Required("shape"): vol.In(["round", "square", "push"]), vol.Required("size"): vol.In(["s", "m", "l"]),
+    vol.Required("color"): COLOR, vol.Required("x"): number(0, 1), vol.Required("y"): number(0, 1), vol.Optional("entity"): ENTITY,
+    vol.Optional("name"): text(80), vol.Optional("icon"): ICON, vol.Optional("label"): bool, vol.Optional("tap"): vol.In(["act", "card"]),
+})
 HOUSE = shape({
     vol.Required("version"): 1, vol.Required("north"): number(-360, 360), vol.Required("floors"): vol.All([FLOOR], vol.Length(min=1, max=8)),
     vol.Required("outside"): shape({
@@ -100,6 +106,7 @@ HOUSE = shape({
     vol.Optional("groups"): vol.All([GROUP], vol.Length(max=60)), vol.Optional("names"): bool,
     vol.Optional("weather"): vol.Match(r"^(off|weather\.[a-z0-9_]+)$"),
     vol.Optional("start"): shape({vol.Optional("cut"): START, vol.Optional("outside"): START}),
+    vol.Optional("buttons"): vol.All([BUTTON], vol.Length(max=40)),
 })
 # What the alarm page shows; the alarm itself is Alarmo.
 ALARM = shape({vol.Optional("cameras"): vol.All([vol.All(str, vol.Match(r"^camera\.[a-z0-9_]+$"))], vol.Length(max=40))})

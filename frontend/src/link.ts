@@ -1,7 +1,7 @@
 // Linking the house to Home Assistant by itself: which area a room is, and which device a lamp, a washing machine or a shutter
 // is. Only what is clear is suggested; the configurator shows it first, and nothing changes until it is accepted.
 import { covers, hasGlass, lampEntities, placeOpenings, type Floor, type House, type Lamp, type LampKind } from "./house";
-import { isKnob, itemKinds } from "./items";
+import { itemKinds } from "./items";
 import { MACHINES, machineOf, nameOf, type States } from "./devices";
 import { airKind } from "./family-news";
 import { roomAt, type Registry } from "./rooms";
@@ -82,7 +82,7 @@ export function proposals(house: House, states: States, registry: Registry = {})
     }
 
     // Furniture with a device: a washing machine, a TV, an air conditioner.
-    const loose = floor.items.filter(item => !item.entity && itemKinds[item.kind]?.device && !isKnob(item.kind));
+    const loose = floor.items.filter(item => !item.entity && itemKinds[item.kind]?.device && item.kind !== "device");
     for (const item of loose) {
       const kind = itemKinds[item.kind], domains = Array.isArray(kind.device) ? kind.device : undefined, words = kindWords(item.kind), area = inArea(floor, item.x, item.y), machine = MACHINES.includes(item.kind);
       const named = (id: string) => says(`${nameOf(states, id)} ${R.deviceName(id)} ${id.split(".")[1]}`, words);

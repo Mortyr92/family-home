@@ -116,9 +116,7 @@ export const itemKinds: Record<string, ItemKind> = {
   purifier: item("Air purifier", "Luchtreiniger", "air-purifier", 0.32, 0.32, 0.6, "#eceded", { device: ["fan", "switch", "humidifier"], find: "luchtbevochtiger ontvochtiger" }),
 
   /* Smart home and electricity */
-  device: item("Round button", "Ronde knop", "circle-slice-8", 0.5, 0.5, 1.1, "#ffae3b", { device, open, find: "knop schakelaar apparaatknop button" }),
-  tile: item("Square button", "Vierkante knop", "square-rounded", 0.5, 0.5, 1.1, "#4aa8ff", { device, open, find: "knop schakelaar tegel button" }),
-  buzzer: item("Push button", "Drukknop", "gesture-tap-button", 0.5, 0.5, 1.1, "#ff7a59", { device, open, find: "knop schakelaar buzzer button" }),
+  device: item("Device button", "Apparaatknop", "gesture-tap-button", 0.3, 0.3, 1.3, "#4f7fb5", { device, open, find: "knop entiteit" }),
   camera: item("Camera", "Camera", "cctv", 0.12, 0.2, 0.12, "#e9eaea", { device: ["camera", "binary_sensor", "switch"], wall, z: 2.3, open, find: "beveiliging" }),
   doorbell: item("Doorbell", "Deurbel", "doorbell-video", 0.07, 0.03, 0.16, "#2a2b2e", { device: ["event", "binary_sensor", "camera", "button"], wall, z: 1.25, open }),
   smoke: item("Smoke detector", "Rookmelder", "smoke-detector", 0.12, 0.12, 0.04, "#f4f4f2", { device: ["binary_sensor", "sensor"], top, open, find: "co melder" }),
@@ -218,7 +216,3 @@ export const itemKinds: Record<string, ItemKind> = {
 };
 /** Things on a wall or on something else have their underside at this height. */
 export const itemHeights: Record<string, number> = Object.fromEntries(Object.entries(itemKinds).filter(([, kind]) => kind.z).map(([id, kind]) => [id, kind.z!]));
-
-/** The buttons in the picture: they work a device with a tap. */
-export const knobKinds = ["device", "tile", "buzzer"];
-export const isKnob = (kind: string) => knobKinds.includes(kind);

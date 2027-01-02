@@ -8,13 +8,10 @@ import { MeshBuilder, linear, type P3, type Paint } from "./mesh";
 import { texture } from "./textures";
 import { AirWaves, Glow } from "./air";
 import { MACHINES, type Air, type Light, type Machine, type Rgb } from "./devices";
-import { isKnob } from "./items";
-import type { Knob } from "./knob";
-import { KnobModel } from "./knob-mesh";
 
 /** Where the picture gets the state of the devices from: Home Assistant, or the tryout in the configurator. */
-export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; /** What a button shows. */ knob(item: Item): Knob; air(item: Item): Air | undefined; machine(item: Item): Machine; /** How bad the air in a room is: 0, 1 or 2. */ quality(room: Room): number; sun(): { elevation: number; azimuth: number } ; /** The weather outside; without it, a light sky. */ weather?(): Sky };
-export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean; /** Hangs over other things: those go first when tapped. */ over?: boolean; /** A button: it goes before everything else. */ knob?: boolean };
+export type Source = { light(lamp: Lamp): Light; /** How far the first or the second cover is closed. */ cover(opening: Opening, index: number): number; open(opening: Opening): number; on(item: Item): boolean; air(item: Item): Air | undefined; machine(item: Item): Machine; /** How bad the air in a room is: 0, 1 or 2. */ quality(room: Room): number; sun(): { elevation: number; azimuth: number } ; /** The weather outside; without it, a light sky. */ weather?(): Sky };
+export type Pick = { type: "lamp" | "opening" | "item"; id: string; /** Only there when the roof is. */ roof?: boolean; /** Hangs over other things: those go first when tapped. */ over?: boolean };
 type Moving = { material: MeshBasicMaterial; color: Rgb; at: P3; room: number };
 type LampState = { lamp: Lamp; room: number; now: Rgb; aim: Rgb; reach?: Reach; /** The light is that of before a shutter or door moved. */ old?: boolean; job?: Job; bulb: Mesh<Geometry, MeshBasicMaterial>; halo: Sprite; /** The light in the air outside. */ rays?: Mesh<Geometry, ShaderMaterial>; moving: Moving };
 type OpeningState = { placed: Placed; closed: number; closedAim: number; closed2: number; closed2Aim: number; open: number; openAim: number; show: () => void };
@@ -41,13 +38,10 @@ const triangles = (shape: [number, number][]) => ShapeUtils.triangulateShape(sha
 export class FloorModel {
   group = new Group();
   picks: Mesh[] = [];
-  /** What you cannot look through. */
-  get solid() { return this.layers.filter(({ mesh }) => mesh.visible && !(mesh.material as MeshBasicMaterial).transparent).map(({ mesh }) => mesh); }
   private lamps: LampState[] = [];
   private openings: OpeningState[] = [];
   private screens: { item: Item; material: MeshBasicMaterial; on: boolean }[] = [];
   private shades: { color: BufferAttribute; own: MeshBasicMaterial; bulbs: LampState[]; step: number }[] = [];
-  knobs: KnobModel[] = [];
   private waves: AirWaves[] = [];
   private glows: Glow[] = [];
   private machines: { item: Item; drum?: Group; screen: MeshBasicMaterial; canvas: HTMLCanvasElement; texture: CanvasTexture; shown: string; turning: boolean; speed: number }[] = [];
@@ -64,7 +58,7 @@ export class FloorModel {
   private layers: { mesh: Mesh; layer: string; start: number }[] = [];
 
   /** Work the light out in small parts, so the picture is there at once. In the configurator it is done in one go. */
-  constructor(private house: House, public floor: Floor, cell: number, readonly level: number, private patient = false, private redraw: () => void = () => {}) {
+  constructor(private house: House, public floor: Floor, cell: number, readonly level: number, private patient = false) {
     const m = new MeshBuilder(cell), runs = wallRuns(floor), placed = placeOpenings(floor, runs), high = floor.height, out = house.outside;
     const indoor = floor.rooms.filter(room => !room.outdoor), roomIndex = (p: Vec) => { let best = -1, size = Infinity; floor.rooms.forEach((room, i) => { const a = Math.abs(area(room.points)); if (!room.outdoor && a < size && inside(p, room.points)) { best = i; size = a; } }); return best; };
     const isIndoor = (x: number, y: number) => indoor.some(room => inside([x, y], room.points));
@@ -312,7 +306,6 @@ export class FloorModel {
   }
 
   private item(item: Item) {
-    if (isKnob(item.kind)) { const knob = new KnobModel(item, baseOf(item, this.floor.height) + item.h, () => this.redraw()); knob.pick.userData = { type: "item", id: item.id, knob: true } satisfies Pick; this.group.add(knob.group); this.picks.push(knob.pick); this.knobs.push(knob); return; }
     const z = baseOf(item, this.floor.height), a = item.angle * Math.PI / 180;
     const holder = new Group(), mirrored = item.flip ? -1 : 1; holder.position.set(item.x, z, item.y); holder.rotation.y = -a; const put = (object: Object3D, px: number, py: number, pz: number) => { object.position.set(px * mirrored, pz, py); holder.add(object); return object; };
     const show = ({ tv: [0.04, Math.min(item.d, 0.05) / 2 + 0.004, 0.02, item.h - 0.02], monitor: [0.03, 0.019, item.h * 0.24 + 0.015, item.h - 0.015], tablet: [0.024, item.d / 2 + 0.006, 0.012, item.h - 0.012] } as Record<string, number[]>)[item.kind];
@@ -437,7 +430,7 @@ export class FloorModel {
 
   /** What to show: from above there is no roof or ground, from the outside no cut through the walls. */
   private view: "cut" | "outside" | "inside" = "cut"; private lastSource?: Source;
-  show(view: "cut" | "outside" | "inside") { this.view = view; /* From the outside only what is in the garden. */ for (const knob of this.knobs) knob.group.visible = view !== "outside" || !this.indoors(knob.item.x, knob.item.y); for (const haze of this.hazes) haze.group.visible = view === "cut" && !!this.lastSource && this.lastSource.quality(haze.room) > 0; for (const { mesh, layer } of this.layers) mesh.visible = !layer || (layer === "cut" ? view === "cut" : view !== "cut"); }
+  show(view: "cut" | "outside" | "inside") { this.view = view; for (const haze of this.hazes) haze.group.visible = view === "cut" && !!this.lastSource && this.lastSource.quality(haze.room) > 0; for (const { mesh, layer } of this.layers) mesh.visible = !layer || (layer === "cut" ? view === "cut" : view !== "cut"); }
 
   /** Take over the states of the devices. The first time at once, later with a short movement. */
   aim(source: Source) {
@@ -445,7 +438,6 @@ export class FloorModel {
     for (const state of this.lamps) { const { level, color } = source.light(state.lamp); state.aim = color.map(v => v * level) as Rgb; }
     for (const state of this.openings) { state.closedAim = source.cover(state.placed.opening, 0); state.closed2Aim = source.cover(state.placed.opening, 1); state.openAim = source.open(state.placed.opening); }
     for (const thing of [...this.screens, ...this.spinners]) thing.on = source.on(thing.item);
-    for (const knob of this.knobs) knob.set(source.knob(knob.item));
     for (const waves of this.waves) waves.set(source.air(waves.item));
     for (const glows of this.glows) glows.set(source.on(glows.item));
     for (const machine of this.machines) this.display(machine, source.machine(machine.item));
@@ -456,7 +448,7 @@ export class FloorModel {
 
   /** Air, flames and fans. They only need a new picture, not new light. Returns whether something moves. */
   stir(seconds: number, still: boolean): boolean {
-    let busy = false; for (const knob of this.knobs) busy = knob.stir(seconds, still) || busy;
+    let busy = false;
     for (const thing of [...this.waves, ...this.glows]) busy = thing.step(seconds, still) || busy;
     if (!still) for (const machine of this.machines) if (machine.turning && machine.drum) { machine.drum.rotation.z = (machine.drum.rotation.z - seconds * machine.speed) % (Math.PI * 2); busy = true; }
     if (!still) for (const { group, on, speed, axis } of this.spinners) if (on) { group.rotation[axis] = (group.rotation[axis] + seconds * speed) % (Math.PI * 2); busy = true; }
@@ -473,8 +465,8 @@ export class FloorModel {
     machine.texture.needsUpdate = true;
   }
   /** Move everything a bit closer to its state. Returns whether there is more to come. */
-  step(seconds: number, still = false): boolean {
-    let busy = false, lit = false, moved = false; for (const knob of this.knobs) busy = knob.step(seconds, still) || busy;
+  step(seconds: number): boolean {
+    let busy = false, lit = false, moved = false;
     for (const state of this.lamps) for (let c = 0; c < 3; c++) { const gap = state.aim[c] - state.now[c]; if (gap) { lit = true; if (Math.abs(gap) < 0.01) state.now[c] = state.aim[c]; else { state.now[c] += gap * Math.min(seconds * 9, 1); busy = true; } } }
     for (const state of this.openings) for (const [now, aim, speed] of [["closed", "closedAim", 0.45], ["closed2", "closed2Aim", 0.45], ["open", "openAim", 1.6]] as const) { const gap = state[aim] - state[now]; if (gap) { state[now] = Math.abs(gap) <= speed * seconds ? state[aim] : state[now] + Math.sign(gap) * speed * seconds; moved = true; state.show(); if (state[now] !== state[aim]) busy = true; } }
     if (moved) this.stale = true;
@@ -563,6 +555,6 @@ export class FloorModel {
   /** For tests: the light on a place on the floor. */
   lightOn(x: number, y: number, z = 0) { let best = 0, gap = Infinity; for (let i = 0, k = 0; i < this.staticCount; i++, k += 3) { const p = this.points.position, d = Math.hypot(p[k] - x, p[k + 1] - y, p[k + 2] - z); if (d < gap) { gap = d; best = k; } } return [this.light[best], this.light[best + 1], this.light[best + 2]]; }
   get size() { return this.staticCount; }
-  dispose() { for (const knob of this.knobs) knob.dispose(); this.group.traverse(object => { const mesh = object as Mesh; mesh.geometry?.dispose?.(); for (const material of [mesh.material].flat() as (MeshBasicMaterial | undefined)[]) if (material) { if (material.map && (material.map as Texture & { isCanvasTexture?: boolean }).isCanvasTexture && !this.layers.some(l => l.mesh === mesh) && material.map !== glow) material.map.dispose(); material.dispose(); } }); this.group.removeFromParent(); }
+  dispose() { this.group.traverse(object => { const mesh = object as Mesh; mesh.geometry?.dispose?.(); for (const material of [mesh.material].flat() as (MeshBasicMaterial | undefined)[]) if (material) { if (material.map && (material.map as Texture & { isCanvasTexture?: boolean }).isCanvasTexture && !this.layers.some(l => l.mesh === mesh) && material.map !== glow) material.map.dispose(); material.dispose(); } }); this.group.removeFromParent(); }
 }
 const shadeOf = (hex: string) => "#" + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * 1.9 + 20)).toString(16).padStart(2, "0")).join("");
