@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { center, covers, lampEntities, type Room, type House, type Opening, type Vec } from "./house";
+import { center, covers, lampEntities, type Room, type House, type Item, type Opening, type Vec } from "./house";
 import { airOfRoom, airWords } from "./family-news";
 import { MACHINES, airOf, closedOf, machineOf, coverOf, isGone, itemOn, lightOf, nameOf, openOf, sunOf, tapToggles, type States } from "./devices";
 import { roomAt, roomName, roomRows, rowState, type LampRow, type Registry } from "./rooms";
@@ -9,6 +9,7 @@ import type { Pick, Source } from "./floor";
 import { HouseScene, type Hit, type View } from "./scene";
 import { skyOf, weatherEntity } from "./weather";
 import { controlStyles } from "./controls";
+import { isKnob, knobAct, knobOf, turnedAround } from "./knob";
 
 type Hass = Registry & { states: States; callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown> };
 
@@ -34,38 +35,41 @@ export class FamilyHomeView extends LitElement {
   @state() private machineId?: string;
   @state() private failed = false;
   @state() private labels = localStorage.getItem("family-home-labels") !== "off";
-  @state() private spots: { key: string; x: number; y: number; name: string; icon?: string; value?: string; entity?: string; on?: boolean; level?: number; advice?: string }[] = [];
+  @state() private spots: { key: string; x: number; y: number; name: string; /** A button: half its width. */ knob?: number; label?: boolean; icon?: string; value?: string; entity?: string; on?: boolean; level?: number; advice?: string }[] = [];
   @query("canvas") private canvas!: HTMLCanvasElement;
   private scene?: HouseScene;
   private watch?: ResizeObserver;
   private seen?: States;
   private seenHouse?: House;
+  private inverted = new Set<string>();
+  /** A short message, such as that a button has no device yet. */
+  @state() private note = ""; private noteTimer = 0;
 
   private s(en: string, nl: string) { return this.language.startsWith("nl") ? nl : en; }
   connectedCallback() { super.connectedCallback(); if (this.hasUpdated) this.start(); }
   disconnectedCallback() {
-    this.watch?.disconnect();
-    if (this.scene) { drop(); const scene = this.scene; scene.pause(); scene.onTap = scene.onDraw = undefined; if (this.seenHouse) kept = { scene, house: JSON.stringify(this.seenHouse), timer: window.setTimeout(drop, KEEP) }; else scene.dispose(); }
+    this.watch?.disconnect(); clearTimeout(this.noteTimer); this.note = "";
+    if (this.scene) { drop(); const scene = this.scene; scene.pause(); scene.onTap = scene.onHold = scene.onDraw = undefined; if (this.seenHouse) kept = { scene, house: JSON.stringify(this.seenHouse), timer: window.setTimeout(drop, KEEP) }; else scene.dispose(); }
     this.scene = undefined; this.seen = this.seenHouse = undefined; super.disconnectedCallback(); }
   firstUpdated() { this.start(); }
 
   private start() {
     if (kept && this.house && kept.house === JSON.stringify(this.house)) {
-      clearTimeout(kept.timer); this.scene = kept.scene; kept = undefined; this.canvas.replaceWith(this.scene.canvas); this.seenHouse = this.house; this.floorId = this.house.floors[0].id; this.view = "cut"; this.scene.resume(); this.scene.setFloor(this.floorId); this.scene.setView("cut");
+      clearTimeout(kept.timer); this.scene = kept.scene; kept = undefined; this.canvas.replaceWith(this.scene.canvas); this.seenHouse = this.house; this.inverted = turnedAround(this.house); this.floorId = this.house.floors[0].id; this.view = "cut"; this.scene.resume(); this.scene.setFloor(this.floorId); this.scene.setView("cut");
     } else {
       drop();
       // A closed picture cannot be used again, so it gets a new canvas.
       const canvas = document.createElement("canvas"); this.canvas.replaceWith(canvas);
       try { this.scene = new HouseScene(canvas, true); } catch { this.failed = true; return; }
     }
-    this.scene.onTap = hit => this.tap(hit); this.scene.onDraw = () => this.place();
+    this.scene.onTap = hit => this.tap(hit); this.scene.onHold = hit => { const knob = this.knobAt(hit); if (knob?.entity) { navigator.vibrate?.(18); this.card(knob.entity); } }; this.scene.onDraw = () => this.place();
     this.watch = new ResizeObserver(() => { this.scene?.resize(this.offsetWidth, this.offsetHeight); }); this.watch.observe(this);
     this.scene.resize(this.offsetWidth, this.offsetHeight); this.show();
   }
   updated(changed: Map<string, unknown>) { if (changed.has("still")) { if (this.still) this.scene?.pause(); else this.scene?.resume(); } this.show(); const before = changed.get("hass") as Hass | undefined; if (before && before.areas !== this.hass?.areas) this.place(); }
   private show() {
     if (!this.scene || !this.house || !this.hass) return;
-    if (this.seenHouse !== this.house) { this.seenHouse = this.house; if (!this.house.floors.some(floor => floor.id === this.floorId)) this.floorId = this.house.floors[0].id; this.scene.setHouse(this.house); this.scene.setFloor(this.floorId); this.seen = undefined; }
+    if (this.seenHouse !== this.house) { this.seenHouse = this.house; this.inverted = turnedAround(this.house); if (!this.house.floors.some(floor => floor.id === this.floorId)) this.floorId = this.house.floors[0].id; this.scene.setHouse(this.house); this.scene.setFloor(this.floorId); this.seen = undefined; }
     if (this.seen !== this.hass.states && this.changed()) { this.seen = this.hass.states; this.scene.setStates(this.source); }
   }
   /** Home Assistant sends every change of every device; only those in the house count. */
@@ -74,7 +78,7 @@ export class FamilyHomeView extends LitElement {
     const used = new Set(["sun.sun"]), weather = weatherEntity(now, this.house!.weather); if (weather) used.add(weather); for (const floor of this.house!.floors) { for (const thing of [...floor.lamps, ...floor.items, ...floor.openings]) if (thing.entity) used.add(thing.entity); for (const lamp of floor.lamps) for (const id of lampEntities(lamp)) used.add(id); for (const opening of floor.openings) for (const cover of [opening.cover, opening.cover2]) if (cover?.entity) used.add(cover.entity); for (const room of floor.rooms) { if (room.sensor) used.add(room.sensor); for (const id of room.air || []) used.add(id); } for (const item of floor.items) if (item.entity && MACHINES.includes(item.kind)) for (const id of machineOf(now, this.hass, item.entity).ids) used.add(id); }
     return [...used].some(id => before[id] !== now[id]);
   }
-  private get source(): Source { const get = () => this.hass!.states; return { light: lamp => lightOf(get(), lamp), cover: (opening, index) => coverOf(get(), opening, index), open: opening => openOf(get(), opening), on: item => itemOn(get(), item), air: item => airOf(get(), item.entity), machine: item => machineOf(get(), this.hass, item.entity), quality: room => airOfRoom(get(), room.air).level, sun: () => sunOf(get()), weather: () => skyOf(get(), this.house?.weather) }; }
+  private get source(): Source { const get = () => this.hass!.states; return { light: lamp => lightOf(get(), lamp), cover: (opening, index) => coverOf(get(), opening, index), open: opening => openOf(get(), opening), on: item => itemOn(get(), item), knob: item => knobOf(get(), item, this.inverted.has(item.entity || "")), air: item => airOf(get(), item.entity), machine: item => machineOf(get(), this.hass, item.entity), quality: room => airOfRoom(get(), room.air).level, sun: () => sunOf(get()), weather: () => skyOf(get(), this.house?.weather) }; }
   private get floor() { return this.house?.floors.find(floor => floor.id === this.floorId); }
 
   private entityOf(pick: Pick, floorId: string) {
@@ -85,7 +89,20 @@ export class FamilyHomeView extends LitElement {
   }
   /** Everything a window or door has: what is outside, what is inside, and its sensor. */
   private together(opening: Opening) { return [...covers(opening).map(cover => cover?.entity), opening.entity].filter((id): id is string => !!id); }
+  private knobAt(hit: Hit) { return hit.pick?.knob ? this.house?.floors.find(f => f.id === hit.floor)?.items.find(item => item.id === hit.pick!.id) : undefined; }
+  private card(entity: string) { this.roomId = this.machineId = undefined; this.chosen = entity; }
+  private tell(note: string) { this.note = note; clearTimeout(this.noteTimer); this.noteTimer = window.setTimeout(() => this.note = "", 4000); }
+  /** A button works its device at once. Only what should not go by accident, such as a garage door, shows its card first. */
+  private press(item: Item) {
+    const states = this.hass!.states; this.note = "";
+    if (!item.entity) { this.scene?.pulse(item.id); this.tell(this.s("This button has no device yet. Choose one in Build house.", "Deze knop heeft nog geen apparaat. Kies er een in Huis bouwen.")); return; }
+    const act = knobAct(states, item); navigator.vibrate?.(10);
+    if (act) { this.chosen = this.roomId = this.machineId = undefined; this.scene?.pulse(item.id); this.call(act.domain, act.service, act.data); return; }
+    if (knobOf(states, item).gone) { const name = item.name || (states[item.entity] ? nameOf(states, item.entity) : this.s("This device", "Dit apparaat")); this.tell(this.s(`${name} is not available right now.`, `${name} is nu niet beschikbaar.`)); }
+    this.card(item.entity);
+  }
   private tap(hit: Hit) {
+    const knob = this.knobAt(hit); if (knob) { this.press(knob); return; }
     // A washing machine shows what it is doing; a tap never switches it off by its plug.
     const machine = hit.pick?.type === "item" ? this.house?.floors.find(f => f.id === hit.floor)?.items.find(item => item.id === hit.pick!.id && item.entity && MACHINES.includes(item.kind)) : undefined;
     if (machine) { this.roomId = undefined; this.chosen = undefined; this.machineId = machine.id; return; }
@@ -111,22 +128,22 @@ export class FamilyHomeView extends LitElement {
     const spots: typeof this.spots = [], states = this.hass.states, add = (key: string, [x, y]: Vec, z: number, more: Omit<(typeof spots)[number], "key" | "x" | "y">) => { const p = scene.project(x, y, z); if (p) spots.push({ key, x: Math.round(p[0] * 2) / 2, y: Math.round(p[1] * 2) / 2, ...more }); };
     if (this.view === "cut" && this.labels) for (const room of floor.rooms) { const sensor = room.sensor ? states[room.sensor] : undefined, value = sensor && !isGone(states, room.sensor) ? sensor.entity_id.startsWith("climate.") ? sensor.attributes.current_temperature : sensor.state : undefined; const show = !room.hidden && this.house!.names !== false, air = airOfRoom(states, room.air), words = air.worst && airWords(air.worst, (en, nl) => this.s(en, nl));
         if (show || value !== undefined || words) add(room.id, center(room.points), 0.05, { name: show || words ? roomName(room, this.hass) : "", entity: room.sensor || undefined, ...(words ? { level: air.level, advice: `${words.name} ${words.value} · ${words.advice}` } : {}), value: value === undefined ? undefined : `${Number.isFinite(Number(value)) ? Number(value).toLocaleString(this.language, { maximumFractionDigits: 1 }) : value}${sensor!.attributes.unit_of_measurement || (sensor!.entity_id.startsWith("climate.") ? "°" : "")}` }); }
-    if (this.view !== "outside") for (const item of floor.items) if (item.kind === "device") add(item.id, [item.x, item.y], (item.z || 0) + item.h, { name: item.name || nameOf(states, item.entity) || this.s("Device", "Apparaat"), icon: item.icon || states[item.entity || ""]?.attributes.icon || "mdi:gesture-tap-button", entity: item.entity, on: itemOn(states, item) });
+    if (this.view !== "outside") for (const item of floor.items) if (isKnob(item.kind)) add(item.id, [item.x, item.y], (item.z || 0) + item.h, { name: item.name || nameOf(states, item.entity) || this.s("Button", "Knop"), knob: Math.round(scene.sizeOf(item.id)), label: !!item.label && this.view === "cut", entity: item.entity, on: knobOf(states, item, this.inverted.has(item.entity || "")).on });
     if (JSON.stringify(spots) !== JSON.stringify(this.spots)) this.spots = spots;
   }
 
   private choose(view: View) { this.view = view; this.chosen = this.roomId = this.machineId = undefined; this.scene?.setView(view); }
   render() {
     if (this.failed) return html`<div class="middle"><div class="card">${this.s("This device cannot show 3D pictures (WebGL is off).", "Dit apparaat kan geen 3D tonen (WebGL staat uit).")}</div></div>`;
-    const floors = this.house?.floors || [], views: [View, string, string][] = [["cut", "mdi:floor-plan", this.s("Above", "Boven")], ["outside", "mdi:home-outline", this.s("Outside", "Buiten")], ["inside", "mdi:human-male-height", this.s("Inside", "Binnen")]];
+    const floors = this.house?.floors || [], home = this.house?.start?.[this.view === "outside" ? "outside" : "cut"] && this.view !== "inside" ? this.s("Back to the start position", "Terug naar de startpositie") : this.s("Whole house in view", "Hele huis in beeld"), views: [View, string, string][] = [["cut", "mdi:floor-plan", this.s("Above", "Boven")], ["outside", "mdi:home-outline", this.s("Outside", "Buiten")], ["inside", "mdi:human-male-height", this.s("Inside", "Binnen")]];
     return html`<canvas></canvas>
-      <div class="labels">${this.spots.map(spot => { const at = styleMap({ left: `${spot.x}px`, top: `${spot.y}px` }); return spot.icon
-        ? html`<button class=${`device ${spot.on ? "on" : ""}`} style=${at} title=${spot.name} aria-label=${spot.name} @click=${() => { if (!spot.entity) return; this.chosen = spot.entity; if (tapToggles(spot.entity)) this.call("homeassistant", "toggle", { entity_id: spot.entity }); }}><ha-icon icon=${spot.icon}></ha-icon></button>`
+      <div class="labels">${this.spots.map(spot => { const at = styleMap({ left: `${spot.x}px`, top: `${spot.y}px` }); return spot.knob
+        ? html`<button class="knob" data-knob=${spot.key} style=${styleMap({ left: `${spot.x}px`, top: `${spot.y}px`, width: `${spot.knob * 2}px`, height: `${spot.knob * 2}px` })} aria-label=${spot.name} aria-pressed=${!!spot.on} @click=${() => { const item = this.floor?.items.find(item => item.id === spot.key); if (item) this.press(item); }}>${spot.label ? html`<span class="label">${spot.name}</span>` : nothing}</button>`
         : html`<span class=${`label ${spot.level ? `air air-${spot.level}` : ""}`} data-room=${spot.key} style=${at}>${spot.name}${spot.value ? html` <b>${spot.value}</b>` : nothing}${spot.advice ? html`<small><ha-icon icon="mdi:air-filter"></ha-icon>${spot.advice}</small>` : nothing}</span>`; })}</div>
       <div class="bar"><div class="seg" role="group" aria-label=${this.s("View", "Weergave")}>${views.map(([id, icon, name]) => html`<button class=${this.view === id ? "active" : ""} aria-pressed=${this.view === id} title=${name} aria-label=${name} @click=${() => this.choose(id)}><ha-icon icon=${icon}></ha-icon><span>${name}</span></button>`)}</div>
         ${floors.length > 1 && this.view !== "outside" ? html`<div class="seg" role="group" aria-label=${this.s("Floor", "Verdieping")}>${floors.map(floor => html`<button class=${this.floorId === floor.id ? "active" : ""} aria-pressed=${this.floorId === floor.id} @click=${() => { this.floorId = floor.id; this.roomId = undefined; this.scene?.setFloor(floor.id); if (this.view === "inside") this.scene?.setView("inside"); }}>${floor.name}</button>`)}</div>` : nothing}
-        <div class="seg">${this.view === "cut" ? html`<button class=${`round ${this.labels ? "active" : ""}`} aria-pressed=${this.labels} title=${this.s("Names", "Namen")} aria-label=${this.s("Names", "Namen")} @click=${() => { this.labels = !this.labels; localStorage.setItem("family-home-labels", this.labels ? "on" : "off"); this.place(); }}><ha-icon icon="mdi:label-outline"></ha-icon></button>` : nothing}<button class="round" title=${this.s("Whole house in view", "Hele huis in beeld")} aria-label=${this.s("Whole house in view", "Hele huis in beeld")} @click=${() => this.choose(this.view)}><ha-icon icon="mdi:fit-to-screen-outline"></ha-icon></button></div></div>
-      ${this.view === "inside" && !this.chosen ? html`<div class="hint">${this.s("Drag to look around, tap the floor to walk there", "Sleep om rond te kijken, tik op de vloer om erheen te lopen")}</div>` : nothing}
+        <div class="seg">${this.view === "cut" ? html`<button class=${`round ${this.labels ? "active" : ""}`} aria-pressed=${this.labels} title=${this.s("Names", "Namen")} aria-label=${this.s("Names", "Namen")} @click=${() => { this.labels = !this.labels; localStorage.setItem("family-home-labels", this.labels ? "on" : "off"); this.place(); }}><ha-icon icon="mdi:label-outline"></ha-icon></button>` : nothing}<button class="round" title=${home} aria-label=${home} @click=${() => this.choose(this.view)}><ha-icon icon="mdi:fit-to-screen-outline"></ha-icon></button></div></div>
+      ${this.note ? html`<div class="hint note" role="status">${this.note}</div>` : this.view === "inside" && !this.chosen ? html`<div class="hint">${this.s("Drag to look around, tap the floor to walk there", "Sleep om rond te kijken, tik op de vloer om erheen te lopen")}</div>` : nothing}
       ${this.machineId ? this.machineCard() : this.chosen ? this.device(this.chosen) : this.roomCard()}`;
   }
 
@@ -188,8 +205,9 @@ export class FamilyHomeView extends LitElement {
     .bar { position:absolute; left:14px; right:14px; top:14px; display:flex; flex-wrap:wrap; gap:8px; pointer-events:none; } .bar>* { pointer-events:auto; } .bar>:last-child { margin-left:auto; }
     .labels { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
     .label { position:absolute; transform:translate(-50%,-50%); padding:3px 9px; border-radius:999px; background:rgba(16,20,30,.62); color:#fff; font-size:12px; font-weight:600; white-space:nowrap; } .label b { margin-left:3px; color:#ffd9a3; } .label b:first-child { margin-left:0; } .label.air { display:grid; justify-items:center; gap:2px; max-width:230px; padding:6px 12px; border-radius:14px; white-space:normal; text-align:center; background:rgba(150,84,18,.9); box-shadow:0 0 0 2px #e0932f, 0 6px 18px rgba(0,0,0,.35); } .label.air-2 { background:rgba(150,28,34,.92); box-shadow:0 0 0 2px #e5484d, 0 6px 18px rgba(0,0,0,.35); } .label.air small { display:flex; gap:5px; align-items:flex-start; font-size:11.5px; font-weight:500; line-height:1.3; text-align:left; } .label.air ha-icon { --mdc-icon-size:14px; flex:none; margin-top:1px; }
-    .device { position:absolute; transform:translate(-50%,-50%); width:40px; min-height:40px; padding:0; border-radius:50%; pointer-events:auto; background:var(--surface); box-shadow:0 6px 16px -6px rgba(0,0,0,.6); } .device.on { border-color:#f5b642; color:#5a3a00; background:#ffd98f; }
-    .hint { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 28px); padding:7px 14px; border-radius:999px; background:rgba(16,20,30,.66); color:#fff; font-size:13px; text-align:center; pointer-events:none; }
+    /* The button itself is drawn in the picture and gets the taps there, so the house can be turned from there too. This one is for the keyboard, a screen reader and its name. */
+    .knob { position:absolute; transform:translate(-50%,-50%); min-height:0; padding:0; border:0; border-radius:50%; background:none; pointer-events:none; } .knob .label { left:50%; top:calc(100% + 11px); font-size:11.5px; line-height:1.35; }
+    .hint { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 28px); padding:7px 14px; border-radius:999px; background:rgba(16,20,30,.66); color:#fff; font-size:13px; text-align:center; pointer-events:none; } .note { z-index:2; }
     .panel { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); width:min(520px,calc(100% - 28px)); }
     .head { display:flex; align-items:center; gap:10px; margin-bottom:10px; } .head strong { font-size:16px; overflow-wrap:anywhere; } .head .round { margin-left:auto; } .head .all { margin-left:auto; min-height:40px; } .head .all+.round { margin-left:0; }
     .rows { display:grid; gap:6px; max-height:min(46vh,360px); overflow-y:auto; margin:0 -4px; padding:4px; } .lamp { display:flex; align-items:center; gap:10px; min-width:0; } .lamp .what { flex:1 1 90px; min-width:0; font-weight:600; line-height:1.25; overflow-wrap:anywhere; } .what small { display:block; font-weight:500; } .lamp .slide { flex:1 1 130px; min-width:0; } .gap { flex:none; width:44px; } .plain { border-color:transparent; background:transparent; }

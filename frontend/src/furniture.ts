@@ -83,7 +83,7 @@ export function drawItem(m: MeshBuilder, item: Item, room: number, index: number
         m.box(0, 0, 0.26, w, d, h * 0.38, main, 0.14); m.box(0, d * 0.03, h * 0.55, w * 0.86, d * 0.52, h * 0.42, p("#22262b"), 0.2); m.box(0, d * 0.03, h * 0.93, w * 0.78, d * 0.4, h * 0.06, main, 0.04);
         for (const i of [-1, 1]) { m.box(i * w * 0.34, d / 2 - 0.01, 0.52, 0.3, 0.04, 0.1, p("#f4f2e8"), 0.02, 0.5); m.box(i * w * 0.36, -d / 2 + 0.01, 0.55, 0.24, 0.04, 0.1, p("#a02a24"), 0.02, 0.5); } break;
       }
-      case "device": break;
+      case "device": case "tile": case "buzzer": break;
       default: if (!drawMore(m, item, room, index)) m.box(0, 0, 0, w, d, h, main, 0.02);
     }
   }, item.flip);

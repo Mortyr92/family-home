@@ -57,3 +57,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+## Material Design Icons
+
+The icons on the buttons in the 3D house (`frontend/src/knob-icons.ts`) come from
+[Material Design Icons](https://pictogrammers.com/library/mdi/) by Pictogrammers and contributors, and are part of the files in
+`custom_components/family_home/panel`. They are licensed under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) and used without changes.

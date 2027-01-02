@@ -1,4 +1,4 @@
-import { A as e, C as t, E as n, H as r, I as i, J as a, K as o, L as s, M as c, N as l, O as u, R as d, S as f, T as p, V as m, W as h, d as g, j as _, k as v, q as y, x as b, y as x, z as S } from "./family-home-scene-CGyCZ5-h.js";
+import { $ as e, B as t, F as n, G as r, H as i, J as a, L as o, N as s, P as c, R as l, U as u, V as d, W as f, X as p, Y as m, Z as h, at as g, b as _, et as v, it as y, j as b, nt as x, ot as S } from "./family-home-knob-B2_XHNWn.js";
 // node_modules/three/examples/jsm/exporters/GLTFExporter.js
 var C = {
 	POSITION: [
@@ -100,13 +100,13 @@ var C = {
 	MIRRORED_REPEAT: 33648,
 	REPEAT: 10497
 }, E = "KHR_mesh_quantization", D = {};
-D[s] = T.NEAREST, D[S] = T.NEAREST_MIPMAP_NEAREST, D[d] = T.NEAREST_MIPMAP_LINEAR, D[v] = T.LINEAR, D[_] = T.LINEAR_MIPMAP_NEAREST, D[e] = T.LINEAR_MIPMAP_LINEAR, D[b] = T.CLAMP_TO_EDGE, D[h] = T.REPEAT, D[i] = T.MIRRORED_REPEAT;
+D[m] = T.NEAREST, D[h] = T.NEAREST_MIPMAP_NEAREST, D[p] = T.NEAREST_MIPMAP_LINEAR, D[d] = T.LINEAR, D[u] = T.LINEAR_MIPMAP_NEAREST, D[i] = T.LINEAR_MIPMAP_LINEAR, D[s] = T.CLAMP_TO_EDGE, D[x] = T.REPEAT, D[a] = T.MIRRORED_REPEAT;
 var O = {
 	scale: "scale",
 	position: "translation",
 	quaternion: "rotation",
 	morphTargetInfluences: "weights"
-}, k = new f(), A = 12, j = 1179937895, M = 2, N = 8, P = 1313821514, F = 5130562;
+}, k = new c(), A = 12, j = 1179937895, M = 2, N = 8, P = 1313821514, F = 5130562;
 function I(e, t) {
 	return e.length === t.length && e.every(function(e, n) {
 		return e === t[n];
@@ -142,7 +142,7 @@ function z(e, t, n) {
 	};
 	for (let i = t; i < t + n; i++) for (let t = 0; t < e.itemSize; t++) {
 		let n;
-		e.itemSize > 4 ? n = e.array[i * e.itemSize + t] : (t === 0 ? n = e.getX(i) : t === 1 ? n = e.getY(i) : t === 2 ? n = e.getZ(i) : t === 3 && (n = e.getW(i)), e.normalized === !0 && (n = c.normalize(n, e.array))), r.min[t] = Math.min(r.min[t], n), r.max[t] = Math.max(r.max[t], n);
+		e.itemSize > 4 ? n = e.array[i * e.itemSize + t] : (t === 0 ? n = e.getX(i) : t === 1 ? n = e.getY(i) : t === 2 ? n = e.getZ(i) : t === 3 && (n = e.getW(i)), e.normalized === !0 && (n = f.normalize(n, e.array))), r.min[t] = Math.min(r.min[t], n), r.max[t] = Math.max(r.max[t], n);
 	}
 	return r;
 }
@@ -259,14 +259,14 @@ var W = class {
 	}
 	isNormalizedNormalAttribute(e) {
 		if (this.cache.attributesNormalized.has(e)) return !1;
-		let t = new a();
+		let t = new S();
 		for (let n = 0, r = e.count; n < r; n++) if (Math.abs(t.fromBufferAttribute(e, n).length() - 1) > 5e-4) return !1;
 		return !0;
 	}
 	createNormalizedNormalAttribute(e) {
 		let t = this.cache;
 		if (t.attributesNormalized.has(e)) return t.attributesNormalized.get(e);
-		let n = e.clone(), r = new a();
+		let n = e.clone(), r = new S();
 		for (let e = 0, t = n.count; e < t; e++) r.fromBufferAttribute(n, e), r.x === 0 && r.y === 0 && r.z === 0 ? r.setX(1) : r.normalize(), n.setXYZ(e, r.x, r.y, r.z);
 		return t.attributesNormalized.set(e, n), n;
 	}
@@ -274,8 +274,8 @@ var W = class {
 		let n = !1, r = {};
 		(t.offset.x !== 0 || t.offset.y !== 0) && (r.offset = t.offset.toArray(), n = !0), t.rotation !== 0 && (r.rotation = t.rotation, n = !0), (t.repeat.x !== 1 || t.repeat.y !== 1) && (r.scale = t.repeat.toArray(), n = !0), n && (e.extensions = e.extensions || {}, e.extensions.KHR_texture_transform = r, this.extensionsUsed.KHR_texture_transform = !0);
 	}
-	async buildMetalRoughTextureAsync(e, n) {
-		if (e === n) return e;
+	async buildMetalRoughTextureAsync(e, t) {
+		if (e === t) return e;
 		function r(e) {
 			return e.colorSpace === "srgb" ? function(e) {
 				return e < .04045 ? e * .0773993808 : (e * .9478672986 + .0521327014) ** 2.4;
@@ -283,8 +283,8 @@ var W = class {
 				return e;
 			};
 		}
-		e instanceof t && (e = await this.decompressTextureAsync(e)), n instanceof t && (n = await this.decompressTextureAsync(n));
-		let i = e ? e.image : null, a = n ? n.image : null, o = Math.max(i ? i.width : 0, a ? a.width : 0), s = Math.max(i ? i.height : 0, a ? a.height : 0), c = H();
+		e instanceof n && (e = await this.decompressTextureAsync(e)), t instanceof n && (t = await this.decompressTextureAsync(t));
+		let i = e ? e.image : null, a = t ? t.image : null, o = Math.max(i ? i.width : 0, a ? a.width : 0), s = Math.max(i ? i.height : 0, a ? a.height : 0), c = H();
 		c.width = o, c.height = s;
 		let l = c.getContext("2d", { willReadFrequently: !0 });
 		l.fillStyle = "#00ffff", l.fillRect(0, 0, o, s);
@@ -296,24 +296,24 @@ var W = class {
 		}
 		if (a) {
 			l.drawImage(a, 0, 0, o, s);
-			let e = r(n), t = l.getImageData(0, 0, o, s).data;
-			for (let n = 1; n < t.length; n += 4) u.data[n] = e(t[n] / 256) * 256;
+			let e = r(t), n = l.getImageData(0, 0, o, s).data;
+			for (let t = 1; t < n.length; t += 4) u.data[t] = e(n[t] / 256) * 256;
 		}
 		l.putImageData(u, 0, 0);
-		let d = (e || n).clone();
-		return d.source = new y(c), d.colorSpace = "", d.channel = (e || n).channel, e && n && e.channel !== n.channel && console.warn("THREE.GLTFExporter: UV channels for metalnessMap and roughnessMap textures must match."), console.warn("THREE.GLTFExporter: Merged metalnessMap and roughnessMap textures."), d;
+		let d = (e || t).clone();
+		return d.source = new g(c), d.colorSpace = "", d.channel = (e || t).channel, e && t && e.channel !== t.channel && console.warn("THREE.GLTFExporter: UV channels for metalnessMap and roughnessMap textures must match."), console.warn("THREE.GLTFExporter: Merged metalnessMap and roughnessMap textures."), d;
 	}
-	async buildNormalMapTextureAsync(e, n, r) {
-		e instanceof t && (e = await this.decompressTextureAsync(e));
+	async buildNormalMapTextureAsync(e, t, r) {
+		e instanceof n && (e = await this.decompressTextureAsync(e));
 		let i = e.image, a = H();
 		a.width = i.width, a.height = i.height;
 		let o = a.getContext("2d", { willReadFrequently: !0 });
 		o.drawImage(i, 0, 0, a.width, a.height);
 		let s = o.getImageData(0, 0, a.width, a.height), c = s.data;
-		for (let e = 0; e < c.length; e += 4) n && (c[e + 0] = 255 - c[e + 0]), r && (c[e + 1] = 255 - c[e + 1]);
+		for (let e = 0; e < c.length; e += 4) t && (c[e + 0] = 255 - c[e + 0]), r && (c[e + 1] = 255 - c[e + 1]);
 		o.putImageData(s, 0, 0);
 		let l = e.clone();
-		return l.source = new y(a), l;
+		return l.source = new g(a), l;
 	}
 	async decompressTextureAsync(e, t = Infinity) {
 		if (this.textureUtils === null) throw Error("THREE.GLTFExporter: setTextureUtils() must be called to process compressed textures.");
@@ -340,20 +340,20 @@ var W = class {
 		}
 		let s = e.itemSize * o;
 		i === T.ARRAY_BUFFER && (s = Math.ceil(s / 4) * 4);
-		let l = B(r * s), u = new DataView(new ArrayBuffer(l)), d = 0;
+		let c = B(r * s), l = new DataView(new ArrayBuffer(c)), u = 0;
 		for (let i = n; i < n + r; i++) {
 			for (let n = 0; n < e.itemSize; n++) {
 				let r;
-				e.itemSize > 4 ? r = e.array[i * e.itemSize + n] : (n === 0 ? r = e.getX(i) : n === 1 ? r = e.getY(i) : n === 2 ? r = e.getZ(i) : n === 3 && (r = e.getW(i)), e.normalized === !0 && (r = c.normalize(r, e.array))), t === T.FLOAT ? u.setFloat32(d, r, !0) : t === T.INT ? u.setInt32(d, r, !0) : t === T.UNSIGNED_INT ? u.setUint32(d, r, !0) : t === T.SHORT ? u.setInt16(d, r, !0) : t === T.UNSIGNED_SHORT ? u.setUint16(d, r, !0) : t === T.BYTE ? u.setInt8(d, r) : t === T.UNSIGNED_BYTE && u.setUint8(d, r), d += o;
+				e.itemSize > 4 ? r = e.array[i * e.itemSize + n] : (n === 0 ? r = e.getX(i) : n === 1 ? r = e.getY(i) : n === 2 ? r = e.getZ(i) : n === 3 && (r = e.getW(i)), e.normalized === !0 && (r = f.normalize(r, e.array))), t === T.FLOAT ? l.setFloat32(u, r, !0) : t === T.INT ? l.setInt32(u, r, !0) : t === T.UNSIGNED_INT ? l.setUint32(u, r, !0) : t === T.SHORT ? l.setInt16(u, r, !0) : t === T.UNSIGNED_SHORT ? l.setUint16(u, r, !0) : t === T.BYTE ? l.setInt8(u, r) : t === T.UNSIGNED_BYTE && l.setUint8(u, r), u += o;
 			}
-			d % s !== 0 && (d += s - d % s);
+			u % s !== 0 && (u += s - u % s);
 		}
-		let f = {
-			buffer: this.processBuffer(u.buffer),
+		let d = {
+			buffer: this.processBuffer(l.buffer),
 			byteOffset: this.byteOffset,
-			byteLength: l
+			byteLength: c
 		};
-		return i !== void 0 && (f.target = i), i === T.ARRAY_BUFFER && (f.byteStride = s), this.byteOffset += l, a.bufferViews.push(f), {
+		return i !== void 0 && (d.target = i), i === T.ARRAY_BUFFER && (d.byteStride = s), this.byteOffset += c, a.bufferViews.push(d), {
 			id: a.bufferViews.length - 1,
 			byteLength: 0
 		};
@@ -403,27 +403,27 @@ var W = class {
 		};
 		return e.normalized === !0 && (u.normalized = !0), i.accessors ||= [], i.accessors.push(u) - 1;
 	}
-	processImage(e, t, r, i = "image/png") {
+	processImage(e, t, n, r = "image/png") {
 		if (e !== null) {
-			let a = this, o = a.cache, s = a.json, c = a.options, l = a.pending;
-			o.images.has(e) || o.images.set(e, {});
-			let u = o.images.get(e), d = i + ":flipY/" + r.toString();
+			let i = this, a = i.cache, o = i.json, s = i.options, c = i.pending;
+			a.images.has(e) || a.images.set(e, {});
+			let u = a.images.get(e), d = r + ":flipY/" + n.toString();
 			if (u[d] !== void 0) return u[d];
-			s.images ||= [];
-			let f = { mimeType: i }, p = H();
-			p.width = Math.min(e.width, c.maxTextureSize), p.height = Math.min(e.height, c.maxTextureSize);
+			o.images ||= [];
+			let f = { mimeType: r }, p = H();
+			p.width = Math.min(e.width, s.maxTextureSize), p.height = Math.min(e.height, s.maxTextureSize);
 			let m = p.getContext("2d", { willReadFrequently: !0 });
-			if (r === !0 && (m.translate(0, p.height), m.scale(1, -1)), e.data !== void 0) {
-				t !== 1023 && console.error("GLTFExporter: Only RGBAFormat is supported.", t), (e.width > c.maxTextureSize || e.height > c.maxTextureSize) && console.warn("GLTFExporter: Image size is bigger than maxTextureSize", e);
+			if (n === !0 && (m.translate(0, p.height), m.scale(1, -1)), e.data !== void 0) {
+				t !== 1023 && console.error("GLTFExporter: Only RGBAFormat is supported.", t), (e.width > s.maxTextureSize || e.height > s.maxTextureSize) && console.warn("GLTFExporter: Image size is bigger than maxTextureSize", e);
 				let n = new Uint8ClampedArray(e.height * e.width * 4);
 				for (let t = 0; t < n.length; t += 4) n[t + 0] = e.data[t + 0], n[t + 1] = e.data[t + 1], n[t + 2] = e.data[t + 2], n[t + 3] = e.data[t + 3];
 				m.putImageData(new ImageData(n, e.width, e.height), 0, 0);
 			} else if (typeof HTMLImageElement < "u" && e instanceof HTMLImageElement || typeof HTMLCanvasElement < "u" && e instanceof HTMLCanvasElement || typeof ImageBitmap < "u" && e instanceof ImageBitmap || typeof OffscreenCanvas < "u" && e instanceof OffscreenCanvas) m.drawImage(e, 0, 0, p.width, p.height);
 			else throw Error("THREE.GLTFExporter: Invalid image type. Use HTMLImageElement, HTMLCanvasElement, ImageBitmap or OffscreenCanvas.");
-			c.binary === !0 ? l.push(U(p, i).then((e) => a.processBufferViewImage(e)).then((e) => {
+			s.binary === !0 ? c.push(U(p, r).then((e) => i.processBufferViewImage(e)).then((e) => {
 				f.bufferView = e;
-			})) : f.uri = n.getDataURL(p, i);
-			let h = s.images.push(f) - 1;
+			})) : f.uri = l.getDataURL(p, r);
+			let h = o.images.push(f) - 1;
 			return u[d] = h, h;
 		}
 		throw Error("THREE.GLTFExporter: No valid image data found. Unable to process texture.");
@@ -440,9 +440,9 @@ var W = class {
 		return t.samplers.push(n) - 1;
 	}
 	async processTextureAsync(e) {
-		let n = this.options, r = this.cache, i = this.json;
+		let t = this.options, r = this.cache, i = this.json;
 		if (r.textures.has(e)) return r.textures.get(e);
-		i.textures ||= [], e instanceof t && (e = await this.decompressTextureAsync(e, n.maxTextureSize));
+		i.textures ||= [], e instanceof n && (e = await this.decompressTextureAsync(e, t.maxTextureSize));
 		let a = e.userData.mimeType, o = this.processImage(e.image, e.format, e.flipY, a), s = { sampler: this.processSampler(e) };
 		a === "image/webp" ? (s.extensions = s.extensions || {}, s.extensions.EXT_texture_webp = { source: o }, this.extensionsUsed.EXT_texture_webp = !0, this.extensionsRequired.EXT_texture_webp = !0) : s.source = o, e.name && (s.name = e.name), await this._invokeAllAsync(async function(t) {
 			t.writeTexture && await t.writeTexture(e, s);
@@ -633,55 +633,55 @@ var W = class {
 			znear: e.near < 0 ? 0 : e.near
 		} : r.perspective = {
 			aspectRatio: e.aspect,
-			yfov: c.degToRad(e.getEffectiveFOV()),
+			yfov: f.degToRad(e.getEffectiveFOV()),
 			zfar: e.far <= 0 ? .001 : e.far,
 			znear: e.near < 0 ? 0 : e.near
 		}, e.name !== "" && (r.name = e.name), t.cameras.push(r) - 1;
 	}
-	processAnimation(e, t) {
-		let n = this.json, r = this.nodeMap;
-		n.animations ||= [], e = w.Utils.mergeMorphTargetTracks(e.clone(), t);
-		let i = e.tracks, a = [], o = [];
-		for (let e = 0; e < i.length; ++e) {
-			let n = i[e], s = m.parseTrackName(n.name), c = m.findNode(t, s.nodeName), l = O[s.propertyName];
-			if (s.objectName === "bones" && (c = c.isSkinnedMesh === !0 ? c.skeleton.getBoneByName(s.objectIndex) : void 0), !c || !l) {
-				console.warn("THREE.GLTFExporter: Could not export animation track \"%s\".", n.name);
+	processAnimation(t, n) {
+		let r = this.json, i = this.nodeMap;
+		r.animations ||= [], t = w.Utils.mergeMorphTargetTracks(t.clone(), n);
+		let a = t.tracks, o = [], s = [];
+		for (let t = 0; t < a.length; ++t) {
+			let r = a[t], c = e.parseTrackName(r.name), l = e.findNode(n, c.nodeName), u = O[c.propertyName];
+			if (c.objectName === "bones" && (l = l.isSkinnedMesh === !0 ? l.skeleton.getBoneByName(c.objectIndex) : void 0), !l || !u) {
+				console.warn("THREE.GLTFExporter: Could not export animation track \"%s\".", r.name);
 				continue;
 			}
-			let u = n.values.length / n.times.length;
-			l === O.morphTargetInfluences && (u /= c.morphTargetInfluences.length);
-			let d;
-			n.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline === !0 ? (d = "CUBICSPLINE", u /= 3) : d = n.getInterpolation() === 2300 ? "STEP" : "LINEAR", o.push({
-				input: this.processAccessor(new x(n.times, 1)),
-				output: this.processAccessor(new x(n.values, u)),
-				interpolation: d
-			}), a.push({
-				sampler: o.length - 1,
+			let d = r.values.length / r.times.length;
+			u === O.morphTargetInfluences && (d /= l.morphTargetInfluences.length);
+			let f;
+			r.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline === !0 ? (f = "CUBICSPLINE", d /= 3) : f = r.getInterpolation() === 2300 ? "STEP" : "LINEAR", s.push({
+				input: this.processAccessor(new b(r.times, 1)),
+				output: this.processAccessor(new b(r.values, d)),
+				interpolation: f
+			}), o.push({
+				sampler: s.length - 1,
 				target: {
-					node: r.get(c),
-					path: l
+					node: i.get(l),
+					path: u
 				}
 			});
 		}
-		let s = {
-			name: e.name || "clip_" + n.animations.length,
-			samplers: o,
-			channels: a
+		let c = {
+			name: t.name || "clip_" + r.animations.length,
+			samplers: s,
+			channels: o
 		};
-		return this.serializeUserData(e, s), n.animations.push(s), n.animations.length - 1;
+		return this.serializeUserData(t, c), r.animations.push(c), r.animations.length - 1;
 	}
 	processSkin(e) {
-		let t = this.json, n = this.nodeMap, r = t.nodes[n.get(e)], i = e.skeleton;
-		if (i === void 0) return null;
-		let a = e.skeleton.bones[0];
+		let t = this.json, n = this.nodeMap, i = t.nodes[n.get(e)], a = e.skeleton;
 		if (a === void 0) return null;
-		let o = [], s = new Float32Array(i.bones.length * 16), c = new l();
-		for (let t = 0; t < i.bones.length; ++t) o.push(n.get(i.bones[t])), c.copy(i.boneInverses[t]), c.multiply(e.bindMatrix).toArray(s, t * 16);
+		let o = e.skeleton.bones[0];
+		if (o === void 0) return null;
+		let s = [], c = new Float32Array(a.bones.length * 16), l = new r();
+		for (let t = 0; t < a.bones.length; ++t) s.push(n.get(a.bones[t])), l.copy(a.boneInverses[t]), l.multiply(e.bindMatrix).toArray(c, t * 16);
 		return t.skins === void 0 && (t.skins = []), t.skins.push({
-			inverseBindMatrices: this.processAccessor(new x(s, 16)),
-			joints: o,
-			skeleton: n.get(a)
-		}), r.skin = t.skins.length - 1;
+			inverseBindMatrices: this.processAccessor(new b(c, 16)),
+			joints: s,
+			skeleton: n.get(o)
+		}), i.skin = t.skins.length - 1;
 	}
 	async processNodeAsync(e) {
 		let t = this.json, n = this.options, r = this.nodeMap;
@@ -793,7 +793,7 @@ var W = class {
 		i.length > 0 && (r.nodes = i), this.serializeUserData(e, r);
 	}
 	async processObjectsAsync(e) {
-		let t = new o();
+		let t = new y();
 		t.name = "AuxScene";
 		for (let n = 0; n < e.length; n++) t.children.push(e[n]);
 		await this.processSceneAsync(t);
@@ -804,7 +804,7 @@ var W = class {
 			t.beforeParse && t.beforeParse(e);
 		});
 		let n = [];
-		for (let t = 0; t < e.length; t++) e[t] instanceof o ? await this.processSceneAsync(e[t]) : n.push(e[t]);
+		for (let t = 0; t < e.length; t++) e[t] instanceof y ? await this.processSceneAsync(e[t]) : n.push(e[t]);
 		n.length > 0 && await this.processObjectsAsync(n);
 		for (let e = 0; e < this.skins.length; ++e) this.processSkin(this.skins[e]);
 		if (e.length === 1) for (let n = 0; n < t.animations.length; ++n) this.processAnimation(t.animations[n], e[0]);
@@ -1039,14 +1039,14 @@ var W = class {
 	}
 	writeNode(e, t) {
 		if (!e.isInstancedMesh) return;
-		let n = this.writer, i = e, o = new Float32Array(i.count * 3), s = new Float32Array(i.count * 4), c = new Float32Array(i.count * 3), u = i.instanceColor ? new Float32Array(i.count * 3) : null, d = new l(), p = new a(), m = new r(), h = new a(), g = new f();
-		for (let e = 0; e < i.count; e++) i.getMatrixAt(e, d), d.decompose(p, m, h), p.toArray(o, e * 3), m.toArray(s, e * 4), h.toArray(c, e * 3), u !== null && (i.getColorAt(e, g), g.toArray(u, e * 3));
-		let _ = {
-			TRANSLATION: n.processAccessor(new x(o, 3)),
-			ROTATION: n.processAccessor(new x(s, 4)),
-			SCALE: n.processAccessor(new x(c, 3))
+		let n = this.writer, i = e, a = new Float32Array(i.count * 3), o = new Float32Array(i.count * 4), s = new Float32Array(i.count * 3), l = i.instanceColor ? new Float32Array(i.count * 3) : null, u = new r(), d = new S(), f = new v(), p = new S(), m = new c();
+		for (let e = 0; e < i.count; e++) i.getMatrixAt(e, u), u.decompose(d, f, p), d.toArray(a, e * 3), f.toArray(o, e * 4), p.toArray(s, e * 3), l !== null && (i.getColorAt(e, m), m.toArray(l, e * 3));
+		let h = {
+			TRANSLATION: n.processAccessor(new b(a, 3)),
+			ROTATION: n.processAccessor(new b(o, 4)),
+			SCALE: n.processAccessor(new b(s, 3))
 		};
-		u !== null && (_._COLOR_0 = n.processAccessor(new x(u, 3))), t.extensions = t.extensions || {}, t.extensions[this.name] = { attributes: _ }, n.extensionsUsed[this.name] = !0, n.extensionsRequired[this.name] = !0;
+		l !== null && (h._COLOR_0 = n.processAccessor(new b(l, 3))), t.extensions = t.extensions || {}, t.extensions[this.name] = { attributes: h }, n.extensionsUsed[this.name] = !0, n.extensionsRequired[this.name] = !0;
 	}
 };
 w.Utils = {
@@ -1071,40 +1071,40 @@ w.Utils = {
 		}
 		return e.times = i, e.values = a, s;
 	},
-	mergeMorphTargetTracks: function(e, t) {
-		let n = [], r = {}, i = e.tracks;
-		for (let e = 0; e < i.length; ++e) {
-			let a = i[e], o = m.parseTrackName(a.name), s = m.findNode(t, o.nodeName);
-			if (o.propertyName !== "morphTargetInfluences" || o.propertyIndex === void 0) {
-				n.push(a);
+	mergeMorphTargetTracks: function(n, r) {
+		let i = [], a = {}, o = n.tracks;
+		for (let n = 0; n < o.length; ++n) {
+			let s = o[n], c = e.parseTrackName(s.name), l = e.findNode(r, c.nodeName);
+			if (c.propertyName !== "morphTargetInfluences" || c.propertyIndex === void 0) {
+				i.push(s);
 				continue;
 			}
-			if (a.createInterpolant !== a.InterpolantFactoryMethodDiscrete && a.createInterpolant !== a.InterpolantFactoryMethodLinear) {
-				if (a.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline) throw Error("THREE.GLTFExporter: Cannot merge tracks with glTF CUBICSPLINE interpolation.");
-				console.warn("THREE.GLTFExporter: Morph target interpolation mode not yet supported. Using LINEAR instead."), a = a.clone(), a.setInterpolation(u);
+			if (s.createInterpolant !== s.InterpolantFactoryMethodDiscrete && s.createInterpolant !== s.InterpolantFactoryMethodLinear) {
+				if (s.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline) throw Error("THREE.GLTFExporter: Cannot merge tracks with glTF CUBICSPLINE interpolation.");
+				console.warn("THREE.GLTFExporter: Morph target interpolation mode not yet supported. Using LINEAR instead."), s = s.clone(), s.setInterpolation(t);
 			}
-			let c = s.morphTargetInfluences.length, l = s.morphTargetDictionary[o.propertyIndex];
-			if (l === void 0) throw Error("THREE.GLTFExporter: Morph target name not found: " + o.propertyIndex);
-			let d;
-			if (r[s.uuid] === void 0) {
-				d = a.clone();
-				let e = new d.ValueBufferType(c * d.times.length);
-				for (let t = 0; t < d.times.length; t++) e[t * c + l] = d.values[t];
-				d.name = (o.nodeName || "") + ".morphTargetInfluences", d.values = e, r[s.uuid] = d, n.push(d);
+			let u = l.morphTargetInfluences.length, d = l.morphTargetDictionary[c.propertyIndex];
+			if (d === void 0) throw Error("THREE.GLTFExporter: Morph target name not found: " + c.propertyIndex);
+			let f;
+			if (a[l.uuid] === void 0) {
+				f = s.clone();
+				let e = new f.ValueBufferType(u * f.times.length);
+				for (let t = 0; t < f.times.length; t++) e[t * u + d] = f.values[t];
+				f.name = (c.nodeName || "") + ".morphTargetInfluences", f.values = e, a[l.uuid] = f, i.push(f);
 				continue;
 			}
-			let f = a.createInterpolant(new a.ValueBufferType(1));
-			d = r[s.uuid];
-			for (let e = 0; e < d.times.length; e++) d.values[e * c + l] = f.evaluate(d.times[e]);
-			for (let e = 0; e < a.times.length; e++) {
-				let t = this.insertKeyframe(d, a.times[e]);
-				d.values[t * c + l] = a.values[e];
+			let p = s.createInterpolant(new s.ValueBufferType(1));
+			f = a[l.uuid];
+			for (let e = 0; e < f.times.length; e++) f.values[e * u + d] = p.evaluate(f.times[e]);
+			for (let e = 0; e < s.times.length; e++) {
+				let t = this.insertKeyframe(f, s.times[e]);
+				f.values[t * u + d] = s.values[e];
 			}
 		}
-		return e.tracks = n, e;
+		return n.tracks = i, n;
 	},
 	toTypedBufferAttribute: function(e, t) {
-		let n = new x(new t(e.count * e.itemSize), e.itemSize, !1);
+		let n = new b(new t(e.count * e.itemSize), e.itemSize, !1);
 		if (!e.normalized && !e.isInterleavedBufferAttribute) return n.array.set(e.array), n;
 		for (let t = 0, r = e.count; t < r; t++) for (let r = 0; r < e.itemSize; r++) n.setComponent(t, r, e.getComponent(t, r));
 		return n;
@@ -1113,11 +1113,11 @@ w.Utils = {
 // src/export-3d.ts
 var ae = 2;
 function oe(e) {
-	let t = new p(), n = [];
+	let t = new o(), n = [];
 	t.name = "house";
 	let r = 0;
 	for (let i of e.floors) {
-		let a = new g(e, i, ae, r);
+		let a = new _(e, i, ae, r);
 		n.push(a);
 		let o = a.plain();
 		o.name = i.name, o.position.y = r, t.add(o), r += i.height + .28;

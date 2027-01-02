@@ -12,6 +12,9 @@ const { itemKinds } = await import("../src/items.ts");
 const { moreKinds } = await import("../src/furniture-more.ts");
 const { baseOf, bulbsOf, lampEntities, inTheWay, coverKinds, covers, coverSlot, itemHeights, lampKinds, openingKinds, setCover } = await import("../src/house.ts");
 const { airOf, closedOf, lightOf, openOf, sunOf, tapToggles } = await import("../src/devices.ts");
+const { knobAct, knobIcon, knobOf, turnedAround, actsByItself } = await import("../src/knob.ts");
+const { knobIcons, iconPath } = await import("../src/knob-icons.ts");
+const { fitDistance, tidy, towards } = await import("../src/start.ts");
 const { coverPass, lightAt, openness, reach, sky, sources, sunReach, through } = await import("../src/light.ts");
 
 const room = (id, x, y, w, d, more = {}) => ({ id, name: id, floor: "wood", wall: "#ffffff", points: [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], ...more });
@@ -225,4 +228,39 @@ test("light worked out in small parts, and without what cannot be in the way, is
   }
   const from = [[0.3, 0.5, 0.6], walls, blocks, points, 2.6, () => false], sun = sunReach(...from), job = sunJob(...from); let part; while (!(part = job(-1))); assert.deepEqual(part, sun); assert.ok(sun.index.length > 500);
   const corners = opennessJob(walls, blocks, points); while (!corners(-1)); assert.deepEqual(corners.out, openness(walls, blocks, points)); assert.ok(through(walls, [], 1, -1, 1, 1, 1, 1) === 0);
+});
+
+test("a button works its device at once, and what lets somebody in only from its card", () => {
+  const s = (entity_id, state, attributes = {}) => ({ entity_id, state, attributes });
+  const states = Object.fromEntries([s("light.a", "on", { brightness: 51 }), s("light.b", "off"), s("light.gone", "unavailable"), s("cover.a", "open", { current_position: 80, supported_features: 15 }), s("cover.low", "open", { current_position: 20, supported_features: 15 }), s("cover.moves", "closing", { current_position: 50, supported_features: 15 }), s("cover.nostop", "closing", { supported_features: 3 }), s("cover.garage", "closed", { device_class: "garage", supported_features: 3 }), s("scene.film", "unknown"), s("lock.door", "locked"), s("button.bell", "unknown"), s("script.night", "off"), s("sensor.x", "3")].map(state => [state.entity_id, state]));
+  const act = (entity, more = {}) => { const a = knobAct(states, { entity, ...more }); return a && `${a.domain}.${a.service}`; };
+  assert.equal(act("light.a"), "homeassistant.turn_off"); assert.equal(act("light.b"), "homeassistant.turn_on"); assert.equal(act("light.a", { tap: "card" }), undefined);
+  assert.equal(act("cover.a"), "cover.close_cover"); assert.equal(act("cover.low"), "cover.open_cover"); assert.equal(act("cover.moves"), "cover.stop_cover"); assert.equal(act("cover.nostop"), "cover.open_cover");
+  assert.equal(act("cover.garage"), undefined); assert.equal(act("cover.garage", { tap: "act" }), "cover.open_cover");
+  assert.equal(act("lock.door"), undefined); assert.equal(act("lock.door", { tap: "act" }), undefined, "a lock never opens by a tap");
+  assert.equal(act("scene.film"), "scene.turn_on"); assert.equal(act("button.bell"), "button.press"); assert.equal(act("script.night"), "script.turn_on");
+  for (const entity of ["light.gone", "light.never", "sensor.x", undefined]) assert.equal(act(entity), undefined);
+  assert.equal(actsByItself(states, { entity: "cover.a" }), true);
+  assert.deepEqual(knobOf(states, { entity: "light.a" }), { on: true, gone: false, level: 0.2, moving: false, icon: "mdi:lightbulb-on" });
+  assert.deepEqual([knobOf(states, { entity: "cover.a" }), knobOf(states, { entity: "cover.a" }, true)].map(k => Math.round(k.level * 100)), [20, 80]);
+  assert.equal(knobOf(states, { entity: "cover.moves" }).moving, true); assert.equal(knobOf(states, { entity: "scene.film" }).gone, false, "a scene that was never used is not gone");
+  assert.equal(knobOf(states, { entity: "light.gone" }).gone, true); assert.equal(knobOf(states, {}).gone, true); assert.equal(knobOf(states, { entity: "light.b", icon: "mdi:sofa" }).icon, "mdi:sofa");
+  assert.equal(knobIcon(states, "cover.garage"), "mdi:garage"); for (const icon of knobIcons) assert.equal(typeof iconPath(icon), "string");
+  const house = exampleHouse(true); Object.assign(house.floors[0].openings.find(o => o.cover).cover, { entity: "cover.a", invert: true }); assert.deepEqual([...turnedAround(house)], ["cover.a"]);
+});
+
+test("the start position shows the whole house on every shape of screen, and is kept in the house file", () => {
+  const frame = { w: 5, d: 4, low: 0, high: 2.6, target: 0.2 }, rad = Math.PI / 180;
+  for (const aspect of [0.46, 1, 1.7]) for (const turn of [0, 35, 90, -140]) for (const tilt of [0, 24, 60]) {
+    const far = fitDistance(frame, turn, tilt, aspect, 36, 1), [bx, by, bz] = towards(turn, tilt); let most = 0;
+    for (const x of [-5, 5]) for (const z of [-4, 4]) for (const y of [-0.2, 2.4]) {
+      const depth = far - (bx * x + by * y + bz * z), across = Math.cos(turn * rad) * x - Math.sin(turn * rad) * z, up = -by * Math.sin(turn * rad) * x + Math.sin(tilt * rad) * y - by * Math.cos(turn * rad) * z;
+      most = Math.max(most, Math.abs(across) / depth / Math.tan(18 * rad) / aspect, Math.abs(up) / depth / Math.tan(18 * rad));
+    }
+    assert.ok(Math.abs(most - 1) < 1e-6, `${aspect} ${turn} ${tilt}: ${most}`);
+  }
+  assert.deepEqual(tidy({ turn: 190.04, tilt: 24.06, zoom: 0.9012, x: 0.123, y: -500 }), { turn: -170, tilt: 24.1, zoom: 0.9, x: 0.12, y: -100 });
+  const house = exampleHouse(true); house.start = { cut: { turn: 35, tilt: 24, zoom: 0.9, x: 0, y: 1 } }; house.floors[0].items.push({ id: "k", kind: "buzzer", x: 1, y: 1, w: 0.5, d: 0.5, h: 1.1, color: "#ffae3b", angle: 0, entity: "light.a", label: true, tap: "card" });
+  const again = readHouse(parseHouseFile(houseFile(house))); assert.deepEqual(again.start, house.start); assert.deepEqual(again.floors[0].items.at(-1), house.floors[0].items.at(-1));
+  house.start.cut.zoom = 9; assert.throws(() => parseHouseFile(houseFile(house)), /zoom/);
 });

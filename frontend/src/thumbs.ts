@@ -1,6 +1,7 @@
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import { drawItem } from "./furniture";
-import { itemKinds } from "./items";
+import { isKnob, itemKinds } from "./items";
+import { KnobModel } from "./knob-mesh";
 import { MeshBuilder } from "./mesh";
 import { texture } from "./textures";
 
@@ -18,7 +19,13 @@ function open() {
 export function thumb(kind: string): string | undefined {
   if (made.has(kind)) return made.get(kind) || undefined;
   const shape = itemKinds[kind]; let picture = "";
-  if (shape && kind !== "device") try {
+  if (isKnob(kind)) try {
+    const { renderer, scene, camera } = open(), knob = new KnobModel({ id: "", kind, x: 0, y: 0, w: shape.w, d: shape.d, h: shape.h, color: shape.color, angle: 0 }, 0);
+    knob.set({ on: true, gone: false, level: 0.7, moving: false, icon: kind === "tile" ? "mdi:window-shutter" : kind === "buzzer" ? "mdi:power" : "mdi:lightbulb-on" }); scene.add(knob.group);
+    camera.position.set(0.35, 1.5, 1.05); camera.near = 0.1; camera.far = 10; camera.updateProjectionMatrix(); camera.lookAt(0, 0.02, 0); camera.updateMatrixWorld(); knob.face(camera, SIZE, "cut", 0);
+    renderer.render(scene, camera); picture = renderer.domElement.toDataURL("image/png"); knob.group.removeFromParent(); knob.dispose();
+  } catch { /* without 3D the icon stays */ }
+  else if (shape) try {
     const { renderer, scene, camera } = open(), m = new MeshBuilder(1), meshes: Mesh[] = [];
     drawItem(m, { id: "", kind, x: 0, y: 0, w: shape.w, d: shape.d, h: shape.h, color: shape.color, angle: 0 }, 0, 0, 0);
     if (kind === "tv" || kind === "tablet") m.at(0, 0, 0, 0, () => m.box(0, shape.d / 2 + 0.004, 0.02, shape.w - 0.04, 0.004, shape.h - 0.04, { color: "#6fa3c4", room: 0 }, 0.001));

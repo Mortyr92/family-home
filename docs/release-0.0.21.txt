@@ -1,0 +1,12 @@
+Buttons in the 3D house, and a start position of your own.
+
+- Build house, Buttons: put a round button, a square one or a real push button anywhere in the house and choose what it works: a lamp, shutter, scene, script, switch and more. Choose its color, size, icon and name.
+- A tap works the device at once and the button lights up along. The ring shows how bright a lamp is or how far a shutter is closed, and runs round while the shutter moves. Tap again to stop it.
+- Hold a button for its card: to dim the lamp, or to put the shutter at a position.
+- A garage door or gate shows its card first, unless you choose otherwise. A lock, the alarm and a thermostat always do.
+- At a lamp or shutter that is already linked you can make a button with one press.
+- Build house, 3D: turn, tilt and zoom the house and press "Use as start position", and then Save. Every device opens like that, for the view from above and from the outside. Under "Start position of the 3D" you can also fill in the degrees or go back to the standard.
+- The device buttons you already had are now these new buttons.
+- Solved: dragging something in the 3D picture of Build house turned the house along.
+
+Restart Home Assistant after the update.
