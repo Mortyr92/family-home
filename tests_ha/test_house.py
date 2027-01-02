@@ -8,7 +8,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUs
 DOMAIN = "family_home"
 PICTURE = {"src": "data:image/jpeg;base64,AAAA", "x": 0, "y": 0, "width": 8, "ratio": 1.4}
 HOUSE = {
-    "version": 1, "north": 0, "names": False, "groups": [{"id": "g", "name": "Sfeer", "entities": ["light.a", "switch.b"]}], "outside": {"wall": "brick", "color": "#a67466", "frame": "#2c2e33", "door": "#2f4f49"},
+    "version": 1, "north": 0, "names": False, "start": {"cut": {"turn": -35.5, "tilt": 24, "zoom": 0.9, "x": 0.5, "y": -1}},
+    "buttons": [{"id": "k", "shape": "square", "size": "m", "x": 1, "y": 0.25, "color": "#4aa8ff", "entity": "cover.living", "name": "Rolluik", "icon": "mdi:window-shutter", "label": True, "tap": "act"}], "groups": [{"id": "g", "name": "Sfeer", "entities": ["light.a", "switch.b"]}], "outside": {"wall": "brick", "color": "#a67466", "frame": "#2c2e33", "door": "#2f4f49"},
     "floors": [{
         "id": "f", "name": "Begane grond", "height": 2.6, "underlay": PICTURE, "roofs": [],
         "rooms": [{"id": "r", "name": "Woonkamer", "points": [[0, 0], [5, 0], [5, 4], [0, 4]], "floor": "wood", "wall": "#ffffff",
@@ -77,6 +78,13 @@ async def test_a_broken_house_is_refused(admin, change):
     change(house["floors"][0])
     assert (await admin.call("save_house", house=house))["error"]["code"] == "invalid_format"
     assert (await admin.call("get"))["result"]["house"] is None
+
+
+@pytest.mark.parametrize("change", [{"tap": "open"}, {"x": 1.5}, {"shape": "star"}, {"entity": "cover"}])
+async def test_a_broken_button_is_refused(admin, change):
+    house = deepcopy(HOUSE)
+    house["buttons"][0].update(change)
+    assert (await admin.call("save_house", house=house))["error"]["code"] == "invalid_format"
 
 
 async def test_menu_and_other_devices_hear_of_it(hass, hass_ws_client, admin):

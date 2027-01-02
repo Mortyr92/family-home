@@ -1,5 +1,5 @@
-import { A as e, At as t, Ct as n, Dt as r, Et as i, Ft as a, It as o, Mt as s, O as c, Ot as l, Pt as u, R as d, St as f, Tt as p, _t as m, a as h, b as g, bt as _, c as v, d as ee, dt as te, f as ne, ft as re, g as ie, i as ae, jt as y, k as oe, kt as b, l as se, n as ce, o as le, r as ue, s as de, t as x, tt as fe, u as pe, wt as me, xt as he, yt as ge } from "./family-home-decorate-Nw38xZwH.js";
-import { n as _e, t as ve } from "./family-home-lock-CIETgF7y.js";
+import { A as e, At as t, Ct as n, Dt as r, Et as i, Ft as a, It as o, Mt as s, O as c, Ot as l, Pt as u, R as d, St as f, Tt as p, _t as m, a as h, b as g, bt as _, c as v, d as ee, dt as te, f as ne, ft as re, g as ie, i as ae, jt as y, k as oe, kt as b, l as se, n as ce, o as le, r as ue, s as de, t as x, tt as fe, u as pe, wt as me, xt as he, yt as ge } from "./family-home-decorate-qE3KFPJi.js";
+import { n as _e, t as ve } from "./family-home-lock-ClnHNgLI.js";
 // src/kiosk.ts
 var ye = "family-organizer-kiosk", be = "family-kiosk-changed", xe = 6e4, Se = ["/family-home", "/family-organizer"], Ce = [
 	"pointerdown",
@@ -2858,7 +2858,7 @@ var $ = class extends y {
 	}
 	need(e) {
 		let t = e === "view" ? "family-home-view" : "family-home-builder";
-		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-CZy7Wjhd.js") : import("./family-home-house-builder-CqfYB-Vb.js")).then(() => this.requestUpdate(), () => {
+		return customElements.get(t) ? !0 : ((e === "view" ? import("./family-home-house-view-DrlfczLn.js") : import("./family-home-house-builder-DZwCAtQN.js")).then(() => this.requestUpdate(), () => {
 			this.problem = this.s("The 3D part could not be loaded. Reload the page.", "Het 3D-deel kon niet worden geladen. Ververs de pagina.");
 		}), !1);
 	}

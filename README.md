@@ -13,6 +13,12 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
   spot shines 120 degrees down unless you choose another angle. A shutter that is half closed is half closed in the picture,
   and lets in half the sun. Doors with a sensor open and close. An air conditioner blows small red waves when it heats and
   blue ones when it cools.
+- **Buttons on the screen.** Round, square or a real push button, in your own color, size and icon, each linked to a lamp, shutter,
+  scene or other device. They lie over the picture, at the edge or wherever you drag them in Build house, and stay there when you
+  turn the house. A tap works the device at once and the button lights up along; its ring shows how bright the lamp is or how far
+  the shutter is closed. Hold it to dim or to choose the position. A garage door shows its card first, and a lock always does.
+- **Your own start position.** In Build house you turn, tilt and zoom the house the way you want to see it. Every device opens
+  like that, and the whole house fits on a phone as well as on a tablet.
 - **A large catalogue.** More than 160 pieces of furniture, devices and garden things in 15 categories, with a picture and a
   search field; nine kinds of shutters, blinds and curtains (one outside and one inside per window), and nine kinds of
   doors and windows. Doors can be mirrored both ways: hinges left or right, and opening in or out.
@@ -65,7 +71,8 @@ Go to **Settings > Open management > Build house**. Only administrators of Home 
    underneath and trace it.
 2. Put in doors, windows, lamps and furniture, on the plan or in 3D, and drag them to their place.
 3. Choose the device of Home Assistant that belongs to a lamp, shutter, door or room.
-4. Add floors, a roof and the look of the outside walls, and save. Every device shows the new house at once.
+4. Add buttons (**Buttons on the screen**) and drag them to their place, and choose **Use as start position** in the 3D picture when you like how it looks.
+5. Add floors, a roof and the look of the outside walls, and save. Every device shows the new house at once.
 
 ![The configurator](docs/screenshots/builder.png)
 

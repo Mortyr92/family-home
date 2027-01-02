@@ -4,6 +4,7 @@ import { aimOf, beamOf, bounds, center, inside, baseOf, isLine, type Floor, type
 import { FloorModel, type Pick, type Source } from "./floor";
 import { CLEAR, type Sky } from "./weather";
 import { WeatherFx } from "./weather-fx";
+import { fitDistance, tidy, towards, type Start } from "./start";
 
 export type View = "cut" | "outside" | "inside";
 export type Hit = { pick?: Pick; floor: string; point?: Vec };
@@ -68,10 +69,12 @@ export class HouseScene {
     for (const model of this.models.values()) model.dispose(); this.models.clear(); this.levels.clear();
     let level = 0; for (const floor of house.floors) { this.levels.set(floor.id, level); level += floor.height + 0.28; }
     if (!house.floors.some(floor => floor.id === this.active)) this.active = house.floors[0]?.id || "";
-    this.placeWeather(); this.refresh(); if (first) this.look();
+    this.placeWeather(); this.refresh();
+    // Another start position, set on any device, shows at once.
+    if (first || this.startKey !== JSON.stringify(house.start)) this.look();
   }
   /** Draw one floor again after a small change; the others stay as they are. */
-  updateFloor(house: House, id: string, quick = false) { if (this.view !== "cut" || !this.house) return this.setHouse(house, quick); this.house = house; if (!quick) this.placeWeather(); this.cell = quick ? 0.35 : 0.12; const old = this.models.get(id); this.models.delete(id); this.refresh(); old?.dispose(); }
+  updateFloor(house: House, id: string, quick = false) { if (this.view !== "cut" || !this.house) return this.setHouse(house, quick); this.house = house; this.startKey = JSON.stringify(house.start); if (!quick) this.placeWeather(); this.cell = quick ? 0.35 : 0.12; const old = this.models.get(id); this.models.delete(id); this.refresh(); old?.dispose(); }
   setFloor(id: string) { if (id === this.active) return; this.active = id; this.refresh(); this.look(); }
   get floor(): Floor | undefined { return this.house?.floors.find(floor => floor.id === this.active); }
   setView(view: View, at?: Vec) {
@@ -122,7 +125,7 @@ export class HouseScene {
       const shown = all || floor.id === this.active;
       if (shown) { const model = this.model(floor); model.group.visible = true; model.group.position.y = all ? this.levels.get(floor.id) || 0 : 0; model.show(this.view); } else if (this.models.has(floor.id)) this.models.get(floor.id)!.group.visible = false;
     }
-    this.dome.visible = all; this.compass.visible = this.showCompass && this.view !== "inside"; this.fog(); this.controls.enabled = this.view !== "inside"; this.paintSky(); this.draw();
+    this.dome.visible = all; this.compass.visible = this.showCompass && this.view !== "inside"; this.fog(); /* Not while something is dragged, or the house turns along. */ this.controls.enabled = this.view !== "inside" && !this.down?.grab; this.paintSky(); this.draw();
   }
   private paintSky() {
     const sun = this.source?.sun() ?? { elevation: 35, azimuth: 150 }, elevation = sun.elevation, mix = (stops: [number, string][]) => { let i = 0; while (i < stops.length - 2 && elevation > stops[i + 1][0]) i++; const [a, u] = stops[i], [b, v] = stops[i + 1]; return new Color(u).lerp(new Color(v), Math.min(Math.max((elevation - a) / (b - a), 0), 1)); };
@@ -137,13 +140,27 @@ export class HouseScene {
 
   /** Put the camera where the whole house is in the picture. */
   look() {
-    const floor = this.floor; if (!floor || this.view === "inside") return;
+    const floor = this.floor; this.startKey = JSON.stringify(this.house?.start); if (!floor || this.view === "inside") return;
     const [a, b, c, d] = bounds(this.view === "outside" ? { rooms: floor.rooms.filter(room => !room.outdoor) } : floor), w = c - a, h = d - b, outside = this.view === "outside", up = outside ? [...this.levels.values()].at(-1)! + 4 : 0;
+    // What is left of the last swipe would turn the house away again.
+    this.controls.enableDamping = false; this.controls.update();
     this.camera.fov = 36; this.camera.updateProjectionMatrix();
     const tan = Math.tan(this.camera.fov / 2 * Math.PI / 180), fit = outside ? Math.max((w + h) * 0.95 / this.camera.aspect, up * 2.05) / 2 / tan + h / 2 : Math.max((w * 1.14 + 1.6) / this.camera.aspect, h * 0.95 + 2.6) / 2 / tan;
-    const target = new Vector3((a + c) / 2, outside ? up * 0.42 : 0.2, (b + d) / 2), polar = outside ? 1.36 : 0.42, turn = outside ? 0.55 : 0;
+    const target = new Vector3((a + c) / 2, outside ? up * 0.42 : 0.2, (b + d) / 2), polar = outside ? 1.36 : 0.42, turn = outside ? 0.55 : 0, start = this.house?.start?.[outside ? "outside" : "cut"];
     this.controls.target.copy(target); this.controls.minDistance = 2; this.controls.maxDistance = Math.max(fit * 2.2, 14); this.controls.maxPolarAngle = outside ? 1.53 : 1.25;
-    this.camera.position.set(target.x + Math.sin(turn) * Math.sin(polar) * fit, target.y + Math.cos(polar) * fit, target.z + Math.cos(turn) * Math.sin(polar) * fit); this.controls.update(); this.draw();
+    this.camera.position.set(target.x + Math.sin(turn) * Math.sin(polar) * fit, target.y + Math.cos(polar) * fit, target.z + Math.cos(turn) * Math.sin(polar) * fit);
+    if (start) { const far = this.whole(start.turn, start.tilt) * start.zoom, [x, y, z] = towards(start.turn, start.tilt); target.x += start.x; target.z += start.y; this.controls.target.copy(target); this.controls.maxDistance = Math.max(this.controls.maxDistance, far * 1.3); this.camera.position.set(target.x + x * far, target.y + y * far, target.z + z * far); }
+    this.controls.update(); this.controls.enableDamping = true; this.draw();
+  }
+  private startKey?: string;
+  /** What `look` has in the middle, and how far away the camera has to be for all of it. */
+  private middle() { const floor = this.floor!, outside = this.view === "outside", [a, b, c, d] = bounds(outside ? { rooms: floor.rooms.filter(room => !room.outdoor) } : floor), up = outside ? [...this.levels.values()].at(-1)! + 4 : 0; return { x: (a + c) / 2, z: (b + d) / 2, w: (c - a) / 2, d: (d - b) / 2, high: outside ? up : floor.height, target: outside ? up * 0.42 : 0.2 }; }
+  private whole(turn: number, tilt: number) { const { w, d, high, target } = this.middle(); return fitDistance({ w, d, low: 0, high, target }, turn, tilt, this.camera.aspect, 36); }
+  /** How you look at the house right now, to start with on every device. Not from the inside: there you walk. */
+  get start(): Start | undefined {
+    if (!this.floor || this.view === "inside") return undefined;
+    const middle = this.middle(), turn = this.controls.getAzimuthalAngle() * 180 / Math.PI, tilt = this.controls.getPolarAngle() * 180 / Math.PI;
+    return tidy({ turn, tilt, zoom: this.controls.getDistance() / this.whole(turn, tilt), x: this.controls.target.x - middle.x, y: this.controls.target.z - middle.z });
   }
   private enter(at?: Vec) {
     const floor = this.floor; if (!floor) return;

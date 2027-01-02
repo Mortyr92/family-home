@@ -87,6 +87,17 @@ FLOOR = shape({
     vol.Optional("roofs", default=list): vol.All([ROOF], vol.Length(max=20)), vol.Optional("underlay"): UNDERLAY,
 })
 GROUP = shape({vol.Required("id"): ID, vol.Required("name"): text(80), vol.Required("entities"): vol.All([ENTITY], vol.Length(max=100))})
+# Where the 3D picture starts, for all devices: turned and tilted in degrees, and how close.
+START = shape({
+    vol.Required("turn"): number(-360, 360), vol.Required("tilt"): number(0, 90), vol.Required("zoom"): number(0.05, 5),
+    vol.Required("x"): number(-100, 100), vol.Required("y"): number(-100, 100),
+})
+# A button on the screen, over the picture. Its place is a part of the screen, so it is at the same edge on every device.
+BUTTON = shape({
+    vol.Required("id"): ID, vol.Required("shape"): vol.In(["round", "square", "push"]), vol.Required("size"): vol.In(["s", "m", "l"]),
+    vol.Required("color"): COLOR, vol.Required("x"): number(0, 1), vol.Required("y"): number(0, 1), vol.Optional("entity"): ENTITY,
+    vol.Optional("name"): text(80), vol.Optional("icon"): ICON, vol.Optional("label"): bool, vol.Optional("tap"): vol.In(["act", "card"]),
+})
 HOUSE = shape({
     vol.Required("version"): 1, vol.Required("north"): number(-360, 360), vol.Required("floors"): vol.All([FLOOR], vol.Length(min=1, max=8)),
     vol.Required("outside"): shape({
@@ -94,6 +105,8 @@ HOUSE = shape({
     }),
     vol.Optional("groups"): vol.All([GROUP], vol.Length(max=60)), vol.Optional("names"): bool,
     vol.Optional("weather"): vol.Match(r"^(off|weather\.[a-z0-9_]+)$"),
+    vol.Optional("start"): shape({vol.Optional("cut"): START, vol.Optional("outside"): START}),
+    vol.Optional("buttons"): vol.All([BUTTON], vol.Length(max=40)),
 })
 # What the alarm page shows; the alarm itself is Alarmo.
 ALARM = shape({vol.Optional("cameras"): vol.All([vol.All(str, vol.Match(r"^camera\.[a-z0-9_]+$"))], vol.Length(max=40))})

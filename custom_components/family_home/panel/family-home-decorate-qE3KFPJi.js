@@ -2251,6 +2251,8 @@ function Lt(e) {
 		...t.groups?.length ? { groups: t.groups } : {},
 		...t.names === !1 ? { names: !1 } : {},
 		...t.weather ? { weather: t.weather } : {},
+		...t.start?.cut || t.start?.outside ? { start: t.start } : {},
+		...t.buttons?.length ? { buttons: t.buttons } : {},
 		outside: {
 			...nt,
 			...t.outside

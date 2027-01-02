@@ -12,6 +12,8 @@ const { itemKinds } = await import("../src/items.ts");
 const { moreKinds } = await import("../src/furniture-more.ts");
 const { baseOf, bulbsOf, lampEntities, inTheWay, coverKinds, covers, coverSlot, itemHeights, lampKinds, openingKinds, setCover } = await import("../src/house.ts");
 const { airOf, closedOf, lightOf, openOf, sunOf, tapToggles } = await import("../src/devices.ts");
+const { actsByItself, arrange, dropAt, knobAct, knobIcon, knobOf, sizeOf, snapTo, toPoint, turnedAround } = await import("../src/buttons.ts");
+const { fitDistance, tidy, towards } = await import("../src/start.ts");
 const { coverPass, lightAt, openness, reach, sky, sources, sunReach, through } = await import("../src/light.ts");
 
 const room = (id, x, y, w, d, more = {}) => ({ id, name: id, floor: "wood", wall: "#ffffff", points: [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], ...more });
@@ -109,7 +111,7 @@ test("a house comes back the same from its file, and a wrong file says what is w
 
 test("everything in the catalogue can be found, and has a shape", async () => {
   const listed = new Set(categories.flatMap(category => category.entries.map(({ tool }) => `${tool.type}/${tool.kind}`)));
-  for (const [type, kinds] of Object.entries({ item: itemKinds, opening: openingKinds, cover: coverKinds, lamp: lampKinds })) for (const kind of Object.keys(kinds)) assert.ok(listed.has(`${type}/${kind}`), `${type} ${kind} is in no category`);
+  for (const [type, kinds] of Object.entries({ item: itemKinds, opening: openingKinds, cover: coverKinds, lamp: lampKinds })) for (const kind of Object.keys(kinds)) if (kind !== "device") /* only in houses of before the buttons on the screen */ assert.ok(listed.has(`${type}/${kind}`), `${type} ${kind} is in no category`);
   const drawn = (await import("node:fs")).readFileSync(new URL("../src/furniture.ts", import.meta.url), "utf8");
   for (const kind of Object.keys(itemKinds)) { assert.ok(kind.length <= 30); if (kind !== "block") assert.ok(moreKinds.includes(kind) || drawn.includes(`case "${kind}"`), `${kind} has no shape`); }
   assert.deepEqual(findEntries("rolluik")[0].tool, { type: "cover", kind: "shutter" });
@@ -225,4 +227,51 @@ test("light worked out in small parts, and without what cannot be in the way, is
   }
   const from = [[0.3, 0.5, 0.6], walls, blocks, points, 2.6, () => false], sun = sunReach(...from), job = sunJob(...from); let part; while (!(part = job(-1))); assert.deepEqual(part, sun); assert.ok(sun.index.length > 500);
   const corners = opennessJob(walls, blocks, points); while (!corners(-1)); assert.deepEqual(corners.out, openness(walls, blocks, points)); assert.ok(through(walls, [], 1, -1, 1, 1, 1, 1) === 0);
+});
+
+test("a button works its device at once, and what lets somebody in only from its card", () => {
+  const s = (entity_id, state, attributes = {}) => ({ entity_id, state, attributes });
+  const states = Object.fromEntries([s("light.a", "on", { brightness: 51 }), s("light.b", "off"), s("light.gone", "unavailable"), s("cover.a", "open", { current_position: 80, supported_features: 15 }), s("cover.low", "open", { current_position: 20, supported_features: 15 }), s("cover.moves", "closing", { current_position: 50, supported_features: 15 }), s("cover.nostop", "closing", { supported_features: 3 }), s("cover.garage", "closed", { device_class: "garage", supported_features: 3 }), s("scene.film", "unknown"), s("lock.door", "locked"), s("button.bell", "unknown"), s("script.night", "off"), s("sensor.x", "3")].map(state => [state.entity_id, state]));
+  const act = (entity, more = {}) => { const a = knobAct(states, { entity, ...more }); return a && `${a.domain}.${a.service}`; };
+  assert.equal(act("light.a"), "homeassistant.turn_off"); assert.equal(act("light.b"), "homeassistant.turn_on"); assert.equal(act("light.a", { tap: "card" }), undefined);
+  assert.equal(act("cover.a"), "cover.close_cover"); assert.equal(act("cover.low"), "cover.open_cover"); assert.equal(act("cover.moves"), "cover.stop_cover"); assert.equal(act("cover.nostop"), "cover.open_cover");
+  assert.equal(act("cover.garage"), undefined); assert.equal(act("cover.garage", { tap: "act" }), "cover.open_cover");
+  assert.equal(act("lock.door"), undefined); assert.equal(act("lock.door", { tap: "act" }), undefined, "a lock never opens by a tap");
+  assert.equal(act("scene.film"), "scene.turn_on"); assert.equal(act("button.bell"), "button.press"); assert.equal(act("script.night"), "script.turn_on");
+  for (const entity of ["light.gone", "light.never", "sensor.x", undefined]) assert.equal(act(entity), undefined);
+  assert.equal(actsByItself(states, { entity: "cover.a" }), true);
+  assert.deepEqual(knobOf(states, { entity: "light.a" }), { on: true, gone: false, level: 0.2, moving: false, icon: "mdi:lightbulb-on" });
+  assert.deepEqual([knobOf(states, { entity: "cover.a" }), knobOf(states, { entity: "cover.a" }, true)].map(k => Math.round(k.level * 100)), [20, 80]);
+  assert.equal(knobOf(states, { entity: "cover.moves" }).moving, true); assert.equal(knobOf(states, { entity: "scene.film" }).gone, false, "a scene that was never used is not gone");
+  assert.equal(knobOf(states, { entity: "light.gone" }).gone, true); assert.equal(knobOf(states, {}).gone, true); assert.equal(knobOf(states, { entity: "light.b", icon: "mdi:sofa" }).icon, "mdi:sofa");
+  assert.equal(knobIcon(states, "cover.garage"), "mdi:garage");
+  const house = exampleHouse(true); Object.assign(house.floors[0].openings.find(o => o.cover).cover, { entity: "cover.a", invert: true }); assert.deepEqual([...turnedAround(house)], ["cover.a"]);
+});
+
+test("the start position shows the whole house on every shape of screen, and is kept in the house file", () => {
+  const frame = { w: 5, d: 4, low: 0, high: 2.6, target: 0.2 }, rad = Math.PI / 180;
+  for (const aspect of [0.46, 1, 1.7]) for (const turn of [0, 35, 90, -140]) for (const tilt of [0, 24, 60]) {
+    const far = fitDistance(frame, turn, tilt, aspect, 36, 1), [bx, by, bz] = towards(turn, tilt); let most = 0;
+    for (const x of [-5, 5]) for (const z of [-4, 4]) for (const y of [-0.2, 2.4]) {
+      const depth = far - (bx * x + by * y + bz * z), across = Math.cos(turn * rad) * x - Math.sin(turn * rad) * z, up = -by * Math.sin(turn * rad) * x + Math.sin(tilt * rad) * y - by * Math.cos(turn * rad) * z;
+      most = Math.max(most, Math.abs(across) / depth / Math.tan(18 * rad) / aspect, Math.abs(up) / depth / Math.tan(18 * rad));
+    }
+    assert.ok(Math.abs(most - 1) < 1e-6, `${aspect} ${turn} ${tilt}: ${most}`);
+  }
+  assert.deepEqual(tidy({ turn: 190.04, tilt: 24.06, zoom: 0.9012, x: 0.123, y: -500 }), { turn: -170, tilt: 24.1, zoom: 0.9, x: 0.12, y: -100 });
+  const house = exampleHouse(true); house.start = { cut: { turn: 35, tilt: 24, zoom: 0.9, x: 0, y: 1 } }; house.buttons = [{ id: "k", shape: "push", size: "l", x: 1, y: 0.25, color: "#ffae3b", entity: "light.a", label: true, tap: "card" }];
+  const again = readHouse(parseHouseFile(houseFile(house))); assert.deepEqual(again.start, house.start); assert.deepEqual(again.buttons, house.buttons); assert.equal("buttons" in readHouse({ floors: [{ id: "f" }] }), false);
+  house.start.cut.zoom = 9; assert.throws(() => parseHouseFile(houseFile(house)), /zoom/);
+});
+
+test("buttons stay at the edge on every screen, never on top of each other, and click in line while they are dragged", () => {
+  const button = (id, x, y, more = {}) => ({ id, shape: "round", size: "m", color: "#ffae3b", x, y, ...more }), tablet = { w: 1200, h: 700, top: 66, bottom: 0 }, phone = { w: 370, h: 560, top: 120, bottom: 0 };
+  const apart = (all, area) => { const places = arrange(all, area), boxes = all.map(b => { const [x, y] = places.get(b.id), r = sizeOf(b) / 2, half = b.label ? 46 : r; return [x - half, y - r, x + half, y + r + (b.label ? 22 : 0), b.id]; });
+    for (const a of boxes) { assert.ok(a[0] >= 0 && a[1] >= area.top && a[2] <= area.w && a[3] <= area.h, `${a} on ${area.w}`); for (const b of boxes) if (a !== b) assert.ok(a[2] <= b[0] + 0.5 || b[2] <= a[0] + 0.5 || a[3] <= b[1] + 0.5 || b[3] <= a[1] + 0.5, `${a} and ${b}`); } return places; };
+  const all = []; for (let i = 0; i < 14; i++) { const next = button(`b${i}`, 1, 0, i % 3 ? {} : { label: true }); Object.assign(next, dropAt(next, [1e6, 0], all, tablet)); all.push(next); }
+  assert.equal(all[0].x, 1); assert.equal(all[1].x, 1); assert.ok(all[1].y > all[0].y, "the next one comes below it"); apart(all, tablet); apart(all, phone);
+  const three = [button("a", 0, 0.5), button("b", 1, 0.5), button("c", 1, 1, { size: "l" })]; for (const area of [tablet, phone]) { const places = apart(three, area); assert.ok(places.get("a")[0] < 60 && places.get("b")[0] > area.w - 60 && places.get("c")[1] > area.h - 60); }
+  assert.deepEqual(toPoint(three[0], three, tablet), arrange(three, tablet).get("a"), "where there is room it is where it was put");
+  const [x] = snapTo(three[1], [1140, 300], three, tablet); assert.equal(x, arrange(three, tablet).get("c")[0]); assert.equal(snapTo(three[1], [600, arrange(three, tablet).get("a")[1] + 6], three, tablet)[1], arrange(three, tablet).get("a")[1]);
+  const onto = { ...three[1], ...dropAt(three[1], arrange(three, tablet).get("a"), three, tablet) }; assert.equal(onto.x, 0, "let go on another one it comes next to it, at the same edge"); apart([three[0], onto, three[2]], tablet);
 });
