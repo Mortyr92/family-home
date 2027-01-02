@@ -9,6 +9,8 @@ import type { States } from "./devices";
 import type { SaveResult } from "./house-builder";
 import { AlarmLink, alarmIcon, lookOf, modesOf, type AlarmSettings, type Mode } from "./alarm";
 import { nameOf } from "./devices";
+import { seenNow, toJudge, type Sighting, type Verdict } from "./watch";
+import "./review";
 import type { Registry } from "./rooms";
 import "./alarm-page";
 import "./energy-page";
@@ -86,6 +88,13 @@ export class FamilyHomePanel extends LitElement {
   @state() private alarm: AlarmSettings = {};
   @state() private alarmTick = 0;
   @state() private onAlarm: OnAlarm = readOnAlarm();
+  /** Who the cameras saw while the alarm was on. */
+  @state() private sightings: Sighting[] = [];
+  /** One visit that is looked at again. */
+  @state() private visit = "";
+  /** "Later" was pressed on this device; the next time that the alarm goes off or is switched off it is asked again. */
+  @state() private later = false;
+  private reading = 0;
   private link = new AlarmLink(() => this.alarmTick++);
   private unsubscribe?: () => void;
   @state() private now = new Date();
@@ -107,9 +116,12 @@ export class FamilyHomePanel extends LitElement {
     this._hass = value;
     if (first) { this.kiosk.apply(); void this.loadDefaults(); void this.load(); if (this.isConnected) resumeBabycam(BABYCAM, value); }
     if (this.isConnected) this.link.update(value);
+    if (this.link.state && !["disarmed", "unavailable", "unknown"].includes(this.link.state.state)) this.later = false;
     this.requestUpdate();
   }
   get hass() { return this._hass!; }
+  /** A message on the phone opens the alarm page. */
+  set route(value: { path?: string } | undefined) { if (value?.path !== "/alarm") return; this.page = "alarm"; history.replaceState(history.state, "", "/family-home"); }
 
   connectedCallback() {
     super.connectedCallback();
@@ -122,7 +134,7 @@ export class FamilyHomePanel extends LitElement {
     if (this._hass) { void this.loadDefaults(); void this.load(); this.link.update(this._hass); }
   }
   disconnectedCallback() {
-    this.stopBabycam?.(); this.stopLook?.(); this.link.stop(); this.kiosk.disconnect();
+    clearTimeout(this.reading); this.stopBabycam?.(); this.stopLook?.(); this.link.stop(); this.kiosk.disconnect();
     this.unsubscribe?.(); this.unsubscribe = undefined;
     this.admin = false; this.draft = undefined; if (adminPages.some(page => page.id === this.page)) this.page = "";
     window.clearInterval(this.clock); this.frame = false; for (const name of ["pointerdown", "keydown", "wheel", "touchmove"]) window.removeEventListener(name, this.note);
@@ -136,8 +148,18 @@ export class FamilyHomePanel extends LitElement {
       const house = readHouse(data.house); if (JSON.stringify(house) !== JSON.stringify(this.house)) this.house = house;
       this.menu = data.menu || []; this.alarm = data.alarm || {}; this.babycam = data.babycam || {}; this.revision = data.revision; this.problem = "";
     } catch { this.problem = this.s("The house could not be loaded. Family Home may still be starting.", "Het huis kon niet worden geladen. Family Home start misschien nog op."); }
-    this.loaded = true;
-    if (!this.unsubscribe && this.isConnected && this._hass?.connection) { this.unsubscribe = () => {}; try { const stop = await this._hass.connection.subscribeMessage(() => void this.load(), { type: "family_home/subscribe" }); if (this.isConnected) this.unsubscribe = stop; else stop(); } catch { this.unsubscribe = undefined; } }
+    this.loaded = true; void this.loadSightings();
+    if (!this.unsubscribe && this.isConnected && this._hass?.connection) { this.unsubscribe = () => {}; try { const stop = await this._hass.connection.subscribeMessage(message => { if (message?.sightings) { clearTimeout(this.reading); this.reading = window.setTimeout(() => void this.loadSightings(), 300); } else void this.load(); }, { type: "family_home/subscribe" }); if (this.isConnected) this.unsubscribe = stop; else stop(); } catch { this.unsubscribe = undefined; } }
+  }
+  private async loadSightings() { try { this.sightings = (await this._hass!.callWS<{ sightings: Sighting[] }>({ type: "family_home/sightings" })).sightings; } catch { /* Then what was there stays. */ } }
+  private judge = async (ids: string[], verdict: Verdict) => { try { await this._hass!.callWS({ type: "family_home/sighting_judge", ids, verdict }); this.sightings = this.sightings.map(item => ids.includes(item.id) ? { ...item, verdict } : item); return true; } catch { return false; } };
+  private removeVisits = async (ids: string[]) => { try { await this._hass!.callWS({ type: "family_home/sighting_delete", ids }); this.sightings = this.sightings.filter(item => !ids.includes(item.id)); return true; } catch { return false; } };
+  /** As soon as the alarm is off: the photos of who was there. Not in the middle of something else. */
+  private review() {
+    const alarm = this.link.found === "yes" ? this.link.state?.state : undefined, twelve = this._hass?.locale?.time_format === "12";
+    if (this.frame || this.bell || babycamOpen()) return nothing;
+    const again = this.visit ? this.sightings.filter(item => item.id === this.visit) : [], list = again.length ? again : alarm === "disarmed" && !this.later && !adminPages.some(page => page.id === this.current) ? toJudge(this.sightings) : [];
+    return list.length ? html`<family-home-review .list=${list} ?again=${!!again.length} ?admin=${this.isAdmin} ?twelve=${twelve} .language=${this.language} .judge=${this.judge} .erase=${this.removeVisits} @close=${() => { if (this.visit) this.visit = ""; else this.later = true; }}></family-home-review>` : nothing;
   }
   /** The 3D part is large, so it is only fetched when it is needed. */
   private need(part: "view" | "build") {
@@ -248,13 +270,14 @@ export class FamilyHomePanel extends LitElement {
       <main class=${this.current === "house" || this.current === "build" ? "full" : ""} data-page=${this.current}>${menu === "top" ? nothing : this.bar()}${this.alarmBar()}${this.problem ? html`<div class="problem" role="alert"><span>${this.problem}</span><button type="button" @click=${() => void this.load()}>${this.s("Try again", "Opnieuw")}</button></div>` : nothing}${this.renderPage()}</main>
       ${this.frame ? html`<family-home-photos .hass=${this._hass} .settings=${this.defaults} .language=${this.language} ?twelve=${this._hass?.locale?.time_format === "12"} @close=${this.closeFrame}></family-home-photos>` : nothing}
       <family-home-doorbell .hass=${this._hass} .language=${this.language} ?twelve=${this._hass?.locale?.time_format === "12"} @doorbell=${(e: CustomEvent<boolean>) => { this.bell = e.detail; }}></family-home-doorbell>
+      ${this.review()}
       ${menu === "bottom" ? this.bottomMenu("floating-nav") : nothing}${menu === "top" ? nothing : this.bottomMenu("mobile-nav")}
     </div>`;
   }
   private renderPage() {
     switch (this.current) {
       case "house": return this.housePage();
-      case "alarm": return html`<family-home-alarm .hass=${this._hass} .link=${this.link} .house=${this.house} .settings=${this.alarm} .admin=${this.isAdmin} .language=${this.language} .save=${this.saveAlarm} .tick=${this.alarmTick}></family-home-alarm>`;
+      case "alarm": return html`<family-home-alarm .hass=${this._hass} .link=${this.link} .house=${this.house} .settings=${this.alarm} .sightings=${this.sightings} ?twelve=${this._hass?.locale?.time_format === "12"} @review=${(e: CustomEvent<string | undefined>) => { this.visit = e.detail || ""; if (!e.detail) this.later = false; }} .admin=${this.isAdmin} .language=${this.language} .save=${this.saveAlarm} .tick=${this.alarmTick}></family-home-alarm>`;
       case "energy": return html`<family-home-energy .hass=${this._hass} .house=${this.house} .language=${this.language}></family-home-energy>`;
       case "devices": return html`<family-home-devices .hass=${this._hass} .language=${this.language}></family-home-devices>`;
       case "build": return this.isAdmin && this.ready && this.need("build") ? html`<family-home-builder .saved=${this.edited} .revision=${this.revision} .states=${this._hass!.states} .registry=${this._hass!} .language=${this.language} .save=${this.saveHouse}></family-home-builder>` : this.waiting();
@@ -265,7 +288,7 @@ export class FamilyHomePanel extends LitElement {
   /** On every page: someone came in, or the alarm goes off. */
   private alarmBar() {
     const alarm = this.link.found === "yes" ? this.link.state : undefined; if (this.current === "alarm" || !alarm || !["pending", "triggered"].includes(alarm.state)) return nothing;
-    const cause = Object.keys(alarm.attributes.open_sensors || {}).map(id => nameOf(this._hass!.states, id)).join(", ");
+    const cause = Object.keys(alarm.attributes.open_sensors || {}).map(id => nameOf(this._hass!.states, id)).join(", ") || seenNow(this.sightings);
     return html`<div class="alarm-bar" role="alert"><ha-icon icon="mdi:alarm-light"></ha-icon><span><b>${alarm.state === "triggered" ? this.s("Alarm!", "Alarm!") : this.s("Switch off the alarm now", "Schakel nu het alarm uit")}</b>${cause ? ` ${cause}` : ""}</span><button type="button" @click=${() => void this.go("alarm")}>${this.s("Open alarm", "Naar het alarm")}</button></div>`;
   }
   private waiting() { return html`<div class="middle"><span class="spinner" role="status" aria-label=${this.s("Loading", "Laden")}></span></div>`; }

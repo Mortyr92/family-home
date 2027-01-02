@@ -10,6 +10,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, OLD_DOMAIN, PANEL_ICON, PANEL_NAME, PANEL_TITLE, STORE_VERSION
 from .health import Health
+from .watch import PhotoView, Watch
 from .websocket_api import async_register as async_register_websocket
 from .zigbee import Zigbee
 
@@ -58,6 +59,7 @@ async def async_setup_entry(hass, entry):
             [StaticPathConfig(STATIC_URL, str(folder / "panel"), True)]
         )
         async_register_websocket(hass)
+        hass.http.register_view(PhotoView(hass))
         data["registered"] = True
     await panel_custom.async_register_panel(
         hass,
@@ -77,6 +79,8 @@ async def async_setup_entry(hass, entry):
     zigbee.async_start()
     entry.async_on_unload(zigbee.async_stop)
     data["health"] = Health(hass, zigbee)
+    data["watch"] = Watch(hass, entry, store)
+    await data["watch"].async_start()
     # The gas of the boiler for heating and for hot water.
     await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
     return True
@@ -90,6 +94,8 @@ async def async_unload_entry(hass, entry):
         # A new map may still be waiting to be written.
         await store.async_save()
     hass.data[DOMAIN].pop("health", None)
+    if watch := hass.data[DOMAIN].pop("watch", None):
+        await watch.async_stop()
     if (url := hass.data[DOMAIN].pop("lock", None)) and frontend.DATA_EXTRA_MODULE_URL in hass.data:
         frontend.remove_extra_js_url(hass, url)
     return True

@@ -253,34 +253,34 @@ var _ = class extends HTMLElement {
 };
 _.elementStyles = [], _.shadowRootOptions = { mode: "open" }, _[m("elementProperties")] = /* @__PURE__ */ new Map(), _[m("finalized")] = /* @__PURE__ */ new Map(), ie?.({ ReactiveElement: _ }), (p.reactiveElementVersions ??= []).push("2.1.2");
 // node_modules/lit-html/lit-html.js
-var oe = globalThis, se = (e) => e, v = oe.trustedTypes, ce = v ? v.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, le = "$lit$", y = `lit$${Math.random().toFixed(9).slice(2)}$`, ue = "?" + y, de = `<${ue}>`, b = document, x = () => b.createComment(""), S = (e) => e === null || typeof e != "object" && typeof e != "function", C = Array.isArray, fe = (e) => C(e) || typeof e?.[Symbol.iterator] == "function", w = "[ 	\n\f\r]", T = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, pe = /-->/g, me = />/g, E = RegExp(`>|${w}(?:([^\\s"'>=/]+)(${w}*=${w}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), he = /'/g, ge = /"/g, _e = /^(?:script|style|textarea|title)$/i, ve = (e) => (t, ...n) => ({
+var oe = globalThis, se = (e) => e, v = oe.trustedTypes, ce = v ? v.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, le = "$lit$", y = `lit$${Math.random().toFixed(9).slice(2)}$`, ue = "?" + y, de = `<${ue}>`, b = document, x = () => b.createComment(""), S = (e) => e === null || typeof e != "object" && typeof e != "function", fe = Array.isArray, pe = (e) => fe(e) || typeof e?.[Symbol.iterator] == "function", C = "[ 	\n\f\r]", w = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, me = /-->/g, he = />/g, T = RegExp(`>|${C}(?:([^\\s"'>=/]+)(${C}*=${C}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), ge = /'/g, _e = /"/g, ve = /^(?:script|style|textarea|title)$/i, ye = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
 	values: n
-}), ye = ve(1), be = ve(2), D = Symbol.for("lit-noChange"), O = Symbol.for("lit-nothing"), xe = /* @__PURE__ */ new WeakMap(), k = b.createTreeWalker(b, 129);
-function Se(e, t) {
-	if (!C(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
+}), be = ye(1), xe = ye(2), E = Symbol.for("lit-noChange"), D = Symbol.for("lit-nothing"), Se = /* @__PURE__ */ new WeakMap(), O = b.createTreeWalker(b, 129);
+function Ce(e, t) {
+	if (!fe(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
 	return ce === void 0 ? t : ce.createHTML(t);
 }
-var Ce = (e, t) => {
-	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = T;
+var we = (e, t) => {
+	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = w;
 	for (let t = 0; t < n; t++) {
 		let n = e[t], s, c, l = -1, u = 0;
-		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === T ? c[1] === "!--" ? o = pe : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = E) : (_e.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = E) : o = me : o === E ? c[0] === ">" ? (o = i ?? T, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? E : c[3] === "\"" ? ge : he) : o === ge || o === he ? o = E : o === pe || o === me ? o = T : (o = E, i = void 0);
-		let d = o === E && e[t + 1].startsWith("/>") ? " " : "";
-		a += o === T ? n + de : l >= 0 ? (r.push(s), n.slice(0, l) + le + n.slice(l) + y + d) : n + y + (l === -2 ? t : d);
+		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === w ? c[1] === "!--" ? o = me : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = T) : (ve.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = T) : o = he : o === T ? c[0] === ">" ? (o = i ?? w, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? T : c[3] === "\"" ? _e : ge) : o === _e || o === ge ? o = T : o === me || o === he ? o = w : (o = T, i = void 0);
+		let d = o === T && e[t + 1].startsWith("/>") ? " " : "";
+		a += o === w ? n + de : l >= 0 ? (r.push(s), n.slice(0, l) + le + n.slice(l) + y + d) : n + y + (l === -2 ? t : d);
 	}
-	return [Se(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
-}, A = class e {
+	return [Ce(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
+}, k = class e {
 	constructor({ strings: t, _$litType$: n }, r) {
 		let i;
 		this.parts = [];
-		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = Ce(t, n);
-		if (this.el = e.createElement(l, r), k.currentNode = this.el.content, n === 2 || n === 3) {
+		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = we(t, n);
+		if (this.el = e.createElement(l, r), O.currentNode = this.el.content, n === 2 || n === 3) {
 			let e = this.el.content.firstChild;
 			e.replaceWith(...e.childNodes);
 		}
-		for (; (i = k.nextNode()) !== null && c.length < s;) {
+		for (; (i = O.nextNode()) !== null && c.length < s;) {
 			if (i.nodeType === 1) {
 				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(le)) {
 					let t = u[o++], n = i.getAttribute(e).split(y), r = /([.?@])?(.*)/.exec(t);
@@ -289,17 +289,17 @@ var Ce = (e, t) => {
 						index: a,
 						name: r[2],
 						strings: n,
-						ctor: r[1] === "." ? Te : r[1] === "?" ? Ee : r[1] === "@" ? De : N
+						ctor: r[1] === "." ? Ee : r[1] === "?" ? De : r[1] === "@" ? Oe : M
 					}), i.removeAttribute(e);
 				} else e.startsWith(y) && (c.push({
 					type: 6,
 					index: a
 				}), i.removeAttribute(e));
-				if (_e.test(i.tagName)) {
+				if (ve.test(i.tagName)) {
 					let e = i.textContent.split(y), t = e.length - 1;
 					if (t > 0) {
 						i.textContent = v ? v.emptyScript : "";
-						for (let n = 0; n < t; n++) i.append(e[n], x()), k.nextNode(), c.push({
+						for (let n = 0; n < t; n++) i.append(e[n], x()), O.nextNode(), c.push({
 							type: 2,
 							index: ++a
 						});
@@ -327,12 +327,12 @@ var Ce = (e, t) => {
 		return n.innerHTML = e, n;
 	}
 };
-function j(e, t, n = e, r) {
-	if (t === D) return t;
+function A(e, t, n = e, r) {
+	if (t === E) return t;
 	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = S(t) ? void 0 : t._$litDirective$;
-	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = j(e, i._$AS(e, t.values), i, r)), t;
+	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = A(e, i._$AS(e, t.values), i, r)), t;
 }
-var we = class {
+var Te = class {
 	constructor(e, t) {
 		this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
 	}
@@ -344,27 +344,27 @@ var we = class {
 	}
 	u(e) {
 		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? b).importNode(t, !0);
-		k.currentNode = r;
-		let i = k.nextNode(), a = 0, o = 0, s = n[0];
+		O.currentNode = r;
+		let i = O.nextNode(), a = 0, o = 0, s = n[0];
 		for (; s !== void 0;) {
 			if (a === s.index) {
 				let t;
-				s.type === 2 ? t = new M(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new Oe(i, this, e)), this._$AV.push(t), s = n[++o];
+				s.type === 2 ? t = new j(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new ke(i, this, e)), this._$AV.push(t), s = n[++o];
 			}
-			a !== s?.index && (i = k.nextNode(), a++);
+			a !== s?.index && (i = O.nextNode(), a++);
 		}
-		return k.currentNode = b, r;
+		return O.currentNode = b, r;
 	}
 	p(e) {
 		let t = 0;
 		for (let n of this._$AV) n !== void 0 && (n.strings === void 0 ? n._$AI(e[t]) : (n._$AI(e, n, t), t += n.strings.length - 2)), t++;
 	}
-}, M = class e {
+}, j = class e {
 	get _$AU() {
 		return this._$AM?._$AU ?? this._$Cv;
 	}
 	constructor(e, t, n, r) {
-		this.type = 2, this._$AH = O, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
+		this.type = 2, this._$AH = D, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
 	}
 	get parentNode() {
 		let e = this._$AA.parentNode, t = this._$AM;
@@ -377,7 +377,7 @@ var we = class {
 		return this._$AB;
 	}
 	_$AI(e, t = this) {
-		e = j(this, e, t), S(e) ? e === O || e == null || e === "" ? (this._$AH !== O && this._$AR(), this._$AH = O) : e !== this._$AH && e !== D && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? fe(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
+		e = A(this, e, t), S(e) ? e === D || e == null || e === "" ? (this._$AH !== D && this._$AR(), this._$AH = D) : e !== this._$AH && e !== E && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? pe(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
 	}
 	O(e) {
 		return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -386,22 +386,22 @@ var we = class {
 		this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
 	}
 	_(e) {
-		this._$AH !== O && S(this._$AH) ? this._$AA.nextSibling.data = e : this.T(b.createTextNode(e)), this._$AH = e;
+		this._$AH !== D && S(this._$AH) ? this._$AA.nextSibling.data = e : this.T(b.createTextNode(e)), this._$AH = e;
 	}
 	$(e) {
-		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = A.createElement(Se(n.h, n.h[0]), this.options)), n);
+		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = k.createElement(Ce(n.h, n.h[0]), this.options)), n);
 		if (this._$AH?._$AD === r) this._$AH.p(t);
 		else {
-			let e = new we(r, this), n = e.u(this.options);
+			let e = new Te(r, this), n = e.u(this.options);
 			e.p(t), this.T(n), this._$AH = e;
 		}
 	}
 	_$AC(e) {
-		let t = xe.get(e.strings);
-		return t === void 0 && xe.set(e.strings, t = new A(e)), t;
+		let t = Se.get(e.strings);
+		return t === void 0 && Se.set(e.strings, t = new k(e)), t;
 	}
 	k(t) {
-		C(this._$AH) || (this._$AH = [], this._$AR());
+		fe(this._$AH) || (this._$AH = [], this._$AR());
 		let n = this._$AH, r, i = 0;
 		for (let a of t) i === n.length ? n.push(r = new e(this.O(x()), this.O(x()), this, this.options)) : r = n[i], r._$AI(a), i++;
 		i < n.length && (this._$AR(r && r._$AB.nextSibling, i), n.length = i);
@@ -415,7 +415,7 @@ var we = class {
 	setConnected(e) {
 		this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
 	}
-}, N = class {
+}, M = class {
 	get tagName() {
 		return this.element.tagName;
 	}
@@ -423,47 +423,47 @@ var we = class {
 		return this._$AM._$AU;
 	}
 	constructor(e, t, n, r, i) {
-		this.type = 1, this._$AH = O, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = O;
+		this.type = 1, this._$AH = D, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = D;
 	}
 	_$AI(e, t = this, n, r) {
 		let i = this.strings, a = !1;
-		if (i === void 0) e = j(this, e, t, 0), a = !S(e) || e !== this._$AH && e !== D, a && (this._$AH = e);
+		if (i === void 0) e = A(this, e, t, 0), a = !S(e) || e !== this._$AH && e !== E, a && (this._$AH = e);
 		else {
 			let r = e, o, s;
-			for (e = i[0], o = 0; o < i.length - 1; o++) s = j(this, r[n + o], t, o), s === D && (s = this._$AH[o]), a ||= !S(s) || s !== this._$AH[o], s === O ? e = O : e !== O && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
+			for (e = i[0], o = 0; o < i.length - 1; o++) s = A(this, r[n + o], t, o), s === E && (s = this._$AH[o]), a ||= !S(s) || s !== this._$AH[o], s === D ? e = D : e !== D && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
 		}
 		a && !r && this.j(e);
 	}
 	j(e) {
-		e === O ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
+		e === D ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
 	}
-}, Te = class extends N {
+}, Ee = class extends M {
 	constructor() {
 		super(...arguments), this.type = 3;
 	}
 	j(e) {
-		this.element[this.name] = e === O ? void 0 : e;
+		this.element[this.name] = e === D ? void 0 : e;
 	}
-}, Ee = class extends N {
+}, De = class extends M {
 	constructor() {
 		super(...arguments), this.type = 4;
 	}
 	j(e) {
-		this.element.toggleAttribute(this.name, !!e && e !== O);
+		this.element.toggleAttribute(this.name, !!e && e !== D);
 	}
-}, De = class extends N {
+}, Oe = class extends M {
 	constructor(e, t, n, r, i) {
 		super(e, t, n, r, i), this.type = 5;
 	}
 	_$AI(e, t = this) {
-		if ((e = j(this, e, t, 0) ?? O) === D) return;
-		let n = this._$AH, r = e === O && n !== O || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== O && (n === O || r);
+		if ((e = A(this, e, t, 0) ?? D) === E) return;
+		let n = this._$AH, r = e === D && n !== D || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== D && (n === D || r);
 		r && this.element.removeEventListener(this.name, this, n), i && this.element.addEventListener(this.name, this, e), this._$AH = e;
 	}
 	handleEvent(e) {
 		typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
 	}
-}, Oe = class {
+}, ke = class {
 	constructor(e, t, n) {
 		this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = n;
 	}
@@ -471,18 +471,18 @@ var we = class {
 		return this._$AM._$AU;
 	}
 	_$AI(e) {
-		j(this, e);
+		A(this, e);
 	}
-}, ke = oe.litHtmlPolyfillSupport;
-ke?.(A, M), (oe.litHtmlVersions ??= []).push("3.3.3");
-var Ae = (e, t, n) => {
+}, Ae = oe.litHtmlPolyfillSupport;
+Ae?.(k, j), (oe.litHtmlVersions ??= []).push("3.3.3");
+var je = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
 		let e = n?.renderBefore ?? null;
-		r._$litPart$ = i = new M(t.insertBefore(x(), e), e, void 0, n ?? {});
+		r._$litPart$ = i = new j(t.insertBefore(x(), e), e, void 0, n ?? {});
 	}
 	return i._$AI(e), i;
-}, P = globalThis, F = class extends _ {
+}, N = globalThis, P = class extends _ {
 	constructor() {
 		super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 	}
@@ -492,7 +492,7 @@ var Ae = (e, t, n) => {
 	}
 	update(e) {
 		let t = this.render();
-		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Ae(t, this.renderRoot, this.renderOptions);
+		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = je(t, this.renderRoot, this.renderOptions);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -501,24 +501,24 @@ var Ae = (e, t, n) => {
 		super.disconnectedCallback(), this._$Do?.setConnected(!1);
 	}
 	render() {
-		return D;
+		return E;
 	}
 };
-F._$litElement$ = !0, F.finalized = !0, P.litElementHydrateSupport?.({ LitElement: F });
-var je = P.litElementPolyfillSupport;
-je?.({ LitElement: F }), (P.litElementVersions ??= []).push("4.2.2");
+P._$litElement$ = !0, P.finalized = !0, N.litElementHydrateSupport?.({ LitElement: P });
+var Me = N.litElementPolyfillSupport;
+Me?.({ LitElement: P }), (N.litElementVersions ??= []).push("4.2.2");
 // node_modules/@lit/reactive-element/decorators/custom-element.js
-var Me = (e) => (t, n) => {
+var Ne = (e) => (t, n) => {
 	n === void 0 ? customElements.define(e, t) : n.addInitializer(() => {
 		customElements.define(e, t);
 	});
-}, Ne = {
+}, Pe = {
 	attribute: !0,
 	type: String,
 	converter: h,
 	reflect: !1,
 	hasChanged: g
-}, Pe = (e = Ne, t, n) => {
+}, Fe = (e = Pe, t, n) => {
 	let { kind: r, metadata: i } = n, a = globalThis.litPropertyMetadata.get(i);
 	if (a === void 0 && globalThis.litPropertyMetadata.set(i, a = /* @__PURE__ */ new Map()), r === "setter" && ((e = Object.create(e)).wrapped = !0), a.set(n.name, e), r === "accessor") {
 		let { name: r } = n;
@@ -541,22 +541,22 @@ var Me = (e) => (t, n) => {
 	}
 	throw Error("Unsupported decorator location: " + r);
 };
-function Fe(e) {
-	return (t, n) => typeof n == "object" ? Pe(e, t, n) : ((e, t, n) => {
+function Ie(e) {
+	return (t, n) => typeof n == "object" ? Fe(e, t, n) : ((e, t, n) => {
 		let r = t.hasOwnProperty(n);
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
 // node_modules/@lit/reactive-element/decorators/state.js
-function Ie(e) {
-	return Fe({
+function Le(e) {
+	return Ie({
 		...e,
 		state: !0,
 		attribute: !1
 	});
 }
 // src/look.ts
-var I = [
+var F = [
 	{
 		id: "standard",
 		skin: "",
@@ -634,7 +634,7 @@ var I = [
 			"var(--primary-color,#03a9f4)"
 		]
 	}
-], Le = [
+], Re = [
 	{
 		id: "auto",
 		icon: "◐",
@@ -653,7 +653,7 @@ var I = [
 		en: "Dark",
 		nl: "Donker"
 	}
-], Re = [
+], ze = [
 	{
 		id: "left",
 		icon: "◧",
@@ -678,16 +678,16 @@ var I = [
 		en: "Bottom",
 		nl: "Onder"
 	}
-], L = {
+], I = {
 	theme: "family-organizer-theme",
 	palette: "family-organizer-palette",
 	menu: "family-organizer-layout"
-}, ze = "family-organizer-sweet-home", Be = "family-look-changed", Ve = (e) => e === "light" || e === "dark" ? e : "auto", He = (e) => I.some((t) => t.id === e) ? String(e) : "standard";
-function Ue(e, t) {
-	return Re.some((t) => t.id === e) ? e : e === "sweethome" ? "top" : t === "bottom" ? "bottom" : "left";
+}, Be = "family-organizer-sweet-home", Ve = "family-look-changed", He = (e) => e === "light" || e === "dark" ? e : "auto", Ue = (e) => F.some((t) => t.id === e) ? String(e) : "standard";
+function We(e, t) {
+	return ze.some((t) => t.id === e) ? e : e === "sweethome" ? "top" : t === "bottom" ? "bottom" : "left";
 }
-function We(e, t, n) {
-	let r = I.find((t) => t.id === e)?.skin || "", i = t === "dark" || t === "auto" && !!n;
+function Ge(e, t, n) {
+	let r = F.find((t) => t.id === e)?.skin || "", i = t === "dark" || t === "auto" && !!n;
 	return r === "ha" ? {
 		skin: r,
 		look: n ? "dark" : "light"
@@ -702,40 +702,40 @@ function We(e, t, n) {
 		look: i ? "dark" : t === "light" ? "light" : "auto"
 	};
 }
-function Ge(e, t) {
-	return e === "sweethome" ? I.find((e) => e.skin && e.skin === t)?.id || "standard" : "";
+function Ke(e, t) {
+	return e === "sweethome" ? F.find((e) => e.skin && e.skin === t)?.id || "standard" : "";
 }
-function Ke() {
+function qe() {
 	try {
-		return JSON.parse(localStorage.getItem(ze) || "null")?.theme;
+		return JSON.parse(localStorage.getItem(Be) || "null")?.theme;
 	} catch {
 		return;
 	}
 }
-function qe(e = {}) {
-	let t = localStorage.getItem(L.theme), n = localStorage.getItem(L.palette), r = localStorage.getItem(L.menu);
+function Je(e = {}) {
+	let t = localStorage.getItem(I.theme), n = localStorage.getItem(I.palette), r = localStorage.getItem(I.menu);
 	return {
-		theme: Ve(t || e.theme),
-		palette: He(n || Ge(t, Ke()) || e.palette),
-		menu: Ue(r || e.layout, e.overview_position)
+		theme: He(t || e.theme),
+		palette: Ue(n || Ke(t, qe()) || e.palette),
+		menu: We(r || e.layout, e.overview_position)
 	};
-}
-function Je(e) {
-	let t = Ge(localStorage.getItem(L.theme), Ke());
-	t && !localStorage.getItem(L.palette) && localStorage.setItem(L.palette, t);
-	for (let [t, n] of Object.entries(e)) localStorage.setItem(L[t], n);
-	window.dispatchEvent(new CustomEvent(Be));
 }
 function Ye(e) {
+	let t = Ke(localStorage.getItem(I.theme), qe());
+	t && !localStorage.getItem(I.palette) && localStorage.setItem(I.palette, t);
+	for (let [t, n] of Object.entries(e)) localStorage.setItem(I[t], n);
+	window.dispatchEvent(new CustomEvent(Ve));
+}
+function Xe(e) {
 	let t = (t) => {
-		(!t.key || Object.values(L).includes(t.key)) && e();
+		(!t.key || Object.values(I).includes(t.key)) && e();
 	};
-	return window.addEventListener(Be, e), window.addEventListener("storage", t), () => {
-		window.removeEventListener(Be, e), window.removeEventListener("storage", t);
+	return window.addEventListener(Ve, e), window.addEventListener("storage", t), () => {
+		window.removeEventListener(Ve, e), window.removeEventListener("storage", t);
 	};
 }
 // src/palette-styles.ts
-var Xe = o`
+var Ze = o`
   .app { --pink:#be185d; --amber:#a16207; --violet:#6d28d9; --blue:#1d4ed8; }
   .app[data-theme=dark] { --pink:#f472b6; --amber:#fbbf24; --violet:#a78bfa; --blue:#60a5fa; }
   .app[data-skin=classic][data-theme=dark] { --bg:#060a14; --surface:#0f172a; --panel:rgba(17,24,43,.62); --row:rgba(255,255,255,.04); --text:#e7ecf6; --muted:#a0abc2; --line:rgba(255,255,255,.1); --soft:#18213a; --orange:#2dd4bf; --orange-soft:#123640; --green:#34d399; --pink:#f472b6; --amber:#fbbf24; --violet:#a78bfa; --blue:#60a5fa; --button-bg:color-mix(in srgb,#2dd4bf 18%,transparent); --button-text:#2dd4bf; --button-line:color-mix(in srgb,#2dd4bf 45%,transparent); --today:#0f766e; --sky:radial-gradient(1200px 700px at 15% -10%,#17305e 0%,transparent 60%),radial-gradient(900px 600px at 100% 10%,#3b1b52 0%,transparent 55%),radial-gradient(900px 700px at 50% 120%,#0d3b44 0%,transparent 60%); --clock:linear-gradient(120deg,#fff 30%,#a5b4fc 70%,#5eead4); --radius:24px; --shadow:0 20px 50px -20px rgba(0,0,0,.6); }
@@ -751,7 +751,7 @@ var Xe = o`
   /* The theme of Home Assistant, as it sets its colors on the page. What a theme leaves out falls back to the colors of Home Assistant itself. */
   .app[data-skin=ha] { --bg:var(--primary-background-color,#fafafa); --surface:var(--card-background-color,var(--ha-card-background,#fff)); --panel:var(--ha-card-background,var(--card-background-color,#fff)); --row:color-mix(in srgb,var(--primary-text-color,#212121) 5%,transparent); --text:var(--primary-text-color,#212121); --muted:var(--secondary-text-color,#727272); --line:var(--divider-color,rgba(0,0,0,.12)); --soft:var(--secondary-background-color,#e5e5e5); --orange:var(--primary-color,#03a9f4); --orange-soft:color-mix(in srgb,var(--primary-color,#03a9f4) 18%,var(--card-background-color,#fff)); --green:var(--success-color,#43a047); --pink:var(--error-color,#db4437); --amber:var(--warning-color,#ffa600); --violet:var(--purple-color,#926bc7); --blue:var(--info-color,#039be5); --button-bg:var(--primary-color,#03a9f4); --button-text:var(--text-primary-color,#fff); --button-line:var(--primary-color,#03a9f4); --today:var(--primary-color,#03a9f4); --sky:linear-gradient(transparent,transparent); --clock:linear-gradient(var(--primary-text-color,#212121),var(--primary-text-color,#212121)); --radius:var(--ha-card-border-radius,12px); --shadow:var(--ha-card-box-shadow,none); }
   .app[data-skin=ha][data-theme=dark] { --bg:var(--primary-background-color,#111); --surface:var(--card-background-color,var(--ha-card-background,#1c1c1c)); --panel:var(--ha-card-background,var(--card-background-color,#1c1c1c)); --row:color-mix(in srgb,var(--primary-text-color,#e1e1e1) 6%,transparent); --text:var(--primary-text-color,#e1e1e1); --muted:var(--secondary-text-color,#9b9b9b); --line:var(--divider-color,rgba(225,225,225,.12)); --soft:var(--secondary-background-color,#282828); --orange-soft:color-mix(in srgb,var(--primary-color,#03a9f4) 22%,var(--card-background-color,#1c1c1c)); --button-bg:color-mix(in srgb,var(--primary-color,#03a9f4) 22%,transparent); --button-text:var(--primary-color,#03a9f4); --button-line:color-mix(in srgb,var(--primary-color,#03a9f4) 50%,transparent); --clock:linear-gradient(var(--primary-text-color,#e1e1e1),var(--primary-text-color,#e1e1e1)); }
-`, Ze = o`
+`, Qe = o`
   :host { display:block; min-height:var(--full,100vh); font:14px/1.5 Inter,"Segoe UI",system-ui,-apple-system,sans-serif; }
   * { box-sizing:border-box; }
   .app { --bg:var(--primary-background-color,#f6f0e8); --surface:var(--card-background-color,#fffaf4); --text:var(--primary-text-color,#2f2a24); --muted:var(--secondary-text-color,#71665d); --line:var(--divider-color,#e8ddd1); --soft:var(--secondary-background-color,#f4e9dd); --orange:#a54415; --orange-soft:color-mix(in srgb,var(--orange) 12%,var(--surface)); --green:#3f7654; --today:#a54415; --shadow:0 16px 48px rgba(45,28,12,.08); display:flex; position:relative; min-height:var(--full,100vh); background:radial-gradient(circle at top right,rgba(232,187,146,.2),transparent 28%),var(--bg); color:var(--text); }
@@ -873,7 +873,7 @@ var Xe = o`
     .surface { padding:16px; }
     .options { gap:8px; }
   }
-`, R = (e, t, n, r, i, a, o, s = {}) => ({
+`, L = (e, t, n, r, i, a, o, s = {}) => ({
 	en: e,
 	nl: t,
 	icon: `mdi:${n}`,
@@ -882,213 +882,213 @@ var Xe = o`
 	h: a,
 	color: o,
 	...s
-}), z = !0, B = !0, V = !0, H = !0, U = !0, W = [
+}), R = !0, z = !0, B = !0, V = !0, H = !0, U = [
 	"climate",
 	"water_heater",
 	"fan",
 	"switch"
-], G = {
-	sofa: R("Sofa", "Bank", "sofa", 2.2, .95, .8, "#7d8a94", {
-		wall: z,
+], W = {
+	sofa: L("Sofa", "Bank", "sofa", 2.2, .95, .8, "#7d8a94", {
+		wall: R,
 		find: "couch zitbank"
 	}),
-	cornersofa: R("Corner sofa", "Hoekbank", "sofa-outline", 2.8, 1.9, .8, "#7d8a94", {
-		wall: z,
-		mirror: H,
+	cornersofa: L("Corner sofa", "Hoekbank", "sofa-outline", 2.8, 1.9, .8, "#7d8a94", {
+		wall: R,
+		mirror: V,
 		find: "lounge chaise"
 	}),
-	armchair: R("Armchair", "Fauteuil", "sofa-single", .85, .85, .85, "#a4745a", {
-		wall: z,
+	armchair: L("Armchair", "Fauteuil", "sofa-single", .85, .85, .85, "#a4745a", {
+		wall: R,
 		find: "leunstoel"
 	}),
-	pouf: R("Pouf", "Poef", "circle-slice-8", .55, .55, .42, "#b98a5e", { find: "hocker" }),
-	coffee: R("Coffee table", "Salontafel", "table-picnic", 1.1, .6, .4, "#8f6a48"),
-	roundcoffee: R("Round coffee table", "Ronde salontafel", "circle-outline", .85, .85, .4, "#8f6a48"),
-	sidetable: R("Side table", "Bijzettafel", "table-furniture", .42, .42, .52, "#8f6a48"),
-	tv: R("Television", "Televisie", "television", 1.3, .08, .75, "#1b1c20", {
+	pouf: L("Pouf", "Poef", "circle-slice-8", .55, .55, .42, "#b98a5e", { find: "hocker" }),
+	coffee: L("Coffee table", "Salontafel", "table-picnic", 1.1, .6, .4, "#8f6a48"),
+	roundcoffee: L("Round coffee table", "Ronde salontafel", "circle-outline", .85, .85, .4, "#8f6a48"),
+	sidetable: L("Side table", "Bijzettafel", "table-furniture", .42, .42, .52, "#8f6a48"),
+	tv: L("Television", "Televisie", "television", 1.3, .08, .75, "#1b1c20", {
 		device: [
 			"media_player",
 			"switch",
 			"remote"
 		],
-		wall: z,
+		wall: R,
 		z: .65,
-		open: B,
+		open: z,
 		find: "tv scherm"
 	}),
-	tvunit: R("TV unit", "Tv-meubel", "television-classic", 1.8, .42, .45, "#8f6a48", { wall: z }),
-	sideboard: R("Sideboard", "Dressoir", "dresser", 1.8, .45, .55, "#8f6a48", { wall: z }),
-	bookcase: R("Bookcase", "Boekenkast", "bookshelf", 1, .32, 2, "#b08a62", {
-		wall: z,
+	tvunit: L("TV unit", "Tv-meubel", "television-classic", 1.8, .42, .45, "#8f6a48", { wall: R }),
+	sideboard: L("Sideboard", "Dressoir", "dresser", 1.8, .45, .55, "#8f6a48", { wall: R }),
+	bookcase: L("Bookcase", "Boekenkast", "bookshelf", 1, .32, 2, "#b08a62", {
+		wall: R,
 		find: "boeken"
 	}),
-	cabinet: R("Cabinet", "Kast", "wardrobe", 1.2, .45, 2, "#d8d2c6", { wall: z }),
-	fireplace: R("Fireplace", "Open haard", "fireplace", 1.4, .42, 1.15, "#d9d4ca", {
-		device: V,
-		wall: z,
+	cabinet: L("Cabinet", "Kast", "wardrobe", 1.2, .45, 2, "#d8d2c6", { wall: R }),
+	fireplace: L("Fireplace", "Open haard", "fireplace", 1.4, .42, 1.15, "#d9d4ca", {
+		device: B,
+		wall: R,
 		find: "haard schouw vuur"
 	}),
-	woodstove: R("Wood stove", "Houtkachel", "stove", .5, .45, .95, "#2c2d30", {
-		device: V,
-		wall: z,
+	woodstove: L("Wood stove", "Houtkachel", "stove", .5, .45, .95, "#2c2d30", {
+		device: B,
+		wall: R,
 		find: "pelletkachel haard"
 	}),
-	piano: R("Piano", "Piano", "piano", 1.5, .6, 1.2, "#26231f", { wall: z }),
-	speaker: R("Speaker", "Luidspreker", "speaker", .25, .28, .95, "#2a2b2e", {
+	piano: L("Piano", "Piano", "piano", 1.5, .6, 1.2, "#26231f", { wall: R }),
+	speaker: L("Speaker", "Luidspreker", "speaker", .25, .28, .95, "#2a2b2e", {
 		device: ["media_player", "switch"],
-		wall: z,
+		wall: R,
 		find: "sonos box audio"
 	}),
-	aquarium: R("Aquarium", "Aquarium", "fishbowl-outline", .75, .5, .7, "#4f8f4a", { wall: z }),
-	rug: R("Rug", "Vloerkleed", "rug", 2.4, 1.6, .02, "#b9a58c", {
-		open: B,
+	aquarium: L("Aquarium", "Aquarium", "fishbowl-outline", .75, .5, .7, "#4f8f4a", { wall: R }),
+	rug: L("Rug", "Vloerkleed", "rug", 2.4, 1.6, .02, "#b9a58c", {
+		open: z,
 		find: "tapijt karpet"
 	}),
-	roundrug: R("Round rug", "Rond vloerkleed", "circle-opacity", 2, 2, .02, "#b9a58c", { open: B }),
-	table: R("Table", "Eettafel", "table-furniture", 1.8, .9, .75, "#a87f56", { find: "tafel" }),
-	oval: R("Oval table", "Ovale tafel", "ellipse-outline", 1.9, 1, .76, "#a87f56"),
-	roundtable: R("Round table", "Ronde tafel", "circle-double", 1.2, 1.2, .76, "#a87f56"),
-	chair: R("Chair", "Stoel", "chair-rolling", .45, .48, .88, "#5d5f63", { find: "eetkamerstoel" }),
-	bench: R("Bench", "Eetbankje", "bench-back", 1.5, .38, .46, "#a87f56"),
-	barstool: R("Bar stool", "Barkruk", "seat-outline", .42, .42, .95, "#5a4a3c"),
-	highchair: R("High chair", "Kinderstoel", "seat", .46, .55, .86, "#b9b7b0"),
-	kitchen: R("Kitchen unit", "Keukenblok", "countertop", 2.4, .62, .92, "#e4e2dc", {
-		wall: z,
+	roundrug: L("Round rug", "Rond vloerkleed", "circle-opacity", 2, 2, .02, "#b9a58c", { open: z }),
+	table: L("Table", "Eettafel", "table-furniture", 1.8, .9, .75, "#a87f56", { find: "tafel" }),
+	oval: L("Oval table", "Ovale tafel", "ellipse-outline", 1.9, 1, .76, "#a87f56"),
+	roundtable: L("Round table", "Ronde tafel", "circle-double", 1.2, 1.2, .76, "#a87f56"),
+	chair: L("Chair", "Stoel", "chair-rolling", .45, .48, .88, "#5d5f63", { find: "eetkamerstoel" }),
+	bench: L("Bench", "Eetbankje", "bench-back", 1.5, .38, .46, "#a87f56"),
+	barstool: L("Bar stool", "Barkruk", "seat-outline", .42, .42, .95, "#5a4a3c"),
+	highchair: L("High chair", "Kinderstoel", "seat", .46, .55, .86, "#b9b7b0"),
+	kitchen: L("Kitchen unit", "Keukenblok", "countertop", 2.4, .62, .92, "#e4e2dc", {
+		wall: R,
 		find: "aanrecht onderkast"
 	}),
-	basecabinet: R("Base cabinet", "Onderkast", "cupboard-outline", .6, .62, .92, "#e4e2dc", {
-		wall: z,
+	basecabinet: L("Base cabinet", "Onderkast", "cupboard-outline", .6, .62, .92, "#e4e2dc", {
+		wall: R,
 		find: "keukenkast aanrecht"
 	}),
-	cornercabinet: R("Corner unit", "Hoekkast keuken", "vector-square", .95, .95, .92, "#e4e2dc", {
-		wall: z,
-		mirror: H
+	cornercabinet: L("Corner unit", "Hoekkast keuken", "vector-square", .95, .95, .92, "#e4e2dc", {
+		wall: R,
+		mirror: V
 	}),
-	island: R("Kitchen island", "Kookeiland", "countertop-outline", 1.8, .9, .92, "#6f4a30"),
-	upper: R("Wall cabinet", "Bovenkastje", "cupboard", 1.8, .35, .7, "#e4e2dc", {
-		wall: z,
+	island: L("Kitchen island", "Kookeiland", "countertop-outline", 1.8, .9, .92, "#6f4a30"),
+	upper: L("Wall cabinet", "Bovenkastje", "cupboard", 1.8, .35, .7, "#e4e2dc", {
+		wall: R,
 		z: 1.45
 	}),
-	tallunit: R("Tall unit with ovens", "Hoge kast met oven", "toaster-oven", .6, .62, 2.1, "#e4e2dc", {
-		device: V,
-		wall: z,
+	tallunit: L("Tall unit with ovens", "Hoge kast met oven", "toaster-oven", .6, .62, 2.1, "#e4e2dc", {
+		device: B,
+		wall: R,
 		find: "magnetron oven"
 	}),
-	stove: R("Stove", "Fornuis", "stove", .6, .62, .92, "#c9cbcc", {
-		device: V,
-		wall: z,
+	stove: L("Stove", "Fornuis", "stove", .6, .62, .92, "#c9cbcc", {
+		device: B,
+		wall: R,
 		find: "kookplaat oven gas"
 	}),
-	hood: R("Extractor hood", "Afzuigkap", "kettle-steam-outline", .7, .48, .75, "#b5b8ba", {
+	hood: L("Extractor hood", "Afzuigkap", "kettle-steam-outline", .7, .48, .75, "#b5b8ba", {
 		device: ["fan", "switch"],
-		wall: z,
+		wall: R,
 		z: 1.6,
 		find: "wasemkap"
 	}),
-	fridge: R("Fridge", "Koelkast", "fridge", .62, .65, 1.85, "#d7dadb", {
-		device: V,
-		wall: z,
+	fridge: L("Fridge", "Koelkast", "fridge", .62, .65, 1.85, "#d7dadb", {
+		device: B,
+		wall: R,
 		find: "vriezer"
 	}),
-	sidebyside: R("American fridge", "Amerikaanse koelkast", "fridge-outline", .92, .72, 1.8, "#b9bdbf", {
-		device: V,
-		wall: z
+	sidebyside: L("American fridge", "Amerikaanse koelkast", "fridge-outline", .92, .72, 1.8, "#b9bdbf", {
+		device: B,
+		wall: R
 	}),
-	dishwasher: R("Dishwasher", "Vaatwasser", "dishwasher", .6, .62, .92, "#d7dadb", {
-		device: V,
-		wall: z,
+	dishwasher: L("Dishwasher", "Vaatwasser", "dishwasher", .6, .62, .92, "#d7dadb", {
+		device: B,
+		wall: R,
 		find: "afwasmachine"
 	}),
-	microwave: R("Microwave", "Magnetron", "microwave", .5, .36, .29, "#2f3134", {
-		device: V,
-		wall: z,
+	microwave: L("Microwave", "Magnetron", "microwave", .5, .36, .29, "#2f3134", {
+		device: B,
+		wall: R,
 		z: .93
 	}),
-	coffeemaker: R("Coffee machine", "Koffiezetapparaat", "coffee-maker", .28, .38, .36, "#2c2d30", {
-		device: V,
-		wall: z,
+	coffeemaker: L("Coffee machine", "Koffiezetapparaat", "coffee-maker", .28, .38, .36, "#2c2d30", {
+		device: B,
+		wall: R,
 		z: .93,
 		find: "espresso"
 	}),
-	bed: R("Double bed", "Tweepersoonsbed", "bed", 1.6, 2.1, .55, "#dcd6cc", {
-		wall: z,
+	bed: L("Double bed", "Tweepersoonsbed", "bed", 1.6, 2.1, .55, "#dcd6cc", {
+		wall: R,
 		find: "bed boxspring"
 	}),
-	singlebed: R("Single bed", "Eenpersoonsbed", "bed-single", .9, 2.05, .5, "#a9bccb", { wall: z }),
-	bunkbed: R("Bunk bed", "Stapelbed", "bunk-bed", 1, 2.05, 1.65, "#c49a6c", {
-		wall: z,
-		open: B
+	singlebed: L("Single bed", "Eenpersoonsbed", "bed-single", .9, 2.05, .5, "#a9bccb", { wall: R }),
+	bunkbed: L("Bunk bed", "Stapelbed", "bunk-bed", 1, 2.05, 1.65, "#c49a6c", {
+		wall: R,
+		open: z
 	}),
-	crib: R("Crib", "Ledikant", "baby-bottle-outline", .65, 1.25, .9, "#f1efe9", {
-		wall: z,
-		open: B,
+	crib: L("Crib", "Ledikant", "baby-bottle-outline", .65, 1.25, .9, "#f1efe9", {
+		wall: R,
+		open: z,
 		find: "babybed"
 	}),
-	nightstand: R("Nightstand", "Nachtkastje", "dresser-outline", .45, .4, .5, "#a98560", { wall: z }),
-	wardrobe: R("Wardrobe with sliding doors", "Schuifdeurkast", "wardrobe-outline", 2, .62, 2.2, "#e8e5de", {
-		wall: z,
+	nightstand: L("Nightstand", "Nachtkastje", "dresser-outline", .45, .4, .5, "#a98560", { wall: R }),
+	wardrobe: L("Wardrobe with sliding doors", "Schuifdeurkast", "wardrobe-outline", 2, .62, 2.2, "#e8e5de", {
+		wall: R,
 		find: "kledingkast"
 	}),
-	dresser: R("Chest of drawers", "Ladekast", "dresser", 1, .48, .9, "#e8e5de", {
-		wall: z,
+	dresser: L("Chest of drawers", "Ladekast", "dresser", 1, .48, .9, "#e8e5de", {
+		wall: R,
 		find: "commode"
 	}),
-	vanity: R("Dressing table", "Kaptafel", "mirror-rectangle", 1, .42, 1.35, "#e8e5de", { wall: z }),
-	toilet: R("Toilet", "Toilet", "toilet", .4, .65, .42, "#f1f1ee", {
-		wall: z,
+	vanity: L("Dressing table", "Kaptafel", "mirror-rectangle", 1, .42, 1.35, "#e8e5de", { wall: R }),
+	toilet: L("Toilet", "Toilet", "toilet", .4, .65, .42, "#f1f1ee", {
+		wall: R,
 		find: "wc"
 	}),
-	walltoilet: R("Wall-hung toilet", "Hangend toilet", "toilet", .38, .55, .42, "#f1f1ee", {
-		wall: z,
+	walltoilet: L("Wall-hung toilet", "Hangend toilet", "toilet", .38, .55, .42, "#f1f1ee", {
+		wall: R,
 		find: "wc"
 	}),
-	sink: R("Washbasin", "Wastafel", "faucet", .7, .48, .85, "#f1f1ee", {
-		wall: z,
+	sink: L("Washbasin", "Wastafel", "faucet", .7, .48, .85, "#f1f1ee", {
+		wall: R,
 		find: "wasbak lavabo"
 	}),
-	doublesink: R("Double washbasin", "Dubbele wastafel", "faucet-variant", 1.4, .48, .85, "#f1f1ee", { wall: z }),
-	fountain: R("Small washbasin", "Fonteintje", "water-pump", .36, .24, .12, "#f1f1ee", {
-		wall: z,
+	doublesink: L("Double washbasin", "Dubbele wastafel", "faucet-variant", 1.4, .48, .85, "#f1f1ee", { wall: R }),
+	fountain: L("Small washbasin", "Fonteintje", "water-pump", .36, .24, .12, "#f1f1ee", {
+		wall: R,
 		z: .76
 	}),
-	bath: R("Bath", "Bad", "bathtub", 1.7, .75, .58, "#f1f1ee", { wall: z }),
-	freebath: R("Freestanding bath", "Vrijstaand bad", "bathtub-outline", 1.7, .8, .6, "#f1f1ee"),
-	shower: R("Shower", "Douche", "shower", .9, .9, 2, "#cfdde2", {
-		wall: z,
-		open: B
+	bath: L("Bath", "Bad", "bathtub", 1.7, .75, .58, "#f1f1ee", { wall: R }),
+	freebath: L("Freestanding bath", "Vrijstaand bad", "bathtub-outline", 1.7, .8, .6, "#f1f1ee"),
+	shower: L("Shower", "Douche", "shower", .9, .9, 2, "#cfdde2", {
+		wall: R,
+		open: z
 	}),
-	walkin: R("Walk-in shower", "Inloopdouche", "shower-head", 1.4, .9, 2.1, "#cfdde2", {
-		wall: z,
-		open: B,
-		mirror: H
+	walkin: L("Walk-in shower", "Inloopdouche", "shower-head", 1.4, .9, 2.1, "#cfdde2", {
+		wall: R,
+		open: z,
+		mirror: V
 	}),
-	bathmirror: R("Mirror cabinet", "Spiegelkast", "mirror", .7, .15, .7, "#c7d6de", {
-		wall: z,
+	bathmirror: L("Mirror cabinet", "Spiegelkast", "mirror", .7, .15, .7, "#c7d6de", {
+		wall: R,
 		z: 1.2
 	}),
-	towelrail: R("Towel radiator", "Handdoek­radiator", "radiator", .5, .08, 1.2, "#eceded", {
-		device: W,
-		wall: z,
+	towelrail: L("Towel radiator", "Handdoek­radiator", "radiator", .5, .08, 1.2, "#eceded", {
+		device: U,
+		wall: R,
 		z: .5,
-		open: B
+		open: z
 	}),
-	washer: R("Washing machine", "Wasmachine", "washing-machine", .6, .6, .85, "#eceded", {
-		device: V,
-		wall: z
+	washer: L("Washing machine", "Wasmachine", "washing-machine", .6, .6, .85, "#eceded", {
+		device: B,
+		wall: R
 	}),
-	dryer: R("Tumble dryer", "Wasdroger", "tumble-dryer", .6, .6, .85, "#eceded", {
-		device: V,
-		wall: z,
+	dryer: L("Tumble dryer", "Wasdroger", "tumble-dryer", .6, .6, .85, "#eceded", {
+		device: B,
+		wall: R,
 		find: "droger"
 	}),
-	laundrybasket: R("Laundry basket", "Wasmand", "basket-outline", .4, .4, .55, "#c8a97e"),
-	desk: R("Desk", "Bureau", "desk", 1.4, .7, .75, "#c4a27a", { wall: z }),
-	cornerdesk: R("Corner desk", "Hoekbureau", "vector-polyline", 1.8, 1.5, .75, "#c4a27a", {
-		wall: z,
-		mirror: H
+	laundrybasket: L("Laundry basket", "Wasmand", "basket-outline", .4, .4, .55, "#c8a97e"),
+	desk: L("Desk", "Bureau", "desk", 1.4, .7, .75, "#c4a27a", { wall: R }),
+	cornerdesk: L("Corner desk", "Hoekbureau", "vector-polyline", 1.8, 1.5, .75, "#c4a27a", {
+		wall: R,
+		mirror: V
 	}),
-	officechair: R("Office chair", "Bureaustoel", "chair-rolling", .62, .62, 1.1, "#2f3136"),
-	monitor: R("Computer screen", "Computerscherm", "monitor", .62, .2, .46, "#1b1c20", {
+	officechair: L("Office chair", "Bureaustoel", "chair-rolling", .62, .62, 1.1, "#2f3136"),
+	monitor: L("Computer screen", "Computerscherm", "monitor", .62, .2, .46, "#1b1c20", {
 		device: [
 			"switch",
 			"media_player",
@@ -1096,36 +1096,36 @@ var Xe = o`
 			"device_tracker"
 		],
 		z: .75,
-		open: B,
+		open: z,
 		find: "pc monitor"
 	}),
-	computer: R("Computer", "Computer", "desktop-tower", .22, .46, .46, "#2a2b2e", {
-		device: V,
+	computer: L("Computer", "Computer", "desktop-tower", .22, .46, .46, "#2a2b2e", {
+		device: B,
 		find: "pc game server"
 	}),
-	printer: R("Printer", "Printer", "printer", .45, .38, .24, "#e2e3e3", {
-		device: V,
+	printer: L("Printer", "Printer", "printer", .45, .38, .24, "#e2e3e3", {
+		device: B,
 		z: .75
 	}),
-	filecabinet: R("Filing cabinet", "Archiefkast", "file-cabinet", .46, .6, 1.3, "#9fa4a8", { wall: z }),
-	whiteboard: R("Whiteboard", "Whiteboard", "bulletin-board", 1.5, .03, 1, "#f4f5f5", {
-		wall: z,
+	filecabinet: L("Filing cabinet", "Archiefkast", "file-cabinet", .46, .6, 1.3, "#9fa4a8", { wall: R }),
+	whiteboard: L("Whiteboard", "Whiteboard", "bulletin-board", 1.5, .03, 1, "#f4f5f5", {
+		wall: R,
 		z: .95,
-		open: B
+		open: z
 	}),
-	airco: R("Air conditioner (indoor unit)", "Airco (binnenunit)", "air-conditioner", .9, .23, .3, "#f4f5f5", {
+	airco: L("Air conditioner (indoor unit)", "Airco (binnenunit)", "air-conditioner", .9, .23, .3, "#f4f5f5", {
 		device: ["climate"],
-		wall: z,
+		wall: R,
 		z: 2.05,
-		open: B,
+		open: z,
 		find: "airconditioning klimaat split"
 	}),
-	aircofloor: R("Floor air conditioner", "Airco (vloermodel)", "air-conditioner", .75, .25, .6, "#f4f5f5", {
+	aircofloor: L("Floor air conditioner", "Airco (vloermodel)", "air-conditioner", .75, .25, .6, "#f4f5f5", {
 		device: ["climate"],
-		wall: z,
+		wall: R,
 		find: "airconditioning klimaat"
 	}),
-	mobileairco: R("Portable air conditioner", "Mobiele airco", "air-purifier", .42, .38, .78, "#e9eaea", {
+	mobileairco: L("Portable air conditioner", "Mobiele airco", "air-purifier", .42, .38, .78, "#e9eaea", {
 		device: [
 			"climate",
 			"switch",
@@ -1133,36 +1133,36 @@ var Xe = o`
 		],
 		find: "airconditioning"
 	}),
-	outdoorunit: R("Outdoor unit / heat pump", "Buitenunit / warmtepomp", "heat-pump-outline", .95, .36, .8, "#dcdedd", {
+	outdoorunit: L("Outdoor unit / heat pump", "Buitenunit / warmtepomp", "heat-pump-outline", .95, .36, .8, "#dcdedd", {
 		device: [
 			"climate",
 			"water_heater",
 			"sensor",
 			"switch"
 		],
-		wall: z,
+		wall: R,
 		find: "airco buitendeel"
 	}),
-	radiator: R("Radiator", "Radiator", "radiator", 1.2, .1, .6, "#f1f1ee", {
-		device: W,
-		wall: z,
+	radiator: L("Radiator", "Radiator", "radiator", 1.2, .1, .6, "#f1f1ee", {
+		device: U,
+		wall: R,
 		z: .12,
 		find: "verwarming tado"
 	}),
-	columnradiator: R("Vertical radiator", "Designradiator", "radiator-disabled", .5, .09, 1.8, "#3a3c40", {
-		device: W,
-		wall: z,
+	columnradiator: L("Vertical radiator", "Designradiator", "radiator-disabled", .5, .09, 1.8, "#3a3c40", {
+		device: U,
+		wall: R,
 		z: .15,
 		find: "verwarming"
 	}),
-	thermostat: R("Thermostat", "Thermostaat", "thermostat", .11, .03, .11, "#f4f4f2", {
+	thermostat: L("Thermostat", "Thermostaat", "thermostat", .11, .03, .11, "#f4f4f2", {
 		device: ["climate", "sensor"],
-		wall: z,
+		wall: R,
 		z: 1.5,
-		open: B,
+		open: z,
 		find: "tado nest"
 	}),
-	boiler: R("Central heating boiler", "Cv-ketel", "water-boiler", .45, .36, .75, "#eceded", {
+	boiler: L("Central heating boiler", "Cv-ketel", "water-boiler", .45, .36, .75, "#eceded", {
 		device: [
 			"climate",
 			"water_heater",
@@ -1170,11 +1170,11 @@ var Xe = o`
 			"sensor",
 			"switch"
 		],
-		wall: z,
+		wall: R,
 		z: 1.2,
 		find: "verwarming"
 	}),
-	watertank: R("Hot water tank", "Boilervat", "storage-tank", .6, .6, 1.6, "#e6e8e8", {
+	watertank: L("Hot water tank", "Boilervat", "storage-tank", .6, .6, 1.6, "#e6e8e8", {
 		device: [
 			"water_heater",
 			"sensor",
@@ -1183,40 +1183,40 @@ var Xe = o`
 		],
 		find: "boiler"
 	}),
-	heater: R("Electric heater", "Elektrische kachel", "radiator", .55, .2, .55, "#3a3c40", {
+	heater: L("Electric heater", "Elektrische kachel", "radiator", .55, .2, .55, "#3a3c40", {
 		device: ["climate", "switch"],
 		find: "straalkachel"
 	}),
-	fan: R("Standing fan", "Ventilator (staand)", "fan", .42, .4, 1.3, "#e9eaea", {
+	fan: L("Standing fan", "Ventilator (staand)", "fan", .42, .4, 1.3, "#e9eaea", {
 		device: ["fan", "switch"],
-		open: B
+		open: z
 	}),
-	ceilingfan: R("Ceiling fan", "Plafondventilator", "ceiling-fan", 1.3, 1.3, .36, "#a87f56", {
+	ceilingfan: L("Ceiling fan", "Plafondventilator", "ceiling-fan", 1.3, 1.3, .36, "#a87f56", {
 		device: ["fan", "switch"],
-		top: U,
-		open: B
+		top: H,
+		open: z
 	}),
-	vent: R("Ventilation valve", "Ventilatierooster", "hvac", .18, .18, .04, "#f1f1ee", {
+	vent: L("Ventilation valve", "Ventilatierooster", "hvac", .18, .18, .04, "#f1f1ee", {
 		device: [
 			"fan",
 			"sensor",
 			"switch"
 		],
-		top: U,
-		open: B,
+		top: H,
+		open: z,
 		find: "wtw mv"
 	}),
-	ventunit: R("Ventilation unit", "Ventilatie-unit (WTW)", "hvac", .7, .55, .8, "#dfe1e2", {
+	ventunit: L("Ventilation unit", "Ventilatie-unit (WTW)", "hvac", .7, .55, .8, "#dfe1e2", {
 		device: [
 			"fan",
 			"climate",
 			"sensor",
 			"switch"
 		],
-		wall: z,
+		wall: R,
 		find: "mv box"
 	}),
-	purifier: R("Air purifier", "Luchtreiniger", "air-purifier", .32, .32, .6, "#eceded", {
+	purifier: L("Air purifier", "Luchtreiniger", "air-purifier", .32, .32, .6, "#eceded", {
 		device: [
 			"fan",
 			"switch",
@@ -1224,251 +1224,251 @@ var Xe = o`
 		],
 		find: "luchtbevochtiger ontvochtiger"
 	}),
-	device: R("Device button", "Apparaatknop", "gesture-tap-button", .3, .3, 1.3, "#4f7fb5", {
-		device: V,
-		open: B,
+	device: L("Device button", "Apparaatknop", "gesture-tap-button", .3, .3, 1.3, "#4f7fb5", {
+		device: B,
+		open: z,
 		find: "knop entiteit"
 	}),
-	camera: R("Camera", "Camera", "cctv", .12, .2, .12, "#e9eaea", {
+	camera: L("Camera", "Camera", "cctv", .12, .2, .12, "#e9eaea", {
 		device: [
 			"camera",
 			"binary_sensor",
 			"switch"
 		],
-		wall: z,
+		wall: R,
 		z: 2.3,
-		open: B,
+		open: z,
 		find: "beveiliging"
 	}),
-	doorbell: R("Doorbell", "Deurbel", "doorbell-video", .07, .03, .16, "#2a2b2e", {
+	doorbell: L("Doorbell", "Deurbel", "doorbell-video", .07, .03, .16, "#2a2b2e", {
 		device: [
 			"event",
 			"binary_sensor",
 			"camera",
 			"button"
 		],
-		wall: z,
+		wall: R,
 		z: 1.25,
-		open: B
+		open: z
 	}),
-	smoke: R("Smoke detector", "Rookmelder", "smoke-detector", .12, .12, .04, "#f4f4f2", {
+	smoke: L("Smoke detector", "Rookmelder", "smoke-detector", .12, .12, .04, "#f4f4f2", {
 		device: ["binary_sensor", "sensor"],
-		top: U,
-		open: B,
+		top: H,
+		open: z,
 		find: "co melder"
 	}),
-	motion: R("Motion sensor", "Bewegingssensor", "motion-sensor", .07, .06, .09, "#f4f4f2", {
+	motion: L("Motion sensor", "Bewegingssensor", "motion-sensor", .07, .06, .09, "#f4f4f2", {
 		device: ["binary_sensor"],
-		wall: z,
+		wall: R,
 		z: 2.2,
-		open: B
+		open: z
 	}),
-	alarm: R("Alarm panel", "Alarmpaneel", "shield-home-outline", .16, .03, .12, "#f4f4f2", {
+	alarm: L("Alarm panel", "Alarmpaneel", "shield-home-outline", .16, .03, .12, "#f4f4f2", {
 		device: ["alarm_control_panel"],
-		wall: z,
+		wall: R,
 		z: 1.4,
-		open: B
+		open: z
 	}),
-	lightswitch: R("Light switch", "Lichtschakelaar", "light-switch", .08, .02, .08, "#f6f6f4", {
+	lightswitch: L("Light switch", "Lichtschakelaar", "light-switch", .08, .02, .08, "#f6f6f4", {
 		device: [
 			"light",
 			"switch",
 			"event",
 			"scene"
 		],
-		wall: z,
+		wall: R,
 		z: 1.05,
-		open: B
+		open: z
 	}),
-	socket: R("Socket", "Stopcontact", "power-socket-de", .08, .02, .08, "#f6f6f4", {
+	socket: L("Socket", "Stopcontact", "power-socket-de", .08, .02, .08, "#f6f6f4", {
 		device: ["switch", "sensor"],
-		wall: z,
+		wall: R,
 		z: .3,
-		open: B
+		open: z
 	}),
-	accesspoint: R("Wi-Fi access point", "Wifi-accesspoint", "access-point", .2, .2, .05, "#f4f4f2", {
-		device: V,
-		top: U,
-		open: B,
+	accesspoint: L("Wi-Fi access point", "Wifi-accesspoint", "access-point", .2, .2, .05, "#f4f4f2", {
+		device: B,
+		top: H,
+		open: z,
 		find: "wifi router omada"
 	}),
-	smartspeaker: R("Smart speaker", "Slimme speaker", "speaker-wireless", .13, .13, .17, "#4a4d52", {
+	smartspeaker: L("Smart speaker", "Slimme speaker", "speaker-wireless", .13, .13, .17, "#4a4d52", {
 		device: ["media_player", "assist_satellite"],
 		z: .75,
-		open: B,
+		open: z,
 		find: "google home alexa"
 	}),
-	tablet: R("Wall tablet", "Wandtablet", "tablet-dashboard", .27, .02, .18, "#1b1c20", {
-		device: V,
-		wall: z,
+	tablet: L("Wall tablet", "Wandtablet", "tablet-dashboard", .27, .02, .18, "#1b1c20", {
+		device: B,
+		wall: R,
 		z: 1.35,
-		open: B
+		open: z
 	}),
-	robotvacuum: R("Robot vacuum", "Robotstofzuiger", "robot-vacuum", .34, .34, .1, "#2f3136", {
+	robotvacuum: L("Robot vacuum", "Robotstofzuiger", "robot-vacuum", .34, .34, .1, "#2f3136", {
 		device: ["vacuum"],
-		open: B
+		open: z
 	}),
-	meterbox: R("Meter cupboard", "Groepenkast", "meter-electric", .4, .16, .6, "#dfe1e2", {
-		device: V,
-		wall: z,
+	meterbox: L("Meter cupboard", "Groepenkast", "meter-electric", .4, .16, .6, "#dfe1e2", {
+		device: B,
+		wall: R,
 		z: 1.2,
 		find: "meterkast slimme meter"
 	}),
-	rack: R("Server rack", "Serverkast", "server-network", .6, .6, 1.1, "#26272a", {
-		device: V,
-		wall: z,
+	rack: L("Server rack", "Serverkast", "server-network", .6, .6, 1.1, "#26272a", {
+		device: B,
+		wall: R,
 		find: "nas netwerk proxmox"
 	}),
-	battery: R("Home battery", "Thuisaccu", "home-battery-outline", .65, .2, 1, "#f1f2f2", {
+	battery: L("Home battery", "Thuisaccu", "home-battery-outline", .65, .2, 1, "#f1f2f2", {
 		device: ["sensor", "switch"],
-		wall: z,
+		wall: R,
 		z: .2
 	}),
-	inverter: R("Solar inverter", "Omvormer", "solar-power-variant-outline", .4, .18, .5, "#e2e3e3", {
+	inverter: L("Solar inverter", "Omvormer", "solar-power-variant-outline", .4, .18, .5, "#e2e3e3", {
 		device: ["sensor", "switch"],
-		wall: z,
+		wall: R,
 		z: 1.2
 	}),
-	solar: R("Solar panels", "Zonnepanelen", "solar-panel-large", 3.4, 1.75, .35, "#1d2a44", {
+	solar: L("Solar panels", "Zonnepanelen", "solar-panel-large", 3.4, 1.75, .35, "#1d2a44", {
 		device: ["sensor"],
-		open: B,
+		open: z,
 		find: "zonnepaneel pv"
 	}),
-	charger: R("Charging station", "Laadpaal", "ev-station", .25, .2, 1.3, "#2f3136", {
-		device: V,
-		wall: z,
+	charger: L("Charging station", "Laadpaal", "ev-station", .25, .2, 1.3, "#2f3136", {
+		device: B,
+		wall: R,
 		find: "auto ev laden"
 	}),
-	picture: R("Picture", "Schilderij", "image-frame", .9, .04, .65, "#6d8794", {
-		wall: z,
+	picture: L("Picture", "Schilderij", "image-frame", .9, .04, .65, "#6d8794", {
+		wall: R,
 		z: 1.3,
-		open: B,
+		open: z,
 		find: "foto lijst"
 	}),
-	mirror: R("Mirror", "Spiegel", "mirror", .6, .04, 1.5, "#c7d6de", {
-		wall: z,
+	mirror: L("Mirror", "Spiegel", "mirror", .6, .04, 1.5, "#c7d6de", {
+		wall: R,
 		z: .3,
-		open: B
+		open: z
 	}),
-	plant: R("Plant", "Plant", "flower", .45, .45, 1.1, "#4f7a4a", { open: B }),
-	palm: R("Large plant", "Grote kamerplant", "palm-tree", .7, .7, 1.9, "#4f7a4a", {
-		open: B,
+	plant: L("Plant", "Plant", "flower", .45, .45, 1.1, "#4f7a4a", { open: z }),
+	palm: L("Large plant", "Grote kamerplant", "palm-tree", .7, .7, 1.9, "#4f7a4a", {
+		open: z,
 		find: "palm"
 	}),
-	vase: R("Vase with flowers", "Vaas met bloemen", "flower-tulip", .2, .2, .45, "#b65c6a", {
+	vase: L("Vase with flowers", "Vaas met bloemen", "flower-tulip", .2, .2, .45, "#b65c6a", {
 		z: .75,
-		open: B
+		open: z
 	}),
-	clock: R("Clock", "Klok", "clock-outline", .32, .04, .32, "#f4f4f2", {
-		wall: z,
+	clock: L("Clock", "Klok", "clock-outline", .32, .04, .32, "#f4f4f2", {
+		wall: R,
 		z: 1.8,
-		open: B
+		open: z
 	}),
-	shelf: R("Wall shelf", "Wandplank", "bookshelf", 1, .22, .3, "#a87f56", {
-		wall: z,
+	shelf: L("Wall shelf", "Wandplank", "bookshelf", 1, .22, .3, "#a87f56", {
+		wall: R,
 		z: 1.5,
-		open: B
+		open: z
 	}),
-	coatrack: R("Coat rack", "Kapstok", "hanger", 1, .25, .7, "#a87f56", {
-		wall: z,
+	coatrack: L("Coat rack", "Kapstok", "hanger", 1, .25, .7, "#a87f56", {
+		wall: R,
 		z: 1.25,
-		open: B
+		open: z
 	}),
-	shoecabinet: R("Shoe cabinet", "Schoenenkast", "shoe-sneaker", .8, .28, 1, "#e8e5de", { wall: z }),
-	candles: R("Candles", "Kaarsen", "candle", .25, .2, .28, "#f0e8d8", {
+	shoecabinet: L("Shoe cabinet", "Schoenenkast", "shoe-sneaker", .8, .28, 1, "#e8e5de", { wall: R }),
+	candles: L("Candles", "Kaarsen", "candle", .25, .2, .28, "#f0e8d8", {
 		device: ["light", "switch"],
 		z: .75,
-		open: B
+		open: z
 	}),
-	christmastree: R("Christmas tree", "Kerstboom", "pine-tree", 1.2, 1.2, 2, "#2f5a38", {
+	christmastree: L("Christmas tree", "Kerstboom", "pine-tree", 1.2, 1.2, 2, "#2f5a38", {
 		device: ["light", "switch"],
-		open: B,
+		open: z,
 		find: "kerst"
 	}),
-	stairs: R("Straight stairs", "Rechte trap", "stairs", .9, 2.6, 2.5, "#b08a62", { find: "trappen" }),
-	cornerstairs: R("Stairs with a turn", "Trap met kwartslag", "stairs-up", 1.9, 2.2, 2.5, "#b08a62", {
-		mirror: H,
+	stairs: L("Straight stairs", "Rechte trap", "stairs", .9, 2.6, 2.5, "#b08a62", { find: "trappen" }),
+	cornerstairs: L("Stairs with a turn", "Trap met kwartslag", "stairs-up", 1.9, 2.2, 2.5, "#b08a62", {
+		mirror: V,
 		find: "bordes kwart"
 	}),
-	spiral: R("Spiral stairs", "Wenteltrap", "rotate-360", 1.6, 1.6, 2.6, "#b08a62", {
-		open: B,
-		mirror: H,
+	spiral: L("Spiral stairs", "Wenteltrap", "rotate-360", 1.6, 1.6, 2.6, "#b08a62", {
+		open: z,
+		mirror: V,
 		find: "spiltrap"
 	}),
-	ladder: R("Ladder", "Ladder", "ladder", .5, .9, 2.5, "#c49a6c", {
-		open: B,
+	ladder: L("Ladder", "Ladder", "ladder", .5, .9, 2.5, "#c49a6c", {
+		open: z,
 		find: "vlizotrap"
 	}),
-	railing: R("Railing", "Balustrade", "fence", 2, .06, .95, "#3a3c40", {
-		open: B,
+	railing: L("Railing", "Balustrade", "fence", 2, .06, .95, "#3a3c40", {
+		open: z,
 		find: "hek leuning"
 	}),
-	glassrailing: R("Glass railing", "Glazen balustrade", "border-outside", 2, .05, .95, "#3a3c40", { open: B }),
-	column: R("Column", "Kolom", "pillar", .25, .25, 2.6, "#ece7de", { find: "pilaar" }),
-	roundcolumn: R("Round column", "Ronde kolom", "pillar", .28, .28, 2.6, "#ece7de"),
-	beam: R("Beam", "Balk", "minus-thick", 3, .2, .22, "#8a6a4a", {
-		top: U,
+	glassrailing: L("Glass railing", "Glazen balustrade", "border-outside", 2, .05, .95, "#3a3c40", { open: z }),
+	column: L("Column", "Kolom", "pillar", .25, .25, 2.6, "#ece7de", { find: "pilaar" }),
+	roundcolumn: L("Round column", "Ronde kolom", "pillar", .28, .28, 2.6, "#ece7de"),
+	beam: L("Beam", "Balk", "minus-thick", 3, .2, .22, "#8a6a4a", {
+		top: H,
 		find: "plafondbalk"
 	}),
-	lowwall: R("Low wall", "Half muurtje", "wall", 1.5, .12, 1.1, "#ece7de"),
-	glasswall: R("Glass partition", "Glazen scheidingswand", "border-all-variant", 2, .06, 2.4, "#2c2e33", {
-		open: B,
+	lowwall: L("Low wall", "Half muurtje", "wall", 1.5, .12, 1.1, "#ece7de"),
+	glasswall: L("Glass partition", "Glazen scheidingswand", "border-all-variant", 2, .06, 2.4, "#2c2e33", {
+		open: z,
 		find: "stalen pui"
 	}),
-	ductbox: R("Shaft", "Koker", "cube-outline", .4, .4, 2.6, "#ece7de", { wall: z }),
-	block: R("Block", "Blok", "cube-outline", 1, 1, 1, "#b9b4aa"),
-	toybox: R("Toy box", "Speelgoedkist", "toy-brick-outline", .8, .45, .45, "#d9a24a", { wall: z }),
-	changing: R("Changing table", "Commode met aankleedkussen", "baby-carriage", .9, .55, .92, "#f1efe9", {
-		wall: z,
+	ductbox: L("Shaft", "Koker", "cube-outline", .4, .4, 2.6, "#ece7de", { wall: R }),
+	block: L("Block", "Blok", "cube-outline", 1, 1, 1, "#b9b4aa"),
+	toybox: L("Toy box", "Speelgoedkist", "toy-brick-outline", .8, .45, .45, "#d9a24a", { wall: R }),
+	changing: L("Changing table", "Commode met aankleedkussen", "baby-carriage", .9, .55, .92, "#f1efe9", {
+		wall: R,
 		find: "baby"
 	}),
-	treadmill: R("Treadmill", "Loopband", "run", .8, 1.8, 1.35, "#2f3136", { device: V }),
-	exercisebike: R("Exercise bike", "Hometrainer", "bicycle", .5, 1.1, 1.2, "#2f3136", {
-		device: V,
-		open: B,
+	treadmill: L("Treadmill", "Loopband", "run", .8, 1.8, 1.35, "#2f3136", { device: B }),
+	exercisebike: L("Exercise bike", "Hometrainer", "bicycle", .5, 1.1, 1.2, "#2f3136", {
+		device: B,
+		open: z,
 		find: "fiets fitness"
 	}),
-	weights: R("Weight bench", "Fitnessbank", "dumbbell", 1.3, 1.3, 1.1, "#2f3136", { open: B }),
-	billiard: R("Pool table", "Pooltafel", "billiards-rack", 2.4, 1.35, .8, "#2f6a4a", { find: "biljart" }),
-	dogbed: R("Dog bed", "Hondenmand", "dog-side", .85, .65, .2, "#a08a72"),
-	cattree: R("Cat tree", "Krabpaal", "cat", .55, .5, 1.45, "#cbb594", { open: B }),
-	tree: R("Tree", "Boom", "tree", 1.6, 1.6, 2.6, "#4a7244", { open: B }),
-	conifer: R("Conifer", "Conifeer", "pine-tree", 1.2, 1.2, 3, "#3a5f3c", {
-		open: B,
+	weights: L("Weight bench", "Fitnessbank", "dumbbell", 1.3, 1.3, 1.1, "#2f3136", { open: z }),
+	billiard: L("Pool table", "Pooltafel", "billiards-rack", 2.4, 1.35, .8, "#2f6a4a", { find: "biljart" }),
+	dogbed: L("Dog bed", "Hondenmand", "dog-side", .85, .65, .2, "#a08a72"),
+	cattree: L("Cat tree", "Krabpaal", "cat", .55, .5, 1.45, "#cbb594", { open: z }),
+	tree: L("Tree", "Boom", "tree", 1.6, 1.6, 2.6, "#4a7244", { open: z }),
+	conifer: L("Conifer", "Conifeer", "pine-tree", 1.2, 1.2, 3, "#3a5f3c", {
+		open: z,
 		find: "spar den"
 	}),
-	shrub: R("Shrub", "Struik", "sprout", .9, .9, .8, "#557a45", { open: B }),
-	hedge: R("Hedge", "Heg", "grass", 3, .6, 1.2, "#3f6238"),
-	flowerbed: R("Flower bed", "Bloemperk", "flower-poppy", 2, .8, .45, "#b8577a", {
-		open: B,
+	shrub: L("Shrub", "Struik", "sprout", .9, .9, .8, "#557a45", { open: z }),
+	hedge: L("Hedge", "Heg", "grass", 3, .6, 1.2, "#3f6238"),
+	flowerbed: L("Flower bed", "Bloemperk", "flower-poppy", 2, .8, .45, "#b8577a", {
+		open: z,
 		find: "bloemen border"
 	}),
-	planter: R("Planter", "Plantenbak", "pot-mix-outline", 1, .45, .75, "#6a6d72", { find: "bloembak" }),
-	gardenset: R("Garden table with chairs", "Tuinset", "table-chair", 2, 2, .88, "#8f7a62", {
-		open: B,
+	planter: L("Planter", "Plantenbak", "pot-mix-outline", 1, .45, .75, "#6a6d72", { find: "bloembak" }),
+	gardenset: L("Garden table with chairs", "Tuinset", "table-chair", 2, 2, .88, "#8f7a62", {
+		open: z,
 		find: "tuintafel"
 	}),
-	loungeset: R("Lounge sofa (garden)", "Loungebank (tuin)", "sofa-outline", 2.4, 1.7, .7, "#6d6a66", { mirror: H }),
-	parasol: R("Parasol", "Parasol", "umbrella-beach-outline", 2.8, 2.8, 2.5, "#d8cdb8", { open: B }),
-	lounger: R("Sun lounger", "Ligbed", "beach", .7, 1.95, .75, "#c9b79a", { open: B }),
-	gardenbench: R("Garden bench", "Tuinbank", "bench-back", 1.5, .6, .85, "#8f7a62", {
-		wall: z,
-		open: B
+	loungeset: L("Lounge sofa (garden)", "Loungebank (tuin)", "sofa-outline", 2.4, 1.7, .7, "#6d6a66", { mirror: V }),
+	parasol: L("Parasol", "Parasol", "umbrella-beach-outline", 2.8, 2.8, 2.5, "#d8cdb8", { open: z }),
+	lounger: L("Sun lounger", "Ligbed", "beach", .7, 1.95, .75, "#c9b79a", { open: z }),
+	gardenbench: L("Garden bench", "Tuinbank", "bench-back", 1.5, .6, .85, "#8f7a62", {
+		wall: R,
+		open: z
 	}),
-	bbq: R("Barbecue", "Barbecue", "grill-outline", 1.1, .55, 1.1, "#26272a", {
+	bbq: L("Barbecue", "Barbecue", "grill-outline", 1.1, .55, 1.1, "#26272a", {
 		device: ["sensor", "switch"],
 		find: "bbq"
 	}),
-	firepit: R("Fire pit", "Vuurschaal", "campfire", .8, .8, .35, "#3a3430", { device: V }),
-	pool: R("Swimming pool", "Zwembad", "pool", 6, 3, .12, "#4fa8c4", {
+	firepit: L("Fire pit", "Vuurschaal", "campfire", .8, .8, .35, "#3a3430", { device: B }),
+	pool: L("Swimming pool", "Zwembad", "pool", 6, 3, .12, "#4fa8c4", {
 		device: [
 			"climate",
 			"sensor",
 			"switch"
 		],
-		open: B
+		open: z
 	}),
-	hottub: R("Hot tub", "Jacuzzi", "hot-tub", 2, 2, .9, "#7a5a42", {
+	hottub: L("Hot tub", "Jacuzzi", "hot-tub", 2, 2, .9, "#7a5a42", {
 		device: [
 			"climate",
 			"switch",
@@ -1476,33 +1476,33 @@ var Xe = o`
 		],
 		find: "spa bubbelbad"
 	}),
-	pond: R("Pond", "Vijver", "waves", 2.4, 1.6, .06, "#4a7a86", { open: B }),
-	trampoline: R("Trampoline", "Trampoline", "circle-outline", 3, 3, .85, "#2f3136", { open: B }),
-	swing: R("Swing", "Schommel", "human-child", 2.4, 1.6, 2.1, "#b08a62", { open: B }),
-	sandbox: R("Sandbox", "Zandbak", "bucket-outline", 1.5, 1.5, .25, "#d9c08c", { open: B }),
-	shed: R("Shed", "Tuinhuis", "home-variant-outline", 3, 2.4, 2.4, "#8a6f55", { find: "schuur berging" }),
-	greenhouse: R("Greenhouse", "Kas", "greenhouse", 2.4, 1.9, 2.2, "#9aa3a6", { open: B }),
-	pergola: R("Pergola", "Overkapping", "home-roof", 4, 3, 2.5, "#4a4d52", {
-		open: B,
+	pond: L("Pond", "Vijver", "waves", 2.4, 1.6, .06, "#4a7a86", { open: z }),
+	trampoline: L("Trampoline", "Trampoline", "circle-outline", 3, 3, .85, "#2f3136", { open: z }),
+	swing: L("Swing", "Schommel", "human-child", 2.4, 1.6, 2.1, "#b08a62", { open: z }),
+	sandbox: L("Sandbox", "Zandbak", "bucket-outline", 1.5, 1.5, .25, "#d9c08c", { open: z }),
+	shed: L("Shed", "Tuinhuis", "home-variant-outline", 3, 2.4, 2.4, "#8a6f55", { find: "schuur berging" }),
+	greenhouse: L("Greenhouse", "Kas", "greenhouse", 2.4, 1.9, 2.2, "#9aa3a6", { open: z }),
+	pergola: L("Pergola", "Overkapping", "home-roof", 4, 3, 2.5, "#4a4d52", {
+		open: z,
 		over: !0,
 		find: "veranda terrasoverkapping"
 	}),
-	glassroof: R("Glass canopy", "Glazen overkapping", "home-roof", 3, 2.5, .4, "#ece6cf", {
-		wall: z,
-		open: B,
+	glassroof: L("Glass canopy", "Glazen overkapping", "home-roof", 3, 2.5, .4, "#ece6cf", {
+		wall: R,
+		open: z,
 		over: !0,
 		z: 2.1,
 		find: "glasdak afdak luifel dak carport"
 	}),
-	glassveranda: R("Glass veranda on posts", "Glazen veranda met palen", "home-roof", 4, 3, 2.6, "#4a4d52", {
-		wall: z,
-		open: B,
+	glassveranda: L("Glass veranda on posts", "Glazen veranda met palen", "home-roof", 4, 3, 2.6, "#4a4d52", {
+		wall: R,
+		open: z,
 		over: !0,
 		find: "glasdak terrasoverkapping dak serre"
 	}),
-	fence: R("Fence", "Schutting", "fence", 3, .08, 1.8, "#8a6f55", { find: "omheining" }),
-	lowfence: R("Low fence", "Laag hek", "fence", 2, .06, .9, "#e4e2dc", { open: B }),
-	gate: R("Gate", "Poort", "gate", 1.1, .08, 1.8, "#6a5542", {
+	fence: L("Fence", "Schutting", "fence", 3, .08, 1.8, "#8a6f55", { find: "omheining" }),
+	lowfence: L("Low fence", "Laag hek", "fence", 2, .06, .9, "#e4e2dc", { open: z }),
+	gate: L("Gate", "Poort", "gate", 1.1, .08, 1.8, "#6a5542", {
 		device: [
 			"cover",
 			"binary_sensor",
@@ -1510,44 +1510,44 @@ var Xe = o`
 		],
 		find: "tuinpoort"
 	}),
-	bins: R("Bins", "Kliko's", "trash-can-outline", 1.2, .65, 1.05, "#4a4d52", {
-		wall: z,
-		device: V,
+	bins: L("Bins", "Kliko's", "trash-can-outline", 1.2, .65, 1.05, "#4a4d52", {
+		wall: R,
+		device: B,
 		find: "afval container"
 	}),
-	mower: R("Robot mower", "Robotmaaier", "robot-mower", .45, .6, .26, "#3a3c40", {
+	mower: L("Robot mower", "Robotmaaier", "robot-mower", .45, .6, .26, "#3a3c40", {
 		device: ["lawn_mower", "vacuum"],
-		open: B
+		open: z
 	}),
-	rainbarrel: R("Rain barrel", "Regenton", "barrel", .6, .6, .95, "#4f6a52", {
+	rainbarrel: L("Rain barrel", "Regenton", "barrel", .6, .6, .95, "#4f6a52", {
 		device: ["sensor"],
-		wall: z
+		wall: R
 	}),
-	car: R("Car", "Auto", "car-side", 1.8, 4.3, 1.45, "#5f7386", { device: [
+	car: L("Car", "Auto", "car-side", 1.8, 4.3, 1.45, "#5f7386", { device: [
 		"device_tracker",
 		"sensor",
 		"binary_sensor",
 		"lock",
 		"climate"
 	] }),
-	van: R("Van", "Bus / camper", "van-utility", 2, 5.4, 2.4, "#dcdedd", { find: "bestelbus" }),
-	bicycle: R("Bicycle", "Fiets", "bike", .55, 1.8, 1.05, "#3f6a86", {
-		device: V,
-		open: B
+	van: L("Van", "Bus / camper", "van-utility", 2, 5.4, 2.4, "#dcdedd", { find: "bestelbus" }),
+	bicycle: L("Bicycle", "Fiets", "bike", .55, 1.8, 1.05, "#3f6a86", {
+		device: B,
+		open: z
 	}),
-	motorbike: R("Motorbike", "Motor / scooter", "motorbike", .7, 2, 1.1, "#8a2f2a", { open: B }),
-	workbench: R("Workbench", "Werkbank", "tools", 1.8, .65, .9, "#a98560", { wall: z }),
-	rackshelves: R("Storage rack", "Stellingkast", "bookshelf", 1.2, .45, 1.9, "#7d8286", {
-		wall: z,
-		open: B,
+	motorbike: L("Motorbike", "Motor / scooter", "motorbike", .7, 2, 1.1, "#8a2f2a", { open: z }),
+	workbench: L("Workbench", "Werkbank", "tools", 1.8, .65, .9, "#a98560", { wall: R }),
+	rackshelves: L("Storage rack", "Stellingkast", "bookshelf", 1.2, .45, 1.9, "#7d8286", {
+		wall: R,
+		open: z,
 		find: "opbergrek magazijn"
 	}),
-	freezer: R("Chest freezer", "Vrieskist", "fridge-industrial-outline", 1.1, .65, .85, "#eceded", {
-		device: V,
-		wall: z
+	freezer: L("Chest freezer", "Vrieskist", "fridge-industrial-outline", 1.1, .65, .85, "#eceded", {
+		device: B,
+		wall: R
 	})
-}, Qe = Object.fromEntries(Object.entries(G).filter(([, e]) => e.z).map(([e, t]) => [e, t.z])), $e = .06, et = .18, K = () => Math.random().toString(36).slice(2, 10), tt = (e, t = .01) => Math.round(e / t) * t, q = (e) => Math.round(e * 1e3) / 1e3, J = (e) => ({
-	id: K(),
+}, $e = Object.fromEntries(Object.entries(W).filter(([, e]) => e.z).map(([e, t]) => [e, t.z])), et = .06, tt = .18, G = () => Math.random().toString(36).slice(2, 10), nt = (e, t = .01) => Math.round(e / t) * t, K = (e) => Math.round(e * 1e3) / 1e3, q = (e) => ({
+	id: G(),
 	name: e,
 	height: 2.6,
 	rooms: [],
@@ -1555,17 +1555,17 @@ var Xe = o`
 	lamps: [],
 	items: [],
 	roofs: []
-}), nt = {
+}), rt = {
 	wall: "brick",
 	color: "#a98577",
 	frame: "#2c2e33",
 	door: "#2f4f49"
-}, rt = (e) => ({
+}, it = (e) => ({
 	version: 1,
 	north: 0,
-	outside: { ...nt },
-	floors: [J(e)]
-}), it = (e) => !e?.floors?.some((e) => e.rooms.length), at = {
+	outside: { ...rt },
+	floors: [q(e)]
+}), at = (e) => !e?.floors?.some((e) => e.rooms.length), ot = {
 	window: {
 		en: "Window",
 		nl: "Raam",
@@ -1646,7 +1646,7 @@ var Xe = o`
 		height: 2.1,
 		sill: 0
 	}
-}, ot = {
+}, st = {
 	shutter: {
 		en: "Roller shutter",
 		nl: "Rolluik",
@@ -1703,21 +1703,21 @@ var Xe = o`
 		icon: "mdi:blinds-vertical",
 		find: "lamelgordijn"
 	}
-}, st = (e) => e === "window" || e === "glassdoor" || e === "french" || e === "gardendoor", ct = (e) => e === "window" || e === "french" || e === "gardendoor" || e === "frontdoor", lt = (e) => e === "door" || e === "frontdoor" || e === "doubledoor" || e === "slidingdoor", ut = (e) => st(e.kind) ? [e.cover, e.cover2] : [], dt = (e, t) => ["cover", "cover2"].find((n) => e[n] && !!ot[e[n].kind].outside === t), ft = (e, t) => {
-	let n = Dt({
+}, ct = (e) => e === "window" || e === "glassdoor" || e === "french" || e === "gardendoor", lt = (e) => e === "window" || e === "french" || e === "gardendoor" || e === "frontdoor", ut = (e) => e === "door" || e === "frontdoor" || e === "doubledoor" || e === "slidingdoor", dt = (e) => ct(e.kind) ? [e.cover, e.cover2] : [], ft = (e, t) => ["cover", "cover2"].find((n) => e[n] && !!st[e[n].kind].outside === t), pt = (e, t) => {
+	let n = Ot({
 		...e,
 		openings: [...e.openings, t]
 	}), r = n.find((e) => e.opening === t);
 	return r && n.find((e) => e !== r && e.run === r.run && Math.min(e.to, r.to) - Math.max(e.from, r.from) > .1 && Math.min(e.opening.sill + e.opening.height, t.sill + t.height) - Math.max(e.opening.sill, t.sill) > .1)?.opening;
 };
-function pt(e, t, n) {
-	let r = dt(e, t) || (e.cover ? "cover2" : "cover");
+function mt(e, t, n) {
+	let r = ft(e, t) || (e.cover ? "cover2" : "cover");
 	n ? e[r] = {
-		...dt(e, t) ? e[r] : {},
+		...ft(e, t) ? e[r] : {},
 		kind: n
 	} : delete e[r];
 }
-var mt = {
+var ht = {
 	spot: {
 		en: "Ceiling spot",
 		nl: "Inbouwspot",
@@ -1855,7 +1855,7 @@ var mt = {
 		tilt: 180
 	}
 };
-function ht(e) {
+function gt(e) {
 	if (e.kind !== "column") return [e];
 	let t = e.parts?.length ? e.parts : [""], n = .06, r = Math.max(e.z - n * 2, .1) / t.length;
 	return t.map((i, a) => ({
@@ -1866,21 +1866,21 @@ function ht(e) {
 		parts: void 0
 	}));
 }
-var gt = (e) => [...new Set([e.entity, ...e.kind === "column" && e.parts || []].filter((e) => !!e))], _t = (e, t) => e.z ?? (G[e.kind]?.top ? Math.max(t - e.h, 0) : Qe[e.kind] ?? 0), vt = (e) => e === "strip" || e === "track" || e === "tube" || e === "string", yt = (e) => ![
+var _t = (e) => [...new Set([e.entity, ...e.kind === "column" && e.parts || []].filter((e) => !!e))], vt = (e, t) => e.z ?? (W[e.kind]?.top ? Math.max(t - e.h, 0) : $e[e.kind] ?? 0), yt = (e) => e === "strip" || e === "track" || e === "tube" || e === "string", bt = (e) => ![
 	"ceiling",
 	"string",
 	"column"
 ].includes(e);
-function bt(e) {
-	if (e.tilt === void 0 || !yt(e.kind)) return;
-	let t = (e.angle + (vt(e.kind) ? 90 : 0)) * Math.PI / 180, n = e.tilt * Math.PI / 180, r = Math.sin(n);
+function xt(e) {
+	if (e.tilt === void 0 || !bt(e.kind)) return;
+	let t = (e.angle + (yt(e.kind) ? 90 : 0)) * Math.PI / 180, n = e.tilt * Math.PI / 180, r = Math.sin(n);
 	return [
 		Math.cos(t) * r,
 		Math.sin(t) * r,
 		-Math.cos(n)
 	];
 }
-var xt = (e) => e.beam >= 330 ? 120 : e.beam, St = {
+var St = (e) => e.beam >= 330 ? 120 : e.beam, Ct = {
 	planks: {
 		en: "Parquet, top to bottom",
 		nl: "Parket, van boven naar onder",
@@ -1921,11 +1921,11 @@ var xt = (e) => e.beam >= 330 ? 120 : e.beam, St = {
 		nl: "Bestrating",
 		color: "#a19a90"
 	}
-}, Y = (e) => e.reduce((t, [n, r], i) => {
+}, J = (e) => e.reduce((t, [n, r], i) => {
 	let [a, o] = e[(i + 1) % e.length];
 	return t + n * o - a * r;
 }, 0) / 2;
-function Ct([e, t], n) {
+function wt([e, t], n) {
 	let r = !1;
 	for (let i = 0, a = n.length - 1; i < n.length; a = i++) {
 		let [o, s] = n[i], [c, l] = n[a];
@@ -1933,8 +1933,8 @@ function Ct([e, t], n) {
 	}
 	return r;
 }
-function wt(e) {
-	let t = Y(e);
+function Tt(e) {
+	let t = J(e);
 	if (Math.abs(t) < 1e-6) return e[0] || [0, 0];
 	let n = 0, r = 0;
 	e.forEach(([t, i], a) => {
@@ -1942,13 +1942,13 @@ function wt(e) {
 		n += (t + o) * c, r += (i + s) * c;
 	});
 	let i = [n / (6 * t), r / (6 * t)];
-	return Ct(i, e) ? i : [(e[0][0] + e[1][0] + e[2][0]) / 3, (e[0][1] + e[1][1] + e[2][1]) / 3];
+	return wt(i, e) ? i : [(e[0][0] + e[1][0] + e[2][0]) / 3, (e[0][1] + e[1][1] + e[2][1]) / 3];
 }
-function Tt(e) {
+function Et(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.rooms) {
 		if (n.outdoor) continue;
-		let e = Math.sign(Y(n.points)) || 1;
+		let e = Math.sign(J(n.points)) || 1;
 		n.points.forEach((r, i) => {
 			let a = n.points[(i + 1) % n.points.length], o = Math.hypot(a[0] - r[0], a[1] - r[1]);
 			if (o < .02) return;
@@ -1970,9 +1970,9 @@ function Tt(e) {
 	}
 	let n = [];
 	for (let { dir: e, offset: r, parts: i } of t.values()) {
-		let t = [...new Set(i.flatMap((e) => [q(e.from), q(e.to)]))].sort((e, t) => e - t), a, o = () => {
+		let t = [...new Set(i.flatMap((e) => [K(e.from), K(e.to)]))].sort((e, t) => e - t), a, o = () => {
 			if (!a || a.to - a.from < .02) return;
-			let t = (t) => [q(t * e[0] - r * e[1]), q(t * e[1] + r * e[0])];
+			let t = (t) => [K(t * e[0] - r * e[1]), K(t * e[1] + r * e[0])];
 			n.push({
 				a: t(a.from),
 				b: t(a.to),
@@ -2000,7 +2000,7 @@ function Tt(e) {
 	}
 	return n;
 }
-function Et(e, [t, n], r = 0, i = .45) {
+function Dt(e, [t, n], r = 0, i = .45) {
 	let a;
 	for (let o of e) {
 		let e = (t - o.a[0]) * o.dir[0] + (n - o.a[1]) * o.dir[1], s = Math.min(r, o.length) / 2;
@@ -2016,9 +2016,9 @@ function Et(e, [t, n], r = 0, i = .45) {
 	}
 	return a;
 }
-function Dt(e, t = Tt(e)) {
+function Ot(e, t = Et(e)) {
 	return e.openings.flatMap((e) => {
-		let n = Et(t, [e.x, e.y], e.width);
+		let n = Dt(t, [e.x, e.y], e.width);
 		if (!n) return [];
 		let r = Math.min(e.width, n.run.length - .04) / 2;
 		return [{
@@ -2031,8 +2031,8 @@ function Dt(e, t = Tt(e)) {
 		}];
 	});
 }
-function Ot(e, t = $e) {
-	let n = Math.sign(Y(e)) || 1, r = e.length;
+function kt(e, t = et) {
+	let n = Math.sign(J(e)) || 1, r = e.length;
 	return e.map((i, a) => {
 		let o = e[(a + r - 1) % r], s = e[(a + 1) % r], c = (e, t) => {
 			let r = Math.hypot(t[0] - e[0], t[1] - e[1]) || 1;
@@ -2041,7 +2041,7 @@ function Ot(e, t = $e) {
 		return [i[0] + (l[0] + u[0]) * f, i[1] + (l[1] + u[1]) * f];
 	});
 }
-function kt(e) {
+function At(e) {
 	let t = e.rooms.flatMap((e) => e.points);
 	return t.length ? [
 		Math.min(...t.map((e) => e[0])),
@@ -2055,52 +2055,52 @@ function kt(e) {
 		6
 	];
 }
-function At(e) {
-	let [t, n, r, i] = kt({ rooms: e.rooms.filter((e) => !e.outdoor) }), a = r - t >= i - n;
+function jt(e) {
+	let [t, n, r, i] = At({ rooms: e.rooms.filter((e) => !e.outdoor) }), a = r - t >= i - n;
 	return {
-		id: K(),
+		id: G(),
 		kind: "gable",
-		x: q((t + r) / 2),
-		y: q((n + i) / 2),
-		w: q(a ? r - t : i - n),
-		d: q(a ? i - n : r - t),
+		x: K((t + r) / 2),
+		y: K((n + i) / 2),
+		w: K(a ? r - t : i - n),
+		d: K(a ? i - n : r - t),
 		angle: a ? 0 : 90,
 		pitch: 40,
 		color: "#5a5d64"
 	};
 }
-function jt(e, [t, n], r = .1, i) {
+function Mt(e, [t, n], r = .1, i) {
 	let a = e.rooms.filter((e) => e.id !== i).flatMap((e) => e.points), o = (e, t) => {
-		let n = tt(e, r), i = .12;
+		let n = nt(e, r), i = .12;
 		for (let r of a) Math.abs(r[t] - e) < i && (i = Math.abs(r[t] - e), n = r[t]);
-		return q(n);
+		return K(n);
 	};
 	return [o(t, 0), o(n, 1)];
 }
-var Mt = (e, t, n, r) => {
+var Nt = (e, t, n, r) => {
 	let i = Math.hypot(r[0] - n[0], r[1] - n[1]) || 1, a = (r[0] - n[0]) / i, o = (r[1] - n[1]) / i, s = (e - n[0]) * a + (t - n[1]) * o;
 	return s > -.05 && s < i + .05 && Math.abs(-(e - n[0]) * o + (t - n[1]) * a) < .1;
 };
-function Nt(e, t) {
-	let n = (e) => Ct([e.x, e.y], t.points);
+function Pt(e, t) {
+	let n = (e) => wt([e.x, e.y], t.points);
 	return {
 		lamps: e.lamps.filter(n),
 		items: e.items.filter(n),
-		openings: e.openings.filter((e) => t.points.some((n, r) => Mt(e.x, e.y, n, t.points[(r + 1) % t.points.length])))
+		openings: e.openings.filter((e) => t.points.some((n, r) => Nt(e.x, e.y, n, t.points[(r + 1) % t.points.length])))
 	};
 }
-function Pt(e, t, n, r, i) {
+function Ft(e, t, n, r, i) {
 	let a = t.points[n], o = t.points[(n + 1) % t.points.length], s = [[...a], [...o]];
-	for (let t of e.openings) Mt(t.x, t.y, ...s) && (t.x = q(t.x + r), t.y = q(t.y + i));
-	for (let t of e.rooms) for (let e of t.points) Mt(e[0], e[1], ...s) && (e[0] = q(e[0] + r), e[1] = q(e[1] + i));
+	for (let t of e.openings) Nt(t.x, t.y, ...s) && (t.x = K(t.x + r), t.y = K(t.y + i));
+	for (let t of e.rooms) for (let e of t.points) Nt(e[0], e[1], ...s) && (e[0] = K(e[0] + r), e[1] = K(e[1] + i));
 }
-function Ft(e, t, n, r) {
+function It(e, t, n, r) {
 	let [i, a] = t.points[n];
-	for (let t of e.rooms) for (let e of t.points) Math.hypot(e[0] - i, e[1] - a) < .02 && (e[0] = q(r[0]), e[1] = q(r[1]));
+	for (let t of e.rooms) for (let e of t.points) Math.hypot(e[0] - i, e[1] - a) < .02 && (e[0] = K(r[0]), e[1] = K(r[1]));
 }
-function It(e) {
+function Lt(e) {
 	let t = (t, n) => e ? n : t, n = (e, t, n, r, i, a, o = "#ece7de", s = !1) => ({
-		id: K(),
+		id: G(),
 		name: e,
 		points: [
 			[t, n],
@@ -2112,9 +2112,9 @@ function It(e) {
 		wall: o,
 		...s ? { outdoor: s } : {}
 	}), r = (e, t, n, r = {}) => {
-		let { width: i, height: a, sill: o } = at[e];
+		let { width: i, height: a, sill: o } = ot[e];
 		return {
-			id: K(),
+			id: G(),
 			kind: e,
 			x: t,
 			y: n,
@@ -2124,9 +2124,9 @@ function It(e) {
 			...r
 		};
 	}, i = (e, t, n, r = {}) => {
-		let { z: i, beam: a, lumen: o, length: s } = mt[e];
+		let { z: i, beam: a, lumen: o, length: s } = ht[e];
 		return {
-			id: K(),
+			id: G(),
 			kind: e,
 			x: t,
 			y: n,
@@ -2138,9 +2138,9 @@ function It(e) {
 			...r
 		};
 	}, a = (e, t, n, r = 0, i = {}) => {
-		let { w: a, d: o, h: s, color: c } = G[e];
+		let { w: a, d: o, h: s, color: c } = W[e];
 		return {
-			id: K(),
+			id: G(),
 			kind: e,
 			x: t,
 			y: n,
@@ -2152,7 +2152,7 @@ function It(e) {
 			...i
 		};
 	}, o = {
-		...J(t("Ground floor", "Begane grond")),
+		...q(t("Ground floor", "Begane grond")),
 		rooms: [
 			n(t("Living room", "Woonkamer"), 0, 0, 5.4, 4.6, "wood"),
 			n(t("Kitchen", "Keuken"), 5.4, 0, 3.4, 4.6, "tile", "#e6e9e4"),
@@ -2226,7 +2226,7 @@ function It(e) {
 		]
 	};
 	return o.roofs = [{
-		id: K(),
+		id: G(),
 		kind: "gable",
 		x: 4.4,
 		y: 3.3,
@@ -2239,11 +2239,11 @@ function It(e) {
 	}], {
 		version: 1,
 		north: 0,
-		outside: { ...nt },
+		outside: { ...rt },
 		floors: [o]
 	};
 }
-function Lt(e) {
+function Rt(e) {
 	let t = e;
 	if (t && Array.isArray(t.floors) && t.floors.length) return {
 		version: 1,
@@ -2254,11 +2254,11 @@ function Lt(e) {
 		...t.start?.cut || t.start?.outside ? { start: t.start } : {},
 		...t.buttons?.length ? { buttons: t.buttons } : {},
 		outside: {
-			...nt,
+			...rt,
 			...t.outside
 		},
 		floors: t.floors.map((e) => ({
-			...J(""),
+			...q(""),
 			...e,
 			rooms: (e.rooms || []).filter((e) => e.points?.length > 2),
 			openings: e.openings || [],
@@ -2269,7 +2269,7 @@ function Lt(e) {
 	};
 }
 // src/family-news.ts
-var X = ["unavailable", "unknown"], Z = (e, t) => t ? String(e[t]?.attributes.friendly_name || t) : "", Rt = Object.fromEntries(Object.entries({
+var Y = ["unavailable", "unknown"], X = (e, t) => t ? String(e[t]?.attributes.friendly_name || t) : "", zt = Object.fromEntries(Object.entries({
 	error: "error failure fault alarm exception power_fail power_failure aborting program_interrupted blocked service actionrequired action_required",
 	pause: "pause paused user_paused paused_program delay_paused smart_grid_pause rinse_hold hold stopping",
 	wait: "delayedstart delayed_start delay_wait reserved reservation programmed waiting_to_start waiting_for_start delay_countdown smart_delay delay_wash scheduled_start appointing delay waiting scheduled",
@@ -2277,26 +2277,26 @@ var X = ["unavailable", "unknown"], Z = (e, t) => t ? String(e[t]?.attributes.fr
 	off: "off power_off inactive not_running not_connected powered_off",
 	idle: "idle ready standby stop stopped initial initializing ready_to_start none power_on on_idle setting force_stopped cancel cancelled sleep",
 	run: "run start starting running ending in_use active working process_running program_running wash washing main_wash pre_wash prewash mainwash rinse rinsing spin spinning drain draining dry drying pre_drying timed_drying extra_dry anticrease anti_crease anti_wrinkle wrinkle_prevent wrinkle_care refreshing sanitizing hygiene soak soaking softening steam heating heat cooling cool_down detecting weight_sensing sensing filling cycle_filling cycle_rinsing cycle_spinning cycle_washing running_maincycle running_postcycle cleaning"
-}).flatMap(([e, t]) => t.split(" ").map((t) => [t, e]))), zt = (e) => String(e ?? "").trim().replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase().replace(/[\s.-]+/g, "_"), Bt = (e) => Rt[zt(e)];
-function Vt(e, t, n) {
+}).flatMap(([e, t]) => t.split(" ").map((t) => [t, e]))), Bt = (e) => String(e ?? "").trim().replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase().replace(/[\s.-]+/g, "_"), Vt = (e) => zt[Bt(e)];
+function Ht(e, t, n) {
 	let r = e?.entities?.[n]?.device_id;
 	return [n, ...(r ? Object.entries(e.entities).filter(([e, n]) => n?.device_id === r && t[e]).map(([e]) => e) : []).filter((e) => e !== n)];
 }
-var Ht = (e, t) => `${e?.entities?.[t]?.translation_key || ""} ${t.split(".")[1] || ""}`.toLowerCase(), Q = (e) => e && !X.includes(e.state) && e.state !== "" && Number.isFinite(Number(e.state)) ? Number(e.state) : void 0;
-function Ut(e) {
-	if (!e || X.includes(e.state)) return;
+var Ut = (e, t) => `${e?.entities?.[t]?.translation_key || ""} ${t.split(".")[1] || ""}`.toLowerCase(), Z = (e) => e && !Y.includes(e.state) && e.state !== "" && Number.isFinite(Number(e.state)) ? Number(e.state) : void 0;
+function Wt(e) {
+	if (!e || Y.includes(e.state)) return;
 	if (e.attributes.device_class === "timestamp") {
 		let t = Date.parse(e.state);
 		return Number.isFinite(t) ? Math.max(0, (t - Date.now()) / 6e4) : void 0;
 	}
 	let t = /^(\d+):([0-5]?\d)(?::([0-5]?\d))?$/.exec(e.state.trim());
 	if (t) return Number(t[1]) * 60 + Number(t[2]) + (t[3] ? Number(t[3]) / 60 : 0);
-	let n = Q(e);
+	let n = Z(e);
 	if (n === void 0) return;
 	let r = String(e.attributes.unit_of_measurement || "min").toLowerCase();
 	return n * (/^(s|sec|seconds?)$/.test(r) ? 1 / 60 : /^(h|hr|hours?)$/.test(r) ? 60 : 1);
 }
-var Wt = [
+var Gt = [
 	"detecting",
 	"unknown",
 	"none",
@@ -2304,21 +2304,21 @@ var Wt = [
 	"off",
 	"idle"
 ];
-function Gt(e, t, n) {
+function Kt(e, t, n) {
 	if (!n || !e[n]) return {
 		stage: "off",
 		ids: n ? [n] : []
 	};
-	let r = Vt(t, e, n), i = (e) => Ht(t, e), a = (e, t = ["sensor"]) => r.find((n) => t.includes(n.split(".")[0]) && e.test(i(n))), o = (t) => !!t && Q(e[t]) === void 0 && !X.includes(e[t].state), s = [a(/(^|_|\s)(state|status|operation_state|operating_state|machine_state|run_state|appliance_state|toestand)(\s|$)/), n].find((e) => e && o(e) && [
+	let r = Ht(t, e, n), i = (e) => Ut(t, e), a = (e, t = ["sensor"]) => r.find((n) => t.includes(n.split(".")[0]) && e.test(i(n))), o = (t) => !!t && Z(e[t]) === void 0 && !Y.includes(e[t].state), s = [a(/(^|_|\s)(state|status|operation_state|operating_state|machine_state|run_state|appliance_state|toestand)(\s|$)/), n].find((e) => e && o(e) && [
 		"sensor",
 		"binary_sensor",
 		"switch",
 		"input_boolean"
 	].includes(e.split(".")[0])), c = a(/running|in_use|active|draait|bezig/, ["binary_sensor"]), l = r.find((t) => t.startsWith("sensor.") && (e[t].attributes.device_class === "power" || ["W", "kW"].includes(e[t].attributes.unit_of_measurement))), u = "off", d = s ? e[s].state : void 0, f = s?.split(".")[0];
-	s && f === "sensor" ? u = Bt(d) || (d === "unknown" || d === "detecting" ? e[c || ""]?.state === "on" ? "run" : "off" : "idle") : s && f === "binary_sensor" && (u = d === "on" ? "run" : "off"), (!s || f === "switch" || f === "binary_sensor" && !c && u === "off") && l ? u = (Q(e[l]) ?? 0) * (e[l].attributes.unit_of_measurement === "kW" ? 1e3 : 1) > 5 ? "run" : e[n]?.state === "on" ? "idle" : "off" : s && f === "switch" && (u = d === "on" ? "idle" : "off"), u === "off" && c && e[c]?.state === "on" && (u = "run");
-	let ee = Ut(e[a(/time_remaining|remaining|time_left|remain|resterend|tijd_over|finish|end_time|klaar/) || ""]), te = Q(e[a(/progress|voortgang/) || ""]), p = (t) => {
+	s && f === "sensor" ? u = Vt(d) || (d === "unknown" || d === "detecting" ? e[c || ""]?.state === "on" ? "run" : "off" : "idle") : s && f === "binary_sensor" && (u = d === "on" ? "run" : "off"), (!s || f === "switch" || f === "binary_sensor" && !c && u === "off") && l ? u = (Z(e[l]) ?? 0) * (e[l].attributes.unit_of_measurement === "kW" ? 1e3 : 1) > 5 ? "run" : e[n]?.state === "on" ? "idle" : "off" : s && f === "switch" && (u = d === "on" ? "idle" : "off"), u === "off" && c && e[c]?.state === "on" && (u = "run");
+	let ee = Wt(e[a(/time_remaining|remaining|time_left|remain|resterend|tijd_over|finish|end_time|klaar/) || ""]), te = Z(e[a(/progress|voortgang/) || ""]), p = (t) => {
 		let n = t ? e[t].state : "";
-		return t && !Wt.includes(zt(n)) && Q(e[t]) === void 0 ? n : void 0;
+		return t && !Gt.includes(Bt(n)) && Z(e[t]) === void 0 ? n : void 0;
 	};
 	return {
 		stage: u,
@@ -2330,11 +2330,11 @@ function Gt(e, t, n) {
 		phase: p(a(/phase|fase/))
 	};
 }
-var Kt = [
+var qt = [
 	"washer",
 	"dryer",
 	"dishwasher"
-], qt = {
+], Jt = {
 	carbon_dioxide: "co2",
 	pm25: "pm25",
 	pm10: "pm10",
@@ -2343,22 +2343,22 @@ var Kt = [
 	humidity: "humidity",
 	aqi: "aqi"
 };
-function Jt(e) {
+function Yt(e) {
 	if (!e || !e.entity_id.startsWith("sensor.")) return;
-	let t = qt[e.attributes.device_class];
+	let t = Jt[e.attributes.device_class];
 	if (t) return t;
 	let n = e.entity_id.split(".")[1];
 	return /(^|_)co2($|_)|carbon_dioxide|koolstofdioxide/.test(n) ? "co2" : /pm2_?5|pm25|fijnstof/.test(n) ? "pm25" : /pm10/.test(n) ? "pm10" : /(^|_)t?voc($|_)/.test(n) ? "voc" : /(^|_)aqi($|_)|air_quality_index/.test(n) ? "aqi" : void 0;
 }
-function Yt(e, t) {
+function Xt(e, t) {
 	return e === "co2" ? [1e3, 1400] : e === "pm25" ? [15, 35] : e === "pm10" ? [45, 100] : e === "aqi" ? [100, 150] : e === "humidity" ? [70, 80] : t === "ppb" ? [500, 1e3] : /mg/.test(t) ? [.5, 1.5] : /µg|ug/.test(t) ? [500, 1500] : [150, 250];
 }
-function Xt(e, t) {
-	let n = e[t], r = Jt(n);
-	if (!n || !r || X.includes(n.state)) return;
+function Zt(e, t) {
+	let n = e[t], r = Yt(n);
+	if (!n || !r || Y.includes(n.state)) return;
 	let i = Number(n.state);
 	if (!Number.isFinite(i)) return;
-	let a = String(n.attributes.unit_of_measurement || ""), [o, s] = Yt(r, a);
+	let a = String(n.attributes.unit_of_measurement || ""), [o, s] = Xt(r, a);
 	return r === "humidity" && i < 30 ? {
 		entity: t,
 		kind: r,
@@ -2374,8 +2374,8 @@ function Xt(e, t) {
 		level: i >= s ? 2 : +(i >= o)
 	};
 }
-function Zt(e, t = []) {
-	let n = t.map((t) => Xt(e, t)).filter((e) => !!e), r = [
+function Qt(e, t = []) {
+	let n = t.map((t) => Zt(e, t)).filter((e) => !!e), r = [
 		"co2",
 		"pm25",
 		"pm10",
@@ -2389,7 +2389,7 @@ function Zt(e, t = []) {
 		worst: i?.level ? i : void 0
 	};
 }
-function Qt(e, t) {
+function $t(e, t) {
 	let n = `${Math.round(e.value * 10) / 10}${e.unit ? e.kind === "humidity" ? "%" : ` ${e.unit}` : ""}`;
 	switch (e.kind) {
 		case "co2": return {
@@ -2420,7 +2420,7 @@ function Qt(e, t) {
 		};
 	}
 }
-var $t = (e, t) => e.area && t?.areas?.[e.area]?.name || e.name, en = (e) => `${Math.floor(e / 60)}:${String(Math.round(e % 60)).padStart(2, "0")}`, tn = {
+var en = (e, t) => e.area && t?.areas?.[e.area]?.name || e.name, tn = (e) => `${Math.floor(e / 60)}:${String(Math.round(e % 60)).padStart(2, "0")}`, nn = {
 	washer: [
 		"Washing machine",
 		"Wasmachine",
@@ -2437,13 +2437,13 @@ var $t = (e, t) => e.area && t?.areas?.[e.area]?.name || e.name, en = (e) => `${
 		"mdi:dishwasher"
 	]
 };
-function nn(e, t, n, r, i = "/family-home") {
+function rn(e, t, n, r, i = "/family-home") {
 	let a = [];
 	for (let e of Object.values(t)) e?.entity_id.startsWith("alarm_control_panel.") && (e.state === "triggered" ? a.push({
 		key: e.entity_id,
 		icon: "mdi:alarm-light",
 		text: r("Alarm!", "Alarm!"),
-		detail: Z(t, e.entity_id),
+		detail: X(t, e.entity_id),
 		tone: "bad",
 		entity: e.entity_id
 	}) : e.state === "pending" ? a.push({
@@ -2467,13 +2467,13 @@ function nn(e, t, n, r, i = "/family-home") {
 	}));
 	for (let o of e?.floors || []) {
 		for (let e of o.items) {
-			let o = tn[e.kind];
+			let o = nn[e.kind];
 			if (!o || !e.entity) continue;
-			let s = Gt(t, n, e.entity), c = e.name || r(o[0], o[1]);
+			let s = Kt(t, n, e.entity), c = e.name || r(o[0], o[1]);
 			s.stage === "run" ? a.push({
 				key: e.id,
 				icon: o[2],
-				text: s.left === void 0 ? r(`${c} is running`, `${c} draait`) : r(`${c}: ${en(s.left)} to go`, `${c}: nog ${en(s.left)}`),
+				text: s.left === void 0 ? r(`${c} is running`, `${c} draait`) : r(`${c}: ${tn(s.left)} to go`, `${c}: nog ${tn(s.left)}`),
 				detail: [s.program, s.phase].filter(Boolean).join(" · ") || void 0,
 				tone: "run",
 				path: i
@@ -2500,13 +2500,13 @@ function nn(e, t, n, r, i = "/family-home") {
 			});
 		}
 		for (let e of o.rooms) {
-			let o = Zt(t, e.air);
+			let o = Qt(t, e.air);
 			if (!o.worst) continue;
-			let s = Qt(o.worst, r);
+			let s = $t(o.worst, r);
 			a.push({
 				key: e.id,
 				icon: o.worst.kind === "humidity" ? "mdi:water-percent-alert" : "mdi:air-filter",
-				text: `${$t(e, n)}: ${s.name} ${s.value}`,
+				text: `${en(e, n)}: ${s.name} ${s.value}`,
 				detail: s.advice,
 				tone: o.level === 2 ? "bad" : "warn",
 				path: i
@@ -2522,7 +2522,7 @@ function nn(e, t, n, r, i = "/family-home") {
 	};
 	return a.sort((e, t) => o[e.tone] - o[t.tone]);
 }
-function rn(e, t, n, r = !1, i = "/family-organizer") {
+function an(e, t, n, r = !1, i = "/family-organizer") {
 	let a = [], o = Object.values(e).filter((e) => !!e), s = o.find((e) => Array.isArray(e.attributes.events) && "next_event" in e.attributes), c = o.find((e) => Array.isArray(e.attributes.tasks) && e.entity_id.startsWith("sensor.")), l = (e) => new Date(e).toLocaleTimeString(n, {
 		hour: r ? "numeric" : "2-digit",
 		minute: "2-digit",
@@ -2581,7 +2581,7 @@ function rn(e, t, n, r = !1, i = "/family-organizer") {
 	}
 	return a;
 }
-var an = {
+var on = {
 	"clear-night": [
 		"Clear",
 		"Helder",
@@ -2657,19 +2657,19 @@ var an = {
 		"Winderig",
 		"mdi:weather-windy-variant"
 	]
-}, on = [
+}, sn = [
 	"door",
 	"window",
 	"opening",
 	"garage_door"
 ];
-function sn(e, t, n, r = [], i = []) {
-	let a = [], o = Object.values(e).filter((e) => !!e && !X.includes(e.state)), s = (e) => {
+function cn(e, t, n, r = [], i = []) {
+	let a = [], o = Object.values(e).filter((e) => !!e && !Y.includes(e.state)), s = (e) => {
 		let n = t?.entities?.[e];
 		return !n?.hidden && !n?.entity_category;
 	}, c = o.find((e) => e.entity_id.startsWith("weather.") && s(e.entity_id));
 	if (c) {
-		let [e, t, r] = an[c.state] || [
+		let [e, t, r] = on[c.state] || [
 			c.state,
 			c.state,
 			"mdi:weather-partly-cloudy"
@@ -2683,16 +2683,16 @@ function sn(e, t, n, r = [], i = []) {
 			entity: c.entity_id
 		});
 	}
-	let l = o.filter((e) => e.entity_id.startsWith("binary_sensor.") && on.includes(e.attributes.device_class) && s(e.entity_id)), u = l.filter((e) => e.state === "on");
+	let l = o.filter((e) => e.entity_id.startsWith("binary_sensor.") && sn.includes(e.attributes.device_class) && s(e.entity_id)), u = l.filter((e) => e.state === "on");
 	l.length && a.push({
 		key: "openings",
 		icon: u.length ? "mdi:door-open" : "mdi:door-closed-lock",
-		text: u.length ? u.length === 1 ? n(`${Z(e, u[0].entity_id)} is open`, `${Z(e, u[0].entity_id)} staat open`) : n(`${u.length} open`, `${u.length} open`) : n("All doors closed", "Alle deuren gesloten"),
-		detail: u.length > 1 ? u.slice(0, 3).map((t) => Z(e, t.entity_id)).join(", ") : void 0,
+		text: u.length ? u.length === 1 ? n(`${X(e, u[0].entity_id)} is open`, `${X(e, u[0].entity_id)} staat open`) : n(`${u.length} open`, `${u.length} open`) : n("All doors closed", "Alle deuren gesloten"),
+		detail: u.length > 1 ? u.slice(0, 3).map((t) => X(e, t.entity_id)).join(", ") : void 0,
 		tone: u.length ? "warn" : "info",
 		list: u.map((t) => ({
 			entity: t.entity_id,
-			name: Z(e, t.entity_id)
+			name: X(e, t.entity_id)
 		}))
 	});
 	let d = o.filter((e) => e.entity_id.startsWith("climate.") && s(e.entity_id)), f = (r.length ? r : d.map((e) => e.entity_id)).map((t) => {
@@ -2722,7 +2722,7 @@ function sn(e, t, n, r = [], i = []) {
 			tone: "info",
 			list: t.map((t) => ({
 				entity: t.entity_id,
-				name: Z(e, t.entity_id),
+				name: X(e, t.entity_id),
 				value: t.attributes.current_temperature === void 0 ? t.state : `${t.attributes.current_temperature}°`
 			}))
 		});
@@ -2730,21 +2730,21 @@ function sn(e, t, n, r = [], i = []) {
 	return a;
 }
 // src/devices.ts
-var $ = ["unavailable", "unknown"], cn = (e, t) => t ? String(e[t]?.attributes.friendly_name || t) : "", ln = (e, t) => !!t && (!e[t] || $.includes(e[t].state));
-function un(e) {
+var Q = ["unavailable", "unknown"], ln = (e, t) => t ? String(e[t]?.attributes.friendly_name || t) : "", un = (e, t) => !!t && (!e[t] || Q.includes(e[t].state));
+function dn(e) {
 	let t = Math.min(Math.max(e, 1500), 9e3) / 100;
-	return dn([
+	return fn([
 		t <= 66 ? 255 : 329.7 * (t - 60) ** -.1332,
 		t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.1 * (t - 60) ** -.0755,
 		t >= 66 ? 255 : t <= 19 ? 0 : 138.5 * Math.log(t - 10) - 305.04
 	].map((e) => Math.min(Math.max(e, 0), 255) / 255), .62);
 }
-function dn(e, t = .12) {
+function fn(e, t = .12) {
 	let n = e.map((e) => e ** 2.2 * (1 - t) + t), r = n[0] * .3 + n[1] * .55 + n[2] * .15;
 	return n.map((e) => e / Math.max(r, .25));
 }
-function fn(e, t) {
-	let n = t.entity ? e[t.entity] : void 0, r = n?.attributes || {}, i = un(2800);
+function pn(e, t) {
+	let n = t.entity ? e[t.entity] : void 0, r = n?.attributes || {}, i = dn(2800);
 	if (n?.state !== "on") return {
 		level: 0,
 		color: i
@@ -2752,38 +2752,38 @@ function fn(e, t) {
 	let a = typeof r.brightness == "number" ? Math.max(r.brightness / 255, .03) : 1, o = r.color_mode === "color_temp" || r.color_mode === "white" || !Array.isArray(r.rgb_color), s = r.color_temp_kelvin || (r.color_temp ? 1e6 / r.color_temp : 2800);
 	return {
 		level: a,
-		color: o ? un(s) : dn(r.rgb_color.slice(0, 3).map((e) => e / 255))
+		color: o ? dn(s) : fn(r.rgb_color.slice(0, 3).map((e) => e / 255))
 	};
 }
-function pn(e, t, n = !1) {
+function mn(e, t, n = !1) {
 	let r = t ? e[t] : void 0;
-	if (!r || $.includes(r.state)) return 0;
+	if (!r || Q.includes(r.state)) return 0;
 	let i = r.attributes.current_position, a = typeof i == "number" ? 1 - Math.min(Math.max(i, 0), 100) / 100 : +(r.state === "closed" || r.state === "closing");
 	return n ? 1 - a : a;
 }
-var mn = (e, t, n = 0) => {
-	let r = ut(t)[n];
-	return r ? pn(e, r.entity, r.invert) : 0;
+var hn = (e, t, n = 0) => {
+	let r = dt(t)[n];
+	return r ? mn(e, r.entity, r.invert) : 0;
 };
-function hn(e, t) {
-	return t.kind === "gap" ? 1 : t.entity ? t.entity.startsWith("cover.") ? e[t.entity] ? 1 - pn(e, t.entity) : 0 : +!![
+function gn(e, t) {
+	return t.kind === "gap" ? 1 : t.entity ? t.entity.startsWith("cover.") ? e[t.entity] ? 1 - mn(e, t.entity) : 0 : +!![
 		"on",
 		"open",
 		"opening"
 	].includes(e[t.entity]?.state || "") : +!!t.open;
 }
-var gn = (e, t) => !!t.entity && ![
+var _n = (e, t) => !!t.entity && ![
 	"off",
 	"standby",
 	"idle",
 	"closed",
 	"locked",
 	"not_home",
-	...$
+	...Q
 ].includes(e[t.entity]?.state || "off");
-function _n(e, t) {
+function vn(e, t) {
 	let n = t ? e[t] : void 0;
-	if (!n || n.state === "off" || $.includes(n.state)) return;
+	if (!n || n.state === "off" || Q.includes(n.state)) return;
 	let r = n.attributes, i = n.entity_id.split(".")[0];
 	if (i === "fan") return n.state === "on" ? "fan" : void 0;
 	if (i === "water_heater") return "heat";
@@ -2805,7 +2805,7 @@ function _n(e, t) {
 	let o = Number(r.current_temperature), s = Number(r.target_temp_low ?? r.temperature), c = Number(r.target_temp_high ?? r.temperature);
 	return o < s - .2 ? "heat" : o > c + .2 ? "cool" : void 0;
 }
-function vn(e) {
+function yn(e) {
 	let t = e["sun.sun"]?.attributes;
 	return typeof t?.elevation == "number" ? {
 		elevation: t.elevation,
@@ -2815,12 +2815,12 @@ function vn(e) {
 		azimuth: 150
 	};
 }
-var yn = (e) => [
+var bn = (e) => [
 	"light",
 	"switch",
 	"input_boolean",
 	"fan"
-].includes(e.split(".")[0]), bn = [
+].includes(e.split(".")[0]), xn = [
 	{
 		id: "away",
 		bit: 2,
@@ -2856,13 +2856,13 @@ var yn = (e) => [
 		en: "Custom",
 		nl: "Aangepast"
 	}
-], xn = (e) => bn.filter((t) => (Number(e?.attributes.supported_features) || 0) & t.bit), Sn = (e) => bn.find((t) => e?.replace(/^arm(ed)?_/, "").replace("_bypass", "") === t.id);
+], Sn = (e) => xn.filter((t) => (Number(e?.attributes.supported_features) || 0) & t.bit), $ = (e) => xn.find((t) => e?.replace(/^arm(ed)?_/, "").replace("_bypass", "") === t.id);
 function Cn(e) {
 	return !e || ["unavailable", "unknown"].includes(e.state) ? "gone" : e.state === "triggered" ? "alarm" : e.state === "arming" || e.state === "pending" ? "busy" : e.state === "disarmed" ? "off" : "on";
 }
 var wn = (e) => ({
 	off: "mdi:shield-off-outline",
-	on: Sn(e?.state)?.icon || "mdi:shield-lock",
+	on: $(e?.state)?.icon || "mdi:shield-lock",
 	busy: "mdi:shield-alert-outline",
 	alarm: "mdi:alarm-light",
 	gone: "mdi:shield-home-outline"
@@ -2874,14 +2874,14 @@ function Tn(e, t) {
 function En(e, t) {
 	return Object.entries(e).filter(([, e]) => e.enabled !== !1).map(([e, n]) => ({
 		id: e,
-		name: cn(t, e),
+		name: ln(t, e),
 		type: n.type,
 		open: [
 			"on",
 			"open",
 			"unlocked"
 		].includes(t[e]?.state || ""),
-		gone: ln(t, e),
+		gone: un(t, e),
 		modes: n.modes || [],
 		always: !!n.always_on
 	})).sort((e, t) => Number(t.gone) - Number(e.gone) || Number(t.open) - Number(e.open) || e.name.localeCompare(t.name));
@@ -2973,7 +2973,7 @@ var On = class {
 		let t = !!e.context_id && e.context_id === this.request;
 		if (e.event === "failed_to_arm") this.refuse({
 			why: "open",
-			mode: Sn(e.command)?.id,
+			mode: $(e.command)?.id,
 			sensors: Object.keys(e.open_sensors || {})
 		});
 		else if (t) e.event === "invalid_code_provided" || e.event === "no_code_provided" ? this.refuse({
@@ -3028,7 +3028,32 @@ var On = class {
 	now() {
 		return this.state?.state === "arming" ? this.ask("skip_delay", {}) : Promise.resolve();
 	}
-}, kn = o`
+}, kn = [
+	0,
+	15,
+	30,
+	60,
+	120
+], An = (e) => e.filter((e) => !e.verdict).sort((e, t) => Number(t.alarm) - Number(e.alarm) || e.at - t.at);
+function jn(e, t) {
+	if (!e?.on) return "off";
+	if (!e.sources?.length) return "empty";
+	let n = Cn(t), r = $(t?.state) || $(t?.attributes.arm_mode);
+	return n === "off" || n === "gone" || t?.state === "arming" || !r ? "ready" : !e.modes || e.modes.includes(r.id) ? "on" : "rest";
+}
+function Mn(e, t) {
+	return un(e, t.entity) ? "gone" : t.cameras.length && t.cameras.every((t) => t.detect && e[t.detect]?.state === "off") ? "detect" : void 0;
+}
+var Nn = (e, t = Date.now()) => e.find((e) => e.alarm && !e.verdict && t / 1e3 - e.until < 3600)?.name || "";
+// \0@oxc-project+runtime@0.156.0/helpers/esm/decorate.js
+function Pn(e, t, n, r) {
+	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
+	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
+	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
+	return i > 3 && a && Object.defineProperty(t, n, a), a;
+}
+// src/controls.ts
+var Fn = o`
   :host { display:block; position:relative; color:var(--text); font:14px/1.45 Inter,"Segoe UI",system-ui,-apple-system,sans-serif; }
   * { box-sizing:border-box; }
   h2,h3,p { margin:0; }
@@ -3053,17 +3078,10 @@ var On = class {
   .notice { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   canvas { display:block; width:100%; height:100%; touch-action:none; outline:none; }
   @media(pointer:coarse) { input,select { font-size:16px; } }
-`, An = o`
+`, In = o`
   .shield { position:relative; display:grid; place-items:center; flex:none; width:92px; height:92px; border-radius:50%; color:var(--c); background:color-mix(in srgb,var(--c) 15%,transparent); } .shield ha-icon { --mdc-icon-size:46px; } .shield b { font-size:32px; font-variant-numeric:tabular-nums; } .shield svg { position:absolute; inset:0; transform:rotate(-90deg); fill:none; stroke-width:7; } .shield circle { stroke:color-mix(in srgb,var(--c) 22%,transparent); } .shield .left { stroke:var(--c); transition:stroke-dasharray 1s linear; }
   .alarm .shield { animation:beat 1s ease-in-out infinite; } @keyframes beat { 50% { transform:scale(1.07); background:color-mix(in srgb,var(--c) 34%,transparent); } } @media(prefers-reduced-motion:reduce) { .alarm .shield { animation:none; } }
   .ask { display:grid; justify-items:center; gap:12px; margin-top:18px; } .ask p { font-weight:600; } .ask .row { margin:0; } .wrong p { color:#e5484d; } .wrong .dots { animation:shake .35s; } @keyframes shake { 25% { transform:translateX(-7px); } 75% { transform:translateX(7px); } }
   .dots { display:flex; gap:12px; min-height:16px; } .dots i { width:15px; height:15px; border:2px solid var(--muted); border-radius:50%; } .dots .full { background:var(--orange); border-color:var(--orange); } .pad { display:grid; grid-template-columns:repeat(3,72px); gap:10px; } .pad button { min-height:62px; padding:0; font-size:22px; border-radius:18px; } .code { max-width:260px; text-align:center; }
 `;
-// \0@oxc-project+runtime@0.156.0/helpers/esm/decorate.js
-function jn(e, t, n, r) {
-	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
-	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
-	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
-	return i > 3 && a && Object.defineProperty(t, n, a), a;
-}
-export { Ct as $, nn as A, Me as At, yt as B, yn as C, I as Ct, Qt as D, Ye as Dt, Zt as E, Le as Et, Y as F, be as Ft, ut as G, wt as H, _t as I, o as It, It as J, J as K, xt as L, $e as M, O as Mt, et as N, D as Nt, sn as O, Ie as Ot, bt as P, ye as Pt, Ot as Q, kt as R, vn as S, We as St, Jt as T, Je as Tt, ot as U, ct as V, dt as W, st as X, St as Y, ft as Z, gn as _, Tt as _t, wn as a, Ft as at, cn as b, Xe as bt, Sn as c, K as ct, Tn as d, Dt as dt, lt as et, En as f, Lt as ft, ln as g, jt as gt, mn as h, pt as ht, On as i, mt as it, Gt as j, F as jt, rn as k, Fe as kt, bn as l, at as lt, pn as m, tt as mt, An as n, vt as nt, Dn as o, Pt as ot, _n as p, At as pt, rt as q, kn as r, gt as rt, Cn as s, Et as st, jn as t, it as tt, xn as u, Nt as ut, un as v, G as vt, Kt as w, qe as wt, hn as x, Re as xt, fn as y, Ze as yt, ht as z };
+export { Lt as $, Yt as A, Ye as At, J as B, xe as Bt, dn as C, W as Ct, yn as D, Ge as Dt, gn as E, ze as Et, rn as F, Ne as Ft, bt as G, St as H, Kt as I, P as It, st as J, lt as K, et as L, D as Lt, $t as M, Xe as Mt, cn as N, Le as Nt, bn as O, F as Ot, an as P, Ie as Pt, it as Q, tt as R, E as Rt, _n as S, Et as St, ln as T, Ze as Tt, At as U, vt as V, o as Vt, gt as W, dt as X, ft as Y, q as Z, En as _, Rt as _t, kn as a, ut as at, hn as b, mt as bt, An as c, _t as ct, Dn as d, Ft as dt, Ct as et, Cn as f, Dt as ft, Tn as g, Ot as gt, Sn as h, Pt as ht, Mn as i, wt as it, Qt as j, Re as jt, qt as k, Je as kt, On as l, ht as lt, xn as m, ot as mt, Fn as n, pt as nt, jn as o, at as ot, $ as p, G as pt, Tt as q, Pn as r, kt as rt, Nn as s, yt as st, In as t, ct as tt, wn as u, It as ut, vn as v, jt as vt, pn as w, Qe as wt, un as x, Mt as xt, mn as y, nt as yt, xt as z, be as zt };

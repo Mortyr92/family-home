@@ -8,3 +8,5 @@ STORE_VERSION = 1
 OLD_DOMAIN = "family_house"
 # Sent when the house, the menu or the alarm settings are saved.
 CHANGED = f"{DOMAIN}_changed"
+# Sent when a camera saw somebody, or when that was judged.
+SEEN = f"{DOMAIN}_seen"

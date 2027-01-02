@@ -109,7 +109,21 @@ HOUSE = shape({
     vol.Optional("buttons"): vol.All([BUTTON], vol.Length(max=40)),
 })
 # What the alarm page shows; the alarm itself is Alarmo.
-ALARM = shape({vol.Optional("cameras"): vol.All([vol.All(str, vol.Match(r"^camera\.[a-z0-9_]+$"))], vol.Length(max=40))})
+# The cameras that guard along: which sensors of Frigate set off the alarm or send a message, to which phones, and after how many seconds.
+WATCH = shape({
+    vol.Required("on"): bool,
+    vol.Optional("sources", default=list): vol.All([shape({
+        vol.Required("entity"): vol.All(str, vol.Match(r"^binary_sensor\.[a-z0-9_]+$")), vol.Required("action"): vol.In(["message", "alarm"]),
+    })], vol.Length(max=60)),
+    vol.Optional("phones", default=list): vol.All([vol.All(str, vol.Match(r"^mobile_app_[a-z0-9_]+$"))], vol.Length(max=40)),
+    # Without modes in every mode of the alarm.
+    vol.Optional("modes"): vol.All([vol.In(["away", "home", "night", "vacation", "custom"])], vol.Length(min=1, max=5)),
+    vol.Optional("delay", default=0): vol.All(int, number(0, 300)),
+})
+ALARM = shape({
+    vol.Optional("cameras"): vol.All([vol.All(str, vol.Match(r"^camera\.[a-z0-9_]+$"))], vol.Length(max=40)),
+    vol.Optional("watch"): WATCH,
+})
 # The camera that is the baby cam, for all devices.
 BABYCAM = shape({vol.Required("on"): bool, vol.Optional("camera"): vol.Any("", vol.All(str, vol.Match(r"^camera\.[a-z0-9_]+$")))})
 # A page of Family Home, or a link to another page of Home Assistant.
