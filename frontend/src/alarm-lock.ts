@@ -7,6 +7,7 @@ import { padStyles } from "./pad-styles";
 import { paletteStyles } from "./palette-styles";
 import { paletteLook, readLook } from "./look";
 import { houseStyles } from "./styles";
+import { toJudge, type Sighting } from "./watch";
 
 const LOCKED = "family-home-locked";
 /** Fully Kiosk Browser, when its JavaScript interface is switched on. */
@@ -44,9 +45,15 @@ export class FamilyHomeLock extends LitElement {
     this.now = Date.now(); const setting = readOnAlarm(); if (setting.action !== "lock") { localStorage.removeItem(LOCKED); this.remove(); return; }
     const hass = (document.querySelector("home-assistant") as { hass?: AlarmHass } | null)?.hass; if (hass) { this.hass = hass; this.link.update(hass); }
     const alarm = this.link.state, shut = locks(setting, this.link.found, lookOf(alarm), (modeOf(alarm?.state) || modeOf(alarm?.attributes.arm_mode))?.id, this.shut);
-    if (shut !== this.shut) { this.shut = shut; this.code = ""; if (shut) localStorage.setItem(LOCKED, "1"); else localStorage.removeItem(LOCKED); if (shut) fully()?.stopScreensaver?.(); }
+    if (shut !== this.shut) { this.shut = shut; this.code = ""; if (shut) localStorage.setItem(LOCKED, "1"); else localStorage.removeItem(LOCKED); if (shut) fully()?.stopScreensaver?.(); else if (alarm?.state === "disarmed") void this.photos(); }
     if (alarm && alarm.state !== this.seen) { this.seen = alarm.state; this.code = ""; if (shut && ["pending", "triggered"].includes(alarm.state)) fully()?.stopScreensaver?.(); }
     if (shut) this.keep();
+  }
+  /** The cameras saw somebody: Family Home then asks who that was, also when this screen shows another page. */
+  private async photos() {
+    if (location.pathname.startsWith("/family-home")) return;
+    try { const { sightings } = await this.hass!.callWS<{ sightings: Sighting[] }>({ type: "family_home/sightings" }); if (!toJudge(sightings).length) return; } catch { return; }
+    history.pushState(null, "", "/family-home"); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }
   /** Stay on top, and let nothing think that nobody is here: a photo frame then does not start behind or over the lock. */
   private keep() {

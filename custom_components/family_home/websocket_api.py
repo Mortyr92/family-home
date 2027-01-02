@@ -8,12 +8,13 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
-from .const import CHANGED, DOMAIN
+from .const import CHANGED, DOMAIN, SEEN
 from .schema import ALARM, BABYCAM, HOUSE, MENU
+from .watch import phones, sources
 
 
 def async_register(hass) -> None:
-    for command in (get, save_house, save_menu, save_alarm, save_babycam, subscribe, health, health_ignore, zigbee_map):
+    for command in (get, save_house, save_menu, save_alarm, save_babycam, subscribe, health, health_ignore, zigbee_map, watch_info, watch_test, sightings, sighting_judge, sighting_delete):
         websocket_api.async_register_command(hass, command)
 
 
@@ -97,7 +98,12 @@ def subscribe(hass, connection, msg):
     def changed():
         connection.send_message(websocket_api.event_message(msg["id"], {"changed": True}))
 
-    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, CHANGED, changed)
+    @callback
+    def seen():
+        connection.send_message(websocket_api.event_message(msg["id"], {"sightings": True}))
+
+    stops = [async_dispatcher_connect(hass, CHANGED, changed), async_dispatcher_connect(hass, SEEN, seen)]
+    connection.subscriptions[msg["id"]] = lambda: [stop() for stop in stops]
     connection.send_result(msg["id"])
 
 
@@ -142,3 +148,56 @@ async def zigbee_map(hass, connection, msg):
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "This Zigbee network is not there")
         return
     await _report(hass, connection, msg, store)
+
+
+def _watch(hass, connection, msg):
+    watch = hass.data.get(DOMAIN, {}).get("watch")
+    if watch is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Family Home is not set up")
+    return watch
+
+
+IDS = vol.All([vol.All(str, vol.Length(1, 40))], vol.Length(max=500))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/watch_info"})
+@callback
+def watch_info(hass, connection, msg):
+    """The cameras and zones of Frigate that see persons, and the phones."""
+    connection.send_result(msg["id"], {"sources": sorted(sources(hass).values(), key=lambda item: (item["zone"], item["name"].casefold())), "phones": phones(hass)})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/watch_test", vol.Required("phones"): vol.All([vol.All(str, vol.Match(r"^mobile_app_[a-z0-9_]+$"))], vol.Length(max=40)),
+    vol.Optional("source"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def watch_test(hass, connection, msg):
+    if watch := _watch(hass, connection, msg):
+        connection.send_result(msg["id"], {"sent": await watch.async_test(msg["phones"], msg.get("source"))})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/sightings"})
+@callback
+def sightings(hass, connection, msg):
+    if watch := _watch(hass, connection, msg):
+        connection.send_result(msg["id"], {"sightings": watch.shown(connection.refresh_token_id)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/sighting_judge", vol.Required("ids"): IDS, vol.Required("verdict"): vol.Any(None, "ok", "suspicious")})
+@callback
+def sighting_judge(hass, connection, msg):
+    """Whoever switches off the alarm may say whether it was somebody they know; that need not be an administrator."""
+    if watch := _watch(hass, connection, msg):
+        watch.judge(msg["ids"], msg["verdict"])
+        connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/sighting_delete", vol.Required("ids"): IDS})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def sighting_delete(hass, connection, msg):
+    if watch := _watch(hass, connection, msg):
+        await watch.async_delete(msg["ids"])
+        connection.send_result(msg["id"])

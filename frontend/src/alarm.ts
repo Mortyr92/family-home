@@ -1,5 +1,6 @@
 // The connection with Alarmo, the alarm center in Home Assistant. Alarmo decides and guards; this only asks and shows.
 import { isGone, nameOf, type State, type States } from "./devices";
+import type { WatchSettings } from "./watch";
 
 export type AlarmHass = {
   states: States;
@@ -9,7 +10,7 @@ export type AlarmHass = {
 };
 /** A door, window or other sensor as it is set in Alarmo. */
 export type Sensor = { entity_id: string; type: string; modes: string[]; always_on?: boolean; enabled?: boolean; allow_open?: boolean };
-export type AlarmSettings = { cameras?: string[] };
+export type AlarmSettings = { cameras?: string[]; watch?: WatchSettings };
 export type Mode = "away" | "home" | "night" | "vacation" | "custom";
 
 /** The ways to switch on, with the number Home Assistant gives each of them. */

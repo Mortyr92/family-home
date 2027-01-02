@@ -4,6 +4,8 @@ import { alarmIcon, happenings, lookOf, modeOf, modes, modesOf, needsCode, watch
 import { controlStyles } from "./controls";
 import { isGone, nameOf } from "./devices";
 import { padStyles } from "./pad-styles";
+import { seenNow, type Sighting } from "./watch";
+import "./watch-cards";
 import { bounds, placeOpenings, wallRuns, type House } from "./house";
 
 /** The alarm: switch it on and off, and see what is open. Alarmo does the work. */
@@ -13,7 +15,10 @@ export class FamilyHomeAlarm extends LitElement {
   @property({ attribute: false }) link!: AlarmLink;
   @property({ attribute: false }) house?: House;
   @property({ attribute: false }) settings: AlarmSettings = {};
+  /** Who the cameras saw while the alarm was on. */
+  @property({ attribute: false }) sightings: Sighting[] = [];
   @property({ type: Boolean }) admin = false;
+  @property({ type: Boolean }) twelve = false;
   @property() language = "en";
   @property({ attribute: false }) save!: (settings: AlarmSettings) => Promise<boolean>;
   /** Goes up when something about the alarm changed that is not in the states of Home Assistant. */
@@ -83,7 +88,7 @@ export class FamilyHomeAlarm extends LitElement {
   private status() {
     const alarm = this.link.state, look = lookOf(alarm), states = this.hass!.states, mode = modeOf(alarm?.state) || modeOf(alarm?.attributes.arm_mode), left = this.link.until ? Math.max(0, Math.ceil((this.link.until - this.now) / 1000)) : undefined;
     const title = look === "alarm" ? this.s("Alarm!", "Alarm!") : look === "off" ? this.s("Alarm is off", "Alarm staat uit") : look === "gone" ? this.s("Alarm cannot be reached", "Alarm is niet bereikbaar") : alarm!.state === "arming" ? this.s("Switching on", "Wordt ingeschakeld") : alarm!.state === "pending" ? this.s("Switch off now", "Schakel nu uit") : this.s(`Alarm is on: ${mode ? this.name(mode) : ""}`, `Alarm staat aan: ${mode ? this.name(mode) : ""}`);
-    const cause = Object.keys(alarm?.attributes.open_sensors || {}).map(id => nameOf(states, id)).join(", "), since = (alarm as { last_changed?: string } | undefined)?.last_changed, by = alarm?.attributes.changed_by, asleep = (alarm?.attributes.bypassed_sensors || []) as string[];
+    const cause = Object.keys(alarm?.attributes.open_sensors || {}).map(id => nameOf(states, id)).join(", ") || seenNow(this.sightings), since = (alarm as { last_changed?: string } | undefined)?.last_changed, by = alarm?.attributes.changed_by, asleep = (alarm?.attributes.bypassed_sensors || []) as string[];
     const detail = look === "alarm" ? cause : alarm?.state === "pending" ? cause : alarm?.state === "arming" ? this.s(`${mode ? this.name(mode) : ""}: leave the house`, `${mode ? this.name(mode) : ""}: verlaat het huis`) : since && look !== "gone" ? `${this.s("Since", "Sinds")} ${this.time(Date.parse(since))}${by ? ` (${by})` : ""}` : "";
     const list = modesOf(alarm), ring = left !== undefined && this.link.total ? left / this.link.total : 0;
     return html`<section class=${`card state ${look}`}><div class="now"><div class="shield">${left !== undefined ? html`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"></circle><circle class="left" cx="50" cy="50" r="46" pathLength="1" stroke-dasharray=${`${ring} 1`}></circle></svg><b role="timer">${left}</b>` : html`<ha-icon icon=${alarmIcon(alarm)}></ha-icon>`}</div>
@@ -150,7 +155,7 @@ export class FamilyHomeAlarm extends LitElement {
   render() {
     const heading = html`<h1><span class="title"><ha-icon icon="mdi:shield-home-outline"></ha-icon></span>${this.s("Alarm", "Alarm")}</h1>`;
     if (this.link.found !== "yes" || !this.hass) return html`${heading}${this.missing()}`;
-    return html`${heading}<div class="grid"><div>${this.status()}${this.sensorCard()}</div><div>${this.planCard()}${this.cameraCard()}${this.pastCard()}${this.admin && Object.keys(this.link.sensors).length ? html`<p class="foot">${this.alarmoButton()}</p>` : nothing}</div></div>`;
+    return html`${heading}<div class="grid"><div>${this.status()}${this.sensorCard()}</div><div><family-home-watch .hass=${this.hass} .alarm=${this.link.state} .settings=${this.settings} .sightings=${this.sightings} .admin=${this.admin} .twelve=${this.twelve} .language=${this.language} .save=${this.save}></family-home-watch>${this.planCard()}${this.cameraCard()}${this.pastCard()}${this.admin && Object.keys(this.link.sensors).length ? html`<p class="foot">${this.alarmoButton()}</p>` : nothing}</div></div>`;
   }
 
   static styles = [controlStyles, padStyles, css`

@@ -25,6 +25,10 @@ Family Home is built step by step. It now has the house itself: a live 3D pictur
 - **Alarm.** The page to use [Alarmo](https://github.com/nielsfaber/alarmo), the alarm center for Home Assistant: switch it on and off,
   with a code if Alarmo asks for one, see which door or window is open, also on the floor plan, and look at the cameras. A red bar
   on every page when the alarm goes off. Alarmo itself is installed separately and guards the house, also when no page is open.
+- **Cameras that guard along.** With [Frigate](https://frigate.video) you choose for each camera, or each zone in its picture, what happens
+  when it sees a person while the alarm is on: nothing, a message on the phone with a photo, or the alarm of Alarmo. You can take some
+  time first to switch it off when you come home yourself. In both cases the photos are kept. When the alarm is switched off, Family
+  Home shows them so you can say who was all right and who was not. This runs in Home Assistant, so no page has to be open.
 - **A tablet on the wall that locks with the alarm.** In Settings each device can choose to only show the keys for the code while the
   alarm is on: on every page of Home Assistant, and without the photo frame of Family Organizer. It is a lock on the page, not on the
   tablet; use the kiosk mode of the tablet as well if nobody may leave the browser. Fully Kiosk Browser: switch on its JavaScript

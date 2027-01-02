@@ -1,0 +1,14 @@
+Cameras that guard along while the alarm is on.
+
+- Alarm page, Camera guard: switch it on and choose for each camera of Frigate, and each zone in its picture, what happens when it sees a person while the alarm is on: nothing, a message, or the alarm.
+- Message: the phones you choose get a message with a photo. Tap it to open the alarm page.
+- Alarm: Alarmo goes off, and the phones get a message too. You choose how long you have to switch it off first (30 seconds to begin with, or none), so you can come home without setting off the siren. If a door is opened in the meantime, the time of Alarmo itself counts.
+- You choose in which modes of the alarm (away, home, night) the cameras take part, and can send a test message.
+- In both cases photos are kept: a series while the person is there, and the best picture of Frigate itself.
+- When the alarm is switched off, the photos come on the screen to judge: all right, or suspicious. This is asked on every open page of Family Home until somebody answers on one of them. A locked tablet on the wall goes to Family Home for it.
+- Photos are deleted after 30 days. What you call suspicious stays until you delete it. They are in the folder family_home of your configuration, and only for who is signed in to Home Assistant.
+- The page warns when Frigate cannot be reached, or when detection is switched off for a camera you chose.
+
+Needs Alarmo, and the Frigate integration with a camera that tracks person. Siren and lights are still set in Alarmo.
+
+Restart Home Assistant after the update.

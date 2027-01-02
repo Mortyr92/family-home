@@ -1,4 +1,4 @@
-import { $ as e, At as t, F as n, Ft as r, G as i, H as a, I as o, It as s, L as c, M as l, Mt as u, N as d, Nt as f, Ot as p, P as m, Pt as h, Q as g, R as _, X as v, Y as y, _ as b, _t as x, b as S, dt as C, et as w, g as T, jt as E, kt as D, m as O, nt as k, rt as A, t as j, vt as M, w as N, z as ee } from "./family-home-decorate-qE3KFPJi.js";
+import { B as e, Bt as t, Ct as n, Ft as r, H as i, It as a, L as o, Lt as s, Nt as c, Pt as l, R as u, Rt as d, S as f, St as p, T as m, U as h, V as g, Vt as _, W as v, X as y, at as b, ct as x, et as S, gt as C, it as w, k as T, q as E, r as D, rt as O, st as k, tt as A, x as j, y as M, z as N, zt as ee } from "./family-home-pad-styles-sOemA2wv.js";
 // node_modules/@lit/reactive-element/decorators/base.js
 var te = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 // node_modules/@lit/reactive-element/decorators/query.js
@@ -12423,7 +12423,7 @@ var Vd = 1 / 62, Hd = (e, t, n) => {
 	return r * r * (3 - 2 * r);
 };
 function Ud(e, t, n = !1) {
-	let r = Wd(e, t), i = m(e)?.[2] ?? 0;
+	let r = Wd(e, t), i = N(e)?.[2] ?? 0;
 	if (!n || i <= .25) return r;
 	let a = r.map(({ x: e, y: n, z: r, lumen: a }) => ({
 		x: e,
@@ -12436,21 +12436,21 @@ function Ud(e, t, n = !1) {
 	return [...r, ...a];
 }
 function Wd(e, t) {
-	let n = e.z < 0 ? t + e.z : Math.min(e.z, t - .02), r = e.angle * Math.PI / 180, i = m(e), a = i ? c(e) : e.beam, o = Math.min(a, 360) / 2 * Math.PI / 180, s = Math.cos(o), l = Math.cos(Math.max(o - .22, 0)), u;
-	if (i) {
-		let [e, t, n] = i, r = 1 / (2 * Math.PI * (1 - s));
-		u = a >= 175 ? (r, i, a) => Math.max(r * e + i * t + a * n, 0) / Math.PI : (i, a, o) => r * Hd(s, Math.max(l, s + 1e-4), i * e + a * t + o * n);
+	let n = e.z < 0 ? t + e.z : Math.min(e.z, t - .02), r = e.angle * Math.PI / 180, a = N(e), o = a ? i(e) : e.beam, s = Math.min(o, 360) / 2 * Math.PI / 180, c = Math.cos(s), l = Math.cos(Math.max(s - .22, 0)), u;
+	if (a) {
+		let [e, t, n] = a, r = 1 / (2 * Math.PI * (1 - c));
+		u = o >= 175 ? (r, i, a) => Math.max(r * e + i * t + a * n, 0) / Math.PI : (i, a, o) => r * Hd(c, Math.max(l, c + 1e-4), i * e + a * t + o * n);
 	} else if (e.beam >= 330) u = () => 1 / (4 * Math.PI);
 	else if (e.kind === "wall") {
 		let e = Math.cos(r), t = Math.sin(r);
 		u = (n, r, i) => Math.max(n * e + r * t, 0) / Math.PI * (1 + Math.abs(i) * .6);
 	} else if (e.kind === "updown") {
-		let e = 1 / (4 * Math.PI * (1 - s));
-		u = (t, n, r) => e * Hd(s, Math.max(l, s + 1e-4), Math.abs(r));
+		let e = 1 / (4 * Math.PI * (1 - c));
+		u = (t, n, r) => e * Hd(c, Math.max(l, c + 1e-4), Math.abs(r));
 	} else if (e.beam >= 175) u = (e, t, n) => Math.max(-n, 0) / Math.PI;
 	else {
-		let e = 1 / (2 * Math.PI * (1 - s));
-		u = (t, n, r) => e * Hd(s, Math.max(l, s + 1e-4), -r);
+		let e = 1 / (2 * Math.PI * (1 - c));
+		u = (t, n, r) => e * Hd(c, Math.max(l, c + 1e-4), -r);
 	}
 	if (e.kind === "pendant") {
 		let e = u;
@@ -14567,18 +14567,18 @@ function bf(e, t, n, r, i) {
 		}
 	}, t.flip);
 }
-function xf(e, t, n) {
-	let r = e.angle * Math.PI / 180, i = Math.cos(r), a = Math.sin(r), { w: o, d: s, h: c } = e, l = (r, o, s, c, l, u) => (r *= e.flip ? -1 : 1, {
-		x: e.x + r * i - o * a,
-		y: e.y + r * a + o * i,
-		cos: i,
-		sin: a,
+function xf(e, t, r) {
+	let i = e.angle * Math.PI / 180, a = Math.cos(i), o = Math.sin(i), { w: s, d: c, h: l } = e, u = (n, i, s, c, l, u) => (n *= e.flip ? -1 : 1, {
+		x: e.x + n * a - i * o,
+		y: e.y + n * o + i * a,
+		cos: a,
+		sin: o,
 		w: s / 2,
 		d: c / 2,
-		low: n + l,
-		high: n + u,
+		low: r + l,
+		high: r + u,
 		item: t
-	}), u = (e, t, n, r) => l(0, e, o, t, n, r);
+	}), d = (e, t, n, r) => u(0, e, s, t, n, r);
 	switch (e.kind) {
 		case "table":
 		case "oval":
@@ -14587,33 +14587,33 @@ function xf(e, t, n) {
 		case "coffee":
 		case "roundcoffee":
 		case "sidetable":
-		case "bench": return [u(0, s, c - .045, c)];
+		case "bench": return [d(0, c, l - .045, l)];
 		case "chair":
-		case "highchair": return [u(0, s, .42, .49), u(-s / 2 + .03, .06, .5, c)];
-		case "officechair": return [l(0, 0, .5, .48, .43, .51), l(0, -.23, .46, .07, .55, c)];
+		case "highchair": return [d(0, c, .42, .49), d(-c / 2 + .03, .06, .5, l)];
+		case "officechair": return [u(0, 0, .5, .48, .43, .51), u(0, -.23, .46, .07, .55, l)];
 		case "sofa":
-		case "armchair": return [u(0, s, .1, c * .5), u(-s / 2 + .15, .3, .1, c)];
+		case "armchair": return [d(0, c, .1, l * .5), d(-c / 2 + .15, .3, .1, l)];
 		case "cornersofa":
 		case "loungeset": {
-			let e = Math.min(.95, s * .55);
+			let e = Math.min(.95, c * .55);
 			return [
-				u(-s / 2 + e / 2, e, .05, c * .55),
-				l(-o / 2 + e / 2, e / 2, e, s - e, .05, c * .55),
-				u(-s / 2 + .12, .24, .05, c),
-				l(-o / 2 + .12, 0, .24, s, .05, c)
+				d(-c / 2 + e / 2, e, .05, l * .55),
+				u(-s / 2 + e / 2, e / 2, e, c - e, .05, l * .55),
+				d(-c / 2 + .12, .24, .05, l),
+				u(-s / 2 + .12, 0, .24, c, .05, l)
 			];
 		}
-		case "cornerdesk": return [u(-s / 2 + .35, .7, c - .035, c), l(-o / 2 + .35, .35, .7, s - .7, c - .035, c)];
-		case "cornercabinet": return [u(-s / 2 + .3, .6, 0, c), l(-o / 2 + .3, .3, .6, s - .6, 0, c)];
+		case "cornerdesk": return [d(-c / 2 + .35, .7, l - .035, l), u(-s / 2 + .35, .35, .7, c - .7, l - .035, l)];
+		case "cornercabinet": return [d(-c / 2 + .3, .6, 0, l), u(-s / 2 + .3, .3, .6, c - .6, 0, l)];
 		case "stairs": return [
-			u(0, s, 0, .3),
-			u(-s / 4, s / 2, .3, c * .6),
-			u(-s / 2 + s / 8, s / 4, c * .6, c)
+			d(0, c, 0, .3),
+			d(-c / 4, c / 2, .3, l * .6),
+			d(-c / 2 + c / 8, c / 4, l * .6, l)
 		];
-		case "cornerstairs": return [l(-o / 2 + .45, 0, .9, s, 0, c * .3), u(-s / 2 + .45, .9, c * .3, c * .7)];
-		case "bunkbed": return [u(0, s, .25, .5), u(0, s, c - .45, c - .2)];
-		case "piano": return [u(-s * .18, s * .62, 0, c)];
-		default: return M[e.kind]?.open ? [] : [u(0, s, 0, c)];
+		case "cornerstairs": return [u(-s / 2 + .45, 0, .9, c, 0, l * .3), d(-c / 2 + .45, .9, l * .3, l * .7)];
+		case "bunkbed": return [d(0, c, .25, .5), d(0, c, l - .45, l - .2)];
+		case "piano": return [d(-c * .18, c * .62, 0, l)];
+		default: return n[e.kind]?.open ? [] : [d(0, c, 0, l)];
 	}
 }
 // src/textures.ts
@@ -15262,7 +15262,7 @@ var If = class e {
 			e.scale.set(r * (2 - i), r * i, 1), e.position.y = n + (i - 1) * r * .2;
 		}), !0);
 	}
-}, zf = l + d, Bf = [
+}, zf = o + u, Bf = [
 	.62,
 	.63,
 	.66
@@ -15292,61 +15292,61 @@ function Uf(e, t, n) {
 	return new pa(zd(a), o);
 }
 var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = class {
-	constructor(t, r, i, a, s = !1) {
-		this.house = t, this.floor = r, this.level = a, this.patient = s, this.group = new ur(), this.picks = [], this.lamps = [], this.openings = [], this.screens = [], this.shades = [], this.waves = [], this.glows = [], this.machines = [], this.spinners = [], this.moving = [], this.walls = [], this.blocks = [], this.attributes = [], this.staticCount = 0, this.jobDirection = "", this.sunOld = !1, this.sunKey = "", this.sunDirection = "", this.sunAt = 0, this.sunNow = {
+	constructor(t, n, r, i, a = !1) {
+		this.house = t, this.floor = n, this.level = i, this.patient = a, this.group = new ur(), this.picks = [], this.lamps = [], this.openings = [], this.screens = [], this.shades = [], this.waves = [], this.glows = [], this.machines = [], this.spinners = [], this.moving = [], this.walls = [], this.blocks = [], this.attributes = [], this.staticCount = 0, this.jobDirection = "", this.sunOld = !1, this.sunKey = "", this.sunDirection = "", this.sunAt = 0, this.sunNow = {
 			elevation: 0,
 			azimuth: 0
 		}, this.skyNow = Od, this.stale = !1, this.started = !1, this.layers = [], this.hazes = [], this.view = "cut", this.fresh = !1, this.shownAt = 0;
-		let c = new Mf(i), u = x(r), d = C(r, u), f = r.height, p = t.outside, m = r.rooms.filter((e) => !e.outdoor), h = (t) => {
-			let i = -1, a = Infinity;
-			return r.rooms.forEach((r, o) => {
-				let s = Math.abs(n(r.points));
-				!r.outdoor && s < a && e(t, r.points) && (i = o, a = s);
-			}), i;
-		}, _ = (t, n) => m.some((r) => e([t, n], r.points));
-		r.rooms.forEach((e, t) => {
-			let r = e.outdoor ? e.points : g(e.points), i = e.outdoor ? -1 : t, a = Math.sign(n(e.points)) || 1;
-			c.polygon(r, e.outdoor ? -.02 - t * 4e-4 : 0, !0, {
-				mat: e.floor,
-				color: y[e.floor].color,
+		let s = new Mf(r), c = p(n), l = C(n, c), u = n.height, d = t.outside, f = n.rooms.filter((e) => !e.outdoor), m = (t) => {
+			let r = -1, i = Infinity;
+			return n.rooms.forEach((n, a) => {
+				let o = Math.abs(e(n.points));
+				!n.outdoor && o < i && w(t, n.points) && (r = a, i = o);
+			}), r;
+		}, h = (e, t) => f.some((n) => w([e, t], n.points));
+		n.rooms.forEach((t, n) => {
+			let r = t.outdoor ? t.points : O(t.points), i = t.outdoor ? -1 : n, a = Math.sign(e(t.points)) || 1;
+			s.polygon(r, t.outdoor ? -.02 - n * 4e-4 : 0, !0, {
+				mat: t.floor,
+				color: S[t.floor].color,
 				room: i
-			}, Wf), e.outdoor || (c.polygon(r, f, !1, {
+			}, Wf), t.outdoor || (s.polygon(r, u, !1, {
 				mat: "plain@inside",
 				color: "#f3f1ec",
-				room: t
-			}, Wf), r.forEach((n, i) => {
-				let o = r[(i + 1) % r.length], s = e.points[i];
-				e.points[(i + 1) % r.length];
-				let l = Math.hypot(o[0] - n[0], o[1] - n[1]);
-				if (l < .02) return;
-				let u = [(o[0] - n[0]) / l, (o[1] - n[1]) / l], p = [
-					-u[1] * a,
-					u[0] * a,
+				room: n
+			}, Wf), r.forEach((e, i) => {
+				let o = r[(i + 1) % r.length], c = t.points[i];
+				t.points[(i + 1) % r.length];
+				let d = Math.hypot(o[0] - e[0], o[1] - e[1]);
+				if (d < .02) return;
+				let f = [(o[0] - e[0]) / d, (o[1] - e[1]) / d], p = [
+					-f[1] * a,
+					f[0] * a,
 					0
-				], m = d.flatMap(({ opening: e, x: t, y: r, from: i, to: a }) => {
-					let o = Math.abs(-(t - s[0]) * u[1] + (r - s[1]) * u[0]), c = (t - n[0]) * u[0] + (r - n[1]) * u[1], d = (a - i) / 2;
-					return o < .05 && c + d > 0 && c - d < l ? [{
-						from: c - d,
-						to: c + d,
-						low: e.sill,
-						high: Math.min(e.sill + e.height, f)
+				], m = l.flatMap(({ opening: t, x: n, y: r, from: i, to: a }) => {
+					let o = Math.abs(-(n - c[0]) * f[1] + (r - c[1]) * f[0]), s = (n - e[0]) * f[0] + (r - e[1]) * f[1], l = (a - i) / 2;
+					return o < .05 && s + l > 0 && s - l < d ? [{
+						from: s - l,
+						to: s + l,
+						low: t.sill,
+						high: Math.min(t.sill + t.height, u)
 					}] : [];
 				});
-				this.wall(c, [n[0], n[1]], u, p, l, 0, f, m, {
-					color: e.wall,
-					room: t
+				this.wall(s, [e[0], e[1]], f, p, d, 0, u, m, {
+					color: t.wall,
+					room: n
 				});
 				let h = m.filter((e) => e.low < .05).sort((e, t) => e.from - t.from), g = 0;
-				for (let e of [...h, {
-					from: l,
-					to: l
-				}]) e.from - g > .05 && c.patch([
-					n[0] + u[0] * g + p[0] * .012,
-					n[1] + u[1] * g + p[1] * .012,
+				for (let t of [...h, {
+					from: d,
+					to: d
+				}]) t.from - g > .05 && s.patch([
+					e[0] + f[0] * g + p[0] * .012,
+					e[1] + f[1] * g + p[1] * .012,
 					0
 				], [
-					u[0] * (e.from - g),
-					u[1] * (e.from - g),
+					f[0] * (t.from - g),
+					f[1] * (t.from - g),
 					0
 				], [
 					0,
@@ -15354,45 +15354,45 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 					.09
 				], p, {
 					color: "#f6f5f1",
-					room: t
-				}, [0, 0], .3), g = e.to;
+					room: n
+				}, [0, 0], .3), g = t.to;
 			}));
 		});
-		for (let e of u) {
-			let t = d.filter((t) => t.run === e).map((e) => ({
+		for (let e of c) {
+			let t = l.filter((t) => t.run === e).map((e) => ({
 				from: e.from,
 				to: e.to,
 				low: e.opening.sill,
-				high: Math.min(e.opening.sill + e.opening.height, f)
+				high: Math.min(e.opening.sill + e.opening.height, u)
 			})), n = (t, n) => {
-				let r = (r) => _(t[0] + e.dir[0] * n * .1 + e.out[0] * r, t[1] + e.dir[1] * n * .1 + e.out[1] * r);
+				let r = (r) => h(t[0] + e.dir[0] * n * .1 + e.out[0] * r, t[1] + e.dir[1] * n * .1 + e.out[1] * r);
 				return !r(.1) && !r(-.1);
-			}, r = e.exterior && n(e.a, -1) ? zf : 0, i = e.exterior && n(e.b, 1) ? zf : 0, o = e.length + r + i, s = e.dir, u = e.out, m = e.a[0] - s[0] * r, h = e.a[1] - s[1] * r;
-			e.exterior && this.wall(c, [m + u[0] * zf, h + u[1] * zf], s, [
-				u[0],
-				u[1],
+			}, r = e.exterior && n(e.a, -1) ? zf : 0, a = e.exterior && n(e.b, 1) ? zf : 0, c = e.length + r + a, f = e.dir, p = e.out, m = e.a[0] - f[0] * r, g = e.a[1] - f[1] * r;
+			e.exterior && this.wall(s, [m + p[0] * zf, g + p[1] * zf], f, [
+				p[0],
+				p[1],
 				0
-			], o, a ? -.3 : -.12, f, t.map((e) => ({
+			], c, i ? -.3 : -.12, u, t.map((e) => ({
 				...e,
 				from: e.from + r,
 				to: e.to + r
 			})), {
-				mat: p.wall === "plaster" ? "plain" : p.wall,
-				color: p.color,
+				mat: d.wall === "plaster" ? "plain" : d.wall,
+				color: d.color,
 				room: -1
 			});
-			let g = -l, v = e.exterior ? zf : l;
-			c.patch([
-				m + u[0] * g,
-				h + u[1] * g,
-				f
+			let _ = -o, v = e.exterior ? zf : o;
+			s.patch([
+				m + p[0] * _,
+				g + p[1] * _,
+				u
 			], [
-				s[0] * o,
-				s[1] * o,
+				f[0] * c,
+				f[1] * c,
 				0
 			], [
-				u[0] * (v - g),
-				u[1] * (v - g),
+				p[0] * (v - _),
+				p[1] * (v - _),
 				0
 			], [
 				0,
@@ -15405,26 +15405,26 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 			}, [0, 0], .5), this.walls.push({
 				ax: e.a[0],
 				ay: e.a[1],
-				dx: s[0],
-				dy: s[1],
+				dx: f[0],
+				dy: f[1],
 				length: e.length,
-				height: f,
+				height: u,
 				holes: []
 			});
 		}
-		r.items.forEach((e, t) => {
-			let n = o(e, f);
-			bf(c, e, h([e.x, e.y]), t, n), this.blocks.push(...xf(e, t, n));
+		n.items.forEach((e, t) => {
+			let n = g(e, u);
+			bf(s, e, m([e.x, e.y]), t, n), this.blocks.push(...xf(e, t, n));
 		});
-		for (let e of d) this.opening(c, e, this.walls[u.indexOf(e.run)], h([e.x - e.run.out[0] * .3, e.y - e.run.out[1] * .3]), h([e.x + e.run.out[0] * .3, e.y + e.run.out[1] * .3]));
-		for (let e of r.lamps) this.lamp(c, e, h([e.x, e.y]));
-		for (let e of r.items) this.item(e);
-		this.roofs(c), a || this.ground(c), this.finish(c), r.rooms.forEach((e) => {
+		for (let e of l) this.opening(s, e, this.walls[c.indexOf(e.run)], m([e.x - e.run.out[0] * .3, e.y - e.run.out[1] * .3]), m([e.x + e.run.out[0] * .3, e.y + e.run.out[1] * .3]));
+		for (let e of n.lamps) this.lamp(s, e, m([e.x, e.y]));
+		for (let e of n.items) this.item(e);
+		this.roofs(s), i || this.ground(s), this.finish(s), n.rooms.forEach((e) => {
 			e.air?.length && !e.outdoor && this.haze(e);
-		}), this.group.position.y = a, this.indoors = _;
+		}), this.group.position.y = i, this.indoors = h;
 	}
 	haze(e) {
-		let t = g(e.points, -.02), n = t.map(([e, t]) => new W(e, t)), r = Ro.triangulateShape(n, []), i = new Yi({
+		let t = O(e.points, -.02), n = t.map(([e, t]) => new W(e, t)), r = Ro.triangulateShape(n, []), i = new Yi({
 			color: 14717743,
 			transparent: !0,
 			opacity: .14,
@@ -15519,15 +15519,15 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 			roof: l
 		}, this.group.add(u), this.picks.push(u);
 	}
-	opening(e, t, n, r, a) {
-		let { opening: o, run: s, x: c, y: u } = t, d = t.to - t.from, f = Math.min(o.sill + o.height, this.floor.height), p = f - o.sill, m = o.sill, h = Math.atan2(s.dir[1], s.dir[0]), g = h * 180 / Math.PI, _ = Math.sign(-s.dir[1] * s.out[0] + s.dir[0] * s.out[1]) || 1, y = s.exterior ? zf : l, b = y + l, x = this.house.outside.frame, S = v(o.kind), C = w(o.kind), T = o.flip ? -1 : 1, E = o.swing ? -1 : 1, D = (e) => [
+	opening(e, t, n, r, i) {
+		let { opening: a, run: s, x: c, y: l } = t, u = t.to - t.from, d = Math.min(a.sill + a.height, this.floor.height), f = d - a.sill, p = a.sill, m = Math.atan2(s.dir[1], s.dir[0]), h = m * 180 / Math.PI, g = Math.sign(-s.dir[1] * s.out[0] + s.dir[0] * s.out[1]) || 1, _ = s.exterior ? zf : o, v = _ + o, x = this.house.outside.frame, S = A(a.kind), C = b(a.kind), w = a.flip ? -1 : 1, T = a.swing ? -1 : 1, E = (e) => [
 			c + s.out[0] * e,
-			u + s.out[1] * e,
-			m + p / 2
-		], O = (e) => _ * e, k = {
+			l + s.out[1] * e,
+			p + f / 2
+		], D = (e) => g * e, O = {
 			color: "#edeae3",
 			room: r
-		}, A = {
+		}, k = {
 			placed: t,
 			closed: 0,
 			closedAim: 0,
@@ -15537,12 +15537,12 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 			openAim: 0,
 			show: () => {}
 		}, j = [];
-		A.show = () => j.forEach((e) => e()), this.openings.push(A), e.at(c, u, 0, g, () => {
-			let t = O(-l), n = _ * b;
+		k.show = () => j.forEach((e) => e()), this.openings.push(k), e.at(c, l, 0, h, () => {
+			let t = D(-o), n = g * v;
 			for (let r of [-1, 1]) e.patch([
-				r * d / 2,
+				r * u / 2,
 				t,
-				m
+				p
 			], [
 				0,
 				n,
@@ -15550,18 +15550,18 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 			], [
 				0,
 				0,
-				p
+				f
 			], [
 				-r,
 				0,
 				0
-			], k, [0, 0], .15);
+			], O, [0, 0], .15);
 			if (e.patch([
-				-d / 2,
+				-u / 2,
 				t,
-				f
+				d
 			], [
-				d,
+				u,
 				0,
 				0
 			], [
@@ -15572,12 +15572,12 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 				0,
 				0,
 				-1
-			], k, [0, 0], .15), e.patch([
-				-d / 2,
+			], O, [0, 0], .15), e.patch([
+				-u / 2,
 				t,
-				m + .001
+				p + .001
 			], [
-				d,
+				u,
 				0,
 				0
 			], [
@@ -15588,45 +15588,45 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 				0,
 				0,
 				1
-			], m > .05 ? k : {
+			], p > .05 ? O : {
 				color: "#8d8a84",
 				room: r
-			}, [0, 0], .15), o.kind === "gap") return;
-			let i = .055, c = O(s.exterior ? .08 : 0), u = {
+			}, [0, 0], .15), a.kind === "gap") return;
+			let c = .055, l = D(s.exterior ? .08 : 0), m = {
 				color: C && !s.exterior ? "#f1efe9" : x,
 				room: r
 			};
-			for (let t of [-1, 1]) e.box(t * (d / 2 - i / 2), c, m, i, .09, p, u, .006, .4);
-			if (e.box(0, c, f - i, d, .09, i, u, .006, .4), o.kind === "slidingdoor" && e.box(T * d / 2, O(E < 0 ? y + .045 : -l - .045), f + .02, d * 2 + .05, .05, .05, {
+			for (let t of [-1, 1]) e.box(t * (u / 2 - c / 2), l, p, c, .09, f, m, .006, .4);
+			if (e.box(0, l, d - c, u, .09, c, m, .006, .4), a.kind === "slidingdoor" && e.box(w * u / 2, D(T < 0 ? _ + .045 : -o - .045), d + .02, u * 2 + .05, .05, .05, {
 				color: "#3a3b3e",
-				room: E < 0 ? s.exterior ? -1 : a : r
+				room: T < 0 ? s.exterior ? -1 : i : r
 			}, .008, .4), S) {
-				e.box(0, c, m, d, .09, i, u, .006, .4);
-				let t = o.kind === "french" || o.kind === "gardendoor" ? 1 : o.kind === "glassdoor" ? Math.max(2, Math.round(d / 1.2)) : Math.max(1, Math.round(d / .95));
-				for (let n = 1; n < t; n++) e.box(n / t * d - d / 2, c, m, i, .075, p, u, .006, .4);
-				s.exterior && m > .1 && (e.box(0, O(y + .02), m - .05, d + .1, .14, .05, {
+				e.box(0, l, p, u, .09, c, m, .006, .4);
+				let t = a.kind === "french" || a.kind === "gardendoor" ? 1 : a.kind === "glassdoor" ? Math.max(2, Math.round(u / 1.2)) : Math.max(1, Math.round(u / .95));
+				for (let n = 1; n < t; n++) e.box(n / t * u - u / 2, l, p, c, .075, f, m, .006, .4);
+				s.exterior && p > .1 && (e.box(0, D(_ + .02), p - .05, u + .1, .14, .05, {
 					color: "#b9b7b1",
 					room: -1
-				}, .008, .4), e.box(0, O(-l - .05), m - .02, d + .08, .17, .03, {
+				}, .008, .4), e.box(0, D(-o - .05), p - .02, u + .08, .17, .03, {
 					color: "#f4f2ed",
 					room: r
 				}, .008, .2));
 			}
-			s.exterior && m < .05 && e.box(0, O(y + .12), -.1, d + .2, .36, .09, {
+			s.exterior && p < .05 && e.box(0, D(_ + .12), -.1, u + .2, .36, .09, {
 				color: "#a7a5a0",
 				room: -1,
 				mat: "concrete"
 			}, .01, .4);
 		});
 		let M = new ur();
-		M.name = `${o.kind}_${o.id}`, M.position.set(c, 0, u), M.rotation.y = -h, this.group.add(M);
-		let N = (e, t, n, r, i = M) => (e.position.set(t, r, n), i.add(e), e), ee = O(s.exterior ? .08 : 0), te = (e, t) => new pa(new Vo(e, t), new Yi({
+		M.name = `${a.kind}_${a.id}`, M.position.set(c, 0, l), M.rotation.y = -m, this.group.add(M);
+		let N = (e, t, n, r, i = M) => (e.position.set(t, r, n), i.add(e), e), ee = D(s.exterior ? .08 : 0), te = (e, t) => new pa(new Vo(e, t), new Yi({
 			color: "#a9c4d2",
 			transparent: !0,
 			opacity: .13,
 			side: 2,
 			depthWrite: !1
-		})), P = [D(_ * .14), _ > 0 ? a : r], F = [D(-_ * .14), _ > 0 ? r : a], ne = (e, t, n, r, i, a, o = 0, s) => {
+		})), P = [E(g * .14), g > 0 ? i : r], F = [E(-g * .14), g > 0 ? r : i], ne = (e, t, n, r, i, a, o = 0, s) => {
 			if (s) {
 				let [c, l] = s, u = t - i * 2, d = n - i * 2;
 				for (let t = 1; t < c; t++) N(this.leaf(.024, d, .034, a, P, F), r * (i + u * t / c), 0, o + n / 2, e);
@@ -15660,132 +15660,132 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 			]) N(this.leaf(l, u, .045, a, P, F), r * s, 0, o + c, e);
 			N(te(t - i * 2, n - i * 2), r * t / 2, 0, o + n / 2, e);
 		}, re = (e, t) => {
-			for (let n of [-1, 1]) N(this.mesh(new Ya(.13, .022, .022), "#8e9194", D(-.1), r), t, n * .05, p * .49, e);
+			for (let n of [-1, 1]) N(this.mesh(new Ya(.13, .022, .022), "#8e9194", E(-.1), r), t, n * .05, f * .49, e);
 		}, ie = (e, t) => {
-			let n = new ur(), r = p - .06, i = o.kind === "french" || o.kind === "gardendoor", a = o.bars ? [Math.max(2, Math.round(t / .42)), 3] : void 0, c = i ? x : s.exterior ? this.house.outside.door : "#f4f2ec";
-			if (N(n, -e * (d / 2 - .055), ee, m), i && a) {
+			let n = new ur(), r = f - .06, i = a.kind === "french" || a.kind === "gardendoor", o = a.bars ? [Math.max(2, Math.round(t / .42)), 3] : void 0, c = i ? x : s.exterior ? this.house.outside.door : "#f4f2ec";
+			if (N(n, -e * (u / 2 - .055), ee, p), i && o) {
 				let i = r * .2;
-				N(this.leaf(t, i, .045, c, P, F), e * t / 2, 0, i / 2, n), N(this.leaf(t - .24, i - .16, .056, c, P, F), e * t / 2, 0, i / 2 + .03, n), ne(n, t, r - i, e, .1, c, i, a);
+				N(this.leaf(t, i, .045, c, P, F), e * t / 2, 0, i / 2, n), N(this.leaf(t - .24, i - .16, .056, c, P, F), e * t / 2, 0, i / 2 + .03, n), ne(n, t, r - i, e, .1, c, i, o);
 			} else if (i) ne(n, t, r, e, .075, c);
-			else if (o.kind === "frontdoor") {
-				let i = p * .36;
-				N(this.leaf(t, i, .045, c, P, F), e * t / 2, 0, i / 2, n), ne(n, t, r - i, e, .13, c, i, a);
+			else if (a.kind === "frontdoor") {
+				let i = f * .36;
+				N(this.leaf(t, i, .045, c, P, F), e * t / 2, 0, i / 2, n), ne(n, t, r - i, e, .13, c, i, o);
 			} else {
 				N(this.leaf(t, r, .045, c, P, F), e * t / 2, 0, r / 2, n);
-				for (let [r, i] of [[p * .28, p * .36], [p * .72, p * .38]]) N(this.leaf(t * .68, i, .054, s.exterior ? c : "#e9e6df", P, F), e * t / 2, 0, r, n);
+				for (let [r, i] of [[f * .28, f * .36], [f * .72, f * .38]]) N(this.leaf(t * .68, i, .054, s.exterior ? c : "#e9e6df", P, F), e * t / 2, 0, r, n);
 			}
 			re(n, e * (t - .12)), j.push(() => {
-				n.rotation.y = _ * e * E * A.open * 1.4;
+				n.rotation.y = g * e * T * k.open * 1.4;
 			});
 		};
-		if (o.kind === "window" || o.kind === "glassdoor") {
-			let e = new ur(), t = Math.max(2, Math.round(d / 1.2)), n = d / t;
-			if (N(e, 0, ee, m), o.kind === "window") {
-				if (N(te(d - .1, p - .1), 0, 0, p / 2, e), o.bars) {
-					let t = Math.max(2, Math.round(d / .42)), n = Math.max(2, Math.round(p / .45));
-					for (let n = 1; n < t; n++) N(this.leaf(.024, p - .11, .034, x, P, F), (n / t - .5) * (d - .11), 0, p / 2, e);
-					for (let t = 1; t < n; t++) N(this.leaf(d - .11, .024, .033, x, P, F), 0, 0, .055 + (p - .11) * t / n, e);
+		if (a.kind === "window" || a.kind === "glassdoor") {
+			let e = new ur(), t = Math.max(2, Math.round(u / 1.2)), n = u / t;
+			if (N(e, 0, ee, p), a.kind === "window") {
+				if (N(te(u - .1, f - .1), 0, 0, f / 2, e), a.bars) {
+					let t = Math.max(2, Math.round(u / .42)), n = Math.max(2, Math.round(f / .45));
+					for (let n = 1; n < t; n++) N(this.leaf(.024, f - .11, .034, x, P, F), (n / t - .5) * (u - .11), 0, f / 2, e);
+					for (let t = 1; t < n; t++) N(this.leaf(u - .11, .024, .033, x, P, F), 0, 0, .055 + (f - .11) * t / n, e);
 				}
-				if (o.entity) for (let [t, n, i, a] of [
+				if (a.entity) for (let [t, n, i, a] of [
 					[
-						-d / 2 + .08,
-						p / 2,
+						-u / 2 + .08,
+						f / 2,
 						.04,
-						p - .12
+						f - .12
 					],
 					[
-						d / 2 - .08,
-						p / 2,
+						u / 2 - .08,
+						f / 2,
 						.04,
-						p - .12
+						f - .12
 					],
 					[
 						0,
 						.08,
-						d - .12,
+						u - .12,
 						.04
 					],
 					[
 						0,
-						p - .08,
-						d - .12,
+						f - .08,
+						u - .12,
 						.04
 					]
-				]) N(this.mesh(new Ya(i, a, .05), x, D(0), r), t, 0, n, e);
+				]) N(this.mesh(new Ya(i, a, .05), x, E(0), r), t, 0, n, e);
 				j.push(() => {
-					e.rotation.x = -_ * A.open * .24;
+					e.rotation.x = -g * k.open * .24;
 				});
 			} else {
-				for (let r = 0; r < t; r++) r !== (T > 0 ? 0 : t - 1) && N(te(n - .05, p - .1), (r + .5) * n - d / 2, 0, p / 2, e);
+				for (let r = 0; r < t; r++) r !== (w > 0 ? 0 : t - 1) && N(te(n - .05, f - .1), (r + .5) * n - u / 2, 0, f / 2, e);
 				let r = new ur();
-				N(r, 0, O(-.045), .03, e), ne(r, n, p - .07, T, .06, x), j.push(() => {
-					r.position.x = T * (-d / 2 + A.open * (n - .06));
+				N(r, 0, D(-.045), .03, e), ne(r, n, f - .07, w, .06, x), j.push(() => {
+					r.position.x = w * (-u / 2 + k.open * (n - .06));
 				});
 			}
 		}
-		if ((o.kind === "door" || o.kind === "frontdoor" || o.kind === "gardendoor") && ie(T, d - .11), o.kind === "doubledoor" || o.kind === "french") for (let e of [-1, 1]) ie(e, (d - .115) / 2);
-		if (o.kind === "slidingdoor") {
-			let e = new ur(), t = d + .04, n = s.exterior ? this.house.outside.door : "#f4f2ec";
-			N(e, 0, O(E < 0 ? y + .04 : -l - .04), m), N(this.leaf(t, p + .02, .04, n, P, F), 0, 0, p / 2 + .012, e);
+		if ((a.kind === "door" || a.kind === "frontdoor" || a.kind === "gardendoor") && ie(w, u - .11), a.kind === "doubledoor" || a.kind === "french") for (let e of [-1, 1]) ie(e, (u - .115) / 2);
+		if (a.kind === "slidingdoor") {
+			let e = new ur(), t = u + .04, n = s.exterior ? this.house.outside.door : "#f4f2ec";
+			N(e, 0, D(T < 0 ? _ + .04 : -o - .04), p), N(this.leaf(t, f + .02, .04, n, P, F), 0, 0, f / 2 + .012, e);
 			for (let n of [
 				-.3,
 				0,
 				.3
-			]) N(this.leaf(.012, p - .1, .046, "#d9d5cb", P, F), n * t, 0, p / 2, e);
-			re(e, -T * (t / 2 - .1)), j.push(() => {
-				e.position.x = T * A.open * (d - .03);
+			]) N(this.leaf(.012, f - .1, .046, "#d9d5cb", P, F), n * t, 0, f / 2, e);
+			re(e, -w * (t / 2 - .1)), j.push(() => {
+				e.position.x = w * k.open * (u - .03);
 			});
 		}
 		let ae = (e, t, n, i, a, o, c, l = {}) => {
 			let u = Of(t).clone();
 			u.needsUpdate = !0;
-			let d = this.mesh(new Ya(i, 1, .025).translate(0, -.5, 0), e, D(n), s.exterior && n > .1 ? -1 : r, u, l);
-			N(d, 0, O(n), c), j.push(() => {
+			let d = this.mesh(new Ya(i, 1, .025).translate(0, -.5, 0), e, E(n), s.exterior && n > .1 ? -1 : r, u, l);
+			N(d, 0, D(n), c), j.push(() => {
 				let e = Math.max(o(), .02) * a;
 				d.scale.y = e, u.repeat.set(1, e / .4);
 			});
 		};
-		o.kind === "garage" && ae(Kf(x), "slats", .06, d - .08, p - .05, () => 1 - A.open, f - .04);
-		let I = i(o);
+		a.kind === "garage" && ae(Kf(x), "slats", .06, u - .08, f - .05, () => 1 - k.open, d - .04);
+		let I = y(a);
 		I.forEach((t, n) => {
 			if (!t) return;
-			let i = () => n ? A.closed2 : A.closed, o = (t, n, r, i, a, o, s = .01, l = i) => e.at(c, u, 0, g, () => e.box(0, O(t), n, r, i, l, {
+			let a = () => n ? k.closed2 : k.closed, m = (t, n, r, i, a, o, s = .01, u = i) => e.at(c, l, 0, h, () => e.box(0, D(t), n, r, i, u, {
 				color: a,
 				room: o
-			}, s, .4)), h = (e, t, n = {}) => {
-				ae(e, t, -l - .05, d + .06, p + .06, i, f + .04, n), o(-l - .05, f + .02, d + .1, .07, "#efece5", r, .02);
-			}, v = s.exterior ? -1 : a;
+			}, s, .4)), v = (e, t, n = {}) => {
+				ae(e, t, -o - .05, u + .06, f + .06, a, d + .04, n), m(-o - .05, d + .02, u + .1, .07, "#efece5", r, .02);
+			}, y = s.exterior ? -1 : i;
 			switch (t.kind) {
 				case "shutter":
-					ae("#a9adb1", "slats", y - .05, d - .02, p, i, f), o(y - .03, f - .1, d, .1, "#8f9397", v);
+					ae("#a9adb1", "slats", _ - .05, u - .02, f, a, d), m(_ - .03, d - .1, u, .1, "#8f9397", y);
 					break;
 				case "screen":
-					ae("#4d5258", "carpet", y - .04, d - .02, p, i, f, {
+					ae("#4d5258", "carpet", _ - .04, u - .02, f, a, d, {
 						transparent: !0,
 						opacity: .86
-					}), o(y - .02, f - .09, d, .1, x, v);
+					}), m(_ - .02, d - .09, u, .1, x, y);
 					break;
 				case "blind":
-					h("#d9cdb9", "carpet");
+					v("#d9cdb9", "carpet");
 					break;
 				case "pleated":
-					h("#e6dfd0", "slats");
+					v("#e6dfd0", "slats");
 					break;
 				case "venetian":
-					h("#c9b393", "slats", {
+					v("#c9b393", "slats", {
 						transparent: !0,
 						opacity: .92
 					});
 					break;
 				case "awning": {
-					let e = this.mesh(new Ya(d + .4, .02, 1).translate(0, 0, .5), "#b98a5a", D(y + .6), v, Of("boards"));
-					N(e, 0, O(y), f + .12), e.rotation.x = _ * .32, _ < 0 && (e.rotation.y = Math.PI), j.push(() => {
-						e.scale.z = .08 + 1.7 * i();
-					}), o(y + .06, f + .06, d + .44, .12, "#d6d3cc", v, .03);
+					let e = this.mesh(new Ya(u + .4, .02, 1).translate(0, 0, .5), "#b98a5a", E(_ + .6), y, Of("boards"));
+					N(e, 0, D(_), d + .12), e.rotation.x = g * .32, g < 0 && (e.rotation.y = Math.PI), j.push(() => {
+						e.scale.z = .08 + 1.7 * a();
+					}), m(_ + .06, d + .06, u + .44, .12, "#d6d3cc", y, .03);
 					break;
 				}
 				default: {
-					let [e, n, a] = t.kind === "sheer" ? [
+					let [e, n, i] = t.kind === "sheer" ? [
 						"#fbfaf6",
 						10,
 						{
@@ -15801,33 +15801,33 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 						"#cfc3b0",
 						7,
 						{}
-					], s = m > .1 ? .18 : .09, c = m > .5 ? m - .2 : .02, u = Math.min(f + .14, this.floor.height - .03) - c, p = d / 2 + .16, h = t.kind === "vertical", g = (e) => h ? e * n % 1 * 2 - 1 : Math.sin(e * Math.PI * 2 * n);
+					], s = p > .1 ? .18 : .09, c = p > .5 ? p - .2 : .02, l = Math.min(d + .14, this.floor.height - .03) - c, f = u / 2 + .16, h = t.kind === "vertical", g = (e) => h ? e * n % 1 * 2 - 1 : Math.sin(e * Math.PI * 2 * n);
 					for (let t of [-1, 1]) {
-						let o = new Vo(1, u, n * 8, 1), d = o.attributes.position;
+						let u = new Vo(1, l, n * 8, 1), d = u.attributes.position;
 						for (let e = 0; e < d.count; e++) d.setZ(e, g(d.getX(e) + .5) * (h ? .02 : .035));
-						let f = new Float32Array(d.count * 3);
-						for (let e = 0; e < d.count; e++) f.fill(.8 + .2 * (h ? g(d.getX(e) + .5) : Math.sin((d.getX(e) + .5) * Math.PI * 2 * n + .7)), e * 3, e * 3 + 3);
-						o.setAttribute("color", new ei(f, 3));
-						let m = this.mesh(o.translate(-t * .5, 0, 0), e, D(-.15), r, null, {
+						let p = new Float32Array(d.count * 3);
+						for (let e = 0; e < d.count; e++) p.fill(.8 + .2 * (h ? g(d.getX(e) + .5) : Math.sin((d.getX(e) + .5) * Math.PI * 2 * n + .7)), e * 3, e * 3 + 3);
+						u.setAttribute("color", new ei(p, 3));
+						let m = this.mesh(u.translate(-t * .5, 0, 0), e, E(-.15), r, null, {
 							vertexColors: !0,
-							...a
+							...i
 						});
-						N(m, t * p, O(-l - s), c + u / 2), j.push(() => {
-							m.scale.x = p * (.2 + .8 * i());
+						N(m, t * f, D(-o - s), c + l / 2), j.push(() => {
+							m.scale.x = f * (.2 + .8 * a());
 						});
 					}
-					o(-l - s, c + u, p * 2, .025, "#3a3b3e", r);
+					m(-o - s, c + l, f * 2, .025, "#3a3b3e", r);
 				}
 			}
-		}), this.pick("opening", o.id, d, p, .4, c, u, m + p / 2, h);
+		}), this.pick("opening", a.id, u, f, .4, c, l, p + f / 2, m);
 		let oe = {
 			from: t.from,
 			to: t.to,
-			low: m,
-			high: f,
+			low: p,
+			high: d,
 			pass: (e, n) => {
-				let r = (e - t.from) / d, i = (n - m) / p;
-				return o.kind === "slidingdoor" ? +(T > 0 ? r < A.open : r > 1 - A.open) : o.kind === "frontdoor" && A.open <= .4 ? r > .18 && r < .82 && i > .42 && i < .92 ? .75 : 0 : C ? +(A.open > .4) : o.bars && (o.kind === "french" || o.kind === "gardendoor") && A.open <= .4 && i < .2 ? 0 : o.kind === "garage" ? +(i < A.open) : lf(I[0]?.kind, A.closed, r, i) * lf(I[1]?.kind, A.closed2, r, i);
+				let r = (e - t.from) / u, i = (n - p) / f;
+				return a.kind === "slidingdoor" ? +(w > 0 ? r < k.open : r > 1 - k.open) : a.kind === "frontdoor" && k.open <= .4 ? r > .18 && r < .82 && i > .42 && i < .92 ? .75 : 0 : C ? +(k.open > .4) : a.bars && (a.kind === "french" || a.kind === "gardendoor") && k.open <= .4 && i < .2 ? 0 : a.kind === "garage" ? +(i < k.open) : lf(I[0]?.kind, k.closed, r, i) * lf(I[1]?.kind, k.closed2, r, i);
 			}
 		};
 		n.holes.push(oe);
@@ -15836,7 +15836,7 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 		let { x: r, y: i, z: a } = t, o = .11, s = {
 			color: "#2b2826",
 			room: n
-		}, c = ee(t), l = c.length > 1 ? c[0].z - c[1].z : a, u = [];
+		}, c = v(t), l = c.length > 1 ? c[0].z - c[1].z : a, u = [];
 		e.lathe(r, i, 0, [
 			[.114, 0],
 			[.114, .03],
@@ -15916,123 +15916,123 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 	}
 	lamp(e, t, n) {
 		if (t.kind === "column") return this.column(e, t, n);
-		let r = this.floor.height, i = t.z < 0 ? r + t.z : Math.min(t.z, r - .02), a = {
+		let r = this.floor.height, a = t.z < 0 ? r + t.z : Math.min(t.z, r - .02), o = {
 			color: "#26272a",
 			room: n
-		}, o = {
+		}, s = {
 			color: "#efeeea",
 			room: n
-		}, { x: s, y: l } = t, u = t.angle * Math.PI / 180, d, f = i, p = .55, h = s, g = l, _ = m(t), v = t.kind === "spot" || t.kind === "updown" || t.kind === "gardenspot";
-		if (_ && v) {
-			let o = new Xa(.04, .036, .11, 18), c = new fn().setFromUnitVectors(new G(0, 1, 0), new G(_[0], _[2], _[1])), u = this.mesh(o, "#2c2d31", [
-				s - _[0] * .15,
-				l - _[1] * .15,
-				i - _[2] * .15
+		}, { x: c, y: l } = t, u = t.angle * Math.PI / 180, d, f = a, p = .55, m = c, h = l, g = N(t), _ = t.kind === "spot" || t.kind === "updown" || t.kind === "gardenspot";
+		if (g && _) {
+			let i = new Xa(.04, .036, .11, 18), s = new fn().setFromUnitVectors(new G(0, 1, 0), new G(g[0], g[2], g[1])), u = this.mesh(i, "#2c2d31", [
+				c - g[0] * .15,
+				l - g[1] * .15,
+				a - g[2] * .15
 			], n);
-			u.quaternion.copy(c), u.position.set(s, i, l), this.group.add(u), t.kind === "updown" ? e.at(s, l, i, t.angle, () => e.box(-.05, 0, -.03, .05, .05, .06, a, .005, .5)) : i < 1 ? e.lathe(s, l, 0, [
+			u.quaternion.copy(s), u.position.set(c, a, l), this.group.add(u), t.kind === "updown" ? e.at(c, l, a, t.angle, () => e.box(-.05, 0, -.03, .05, .05, .06, o, .005, .5)) : a < 1 ? e.lathe(c, l, 0, [
 				[.03, 0],
 				[.03, .012],
 				[.009, .018],
-				[.009, i]
-			], a, 10) : r - i < .6 && e.lathe(s, l, i, [[.009, 0], [.009, r - i]], a, 8), d = new Xa(.031, .031, .006, 16).applyQuaternion(c), h += _[0] * .057, g += _[1] * .057, f += _[2] * .057, p = .4;
+				[.009, a]
+			], o, 10) : r - a < .6 && e.lathe(c, l, a, [[.009, 0], [.009, r - a]], o, 8), d = new Xa(.031, .031, .006, 16).applyQuaternion(s), m += g[0] * .057, h += g[1] * .057, f += g[2] * .057, p = .4;
 		} else switch (t.kind) {
 			case "spot":
-				e.lathe(s, l, r, [
+				e.lathe(c, l, r, [
 					[.045, -.012],
 					[.062, -.012],
 					[.062, 0]
-				], o, 14), d = new Xa(.044, .044, .008, 18), f = r - .008, p = .4;
+				], s, 14), d = new Xa(.044, .044, .008, 18), f = r - .008, p = .4;
 				break;
 			case "ceiling":
 				d = new Ho(.17, 24, 10).scale(1, .36, 1), f = r - .045, p = .9;
 				break;
 			case "pendant":
-				e.lathe(s, l, i, [
+				e.lathe(c, l, a, [
 					[.17, -.02],
 					[.13, .08],
 					[.04, .15],
 					[.02, .2]
-				], a), e.lathe(s, l, i, [
+				], o), e.lathe(c, l, a, [
 					[.02, .19],
 					[.125, .075],
 					[.165, -.02]
 				], {
 					color: "#e9dcc0",
 					room: n
-				}), e.lathe(s, l, i, [[.005, .2], [.005, r - i]], a, 5), d = new Ho(.055, 14, 10), f = i + .03;
+				}), e.lathe(c, l, a, [[.005, .2], [.005, r - a]], o, 5), d = new Ho(.055, 14, 10), f = a + .03;
 				break;
 			case "wall":
-				e.at(s, l, i, t.angle, () => e.box(-.045, 0, -.06, .03, .1, .12, a, .01, .5)), d = new Xa(.05, .05, .22, 16);
+				e.at(c, l, a, t.angle, () => e.box(-.045, 0, -.06, .03, .1, .12, o, .01, .5)), d = new Xa(.05, .05, .22, 16);
 				break;
 			case "floor":
 			case "table": {
-				let n = t.kind === "floor" ? 0 : Math.max(i - .45, 0), r = t.kind === "floor" ? .2 : .14;
-				e.lathe(s, l, n, [
+				let n = t.kind === "floor" ? 0 : Math.max(a - .45, 0), r = t.kind === "floor" ? .2 : .14;
+				e.lathe(c, l, n, [
 					[r * .7, 0],
 					[r * .7, .02],
 					[.012, .03],
-					[.012, i - n - .08]
-				], a, 14), d = new Xa(r * .68, r, r * 1.35, 20, 1, !0), p = .9;
+					[.012, a - n - .08]
+				], o, 14), d = new Xa(r * .68, r, r * 1.35, 20, 1, !0), p = .9;
 				break;
 			}
 			case "chandelier": {
-				e.lathe(s, l, i, [[.004, .1], [.004, r - i]], a, 5), e.lathe(s, l, i, [
+				e.lathe(c, l, a, [[.004, .1], [.004, r - a]], o, 5), e.lathe(c, l, a, [
 					[.05, 0],
 					[.03, .1],
 					[0, .12]
-				], a, 12);
+				], o, 12);
 				let t = [];
 				for (let n = 0; n < 6; n++) {
-					let r = n / 6 * Math.PI * 2, c = Math.cos(r), u = Math.sin(r);
-					e.at(s, l, i, r * 180 / Math.PI, () => e.box(.17, 0, .02, .32, .016, .016, a, .005, .5)), e.lathe(s + c * .33, l + u * .33, i, [[.012, .02], [.012, .07]], o, 8), t.push(new Ho(.042, 12, 9).translate(c * .33, .1, u * .33));
+					let r = n / 6 * Math.PI * 2, i = Math.cos(r), u = Math.sin(r);
+					e.at(c, l, a, r * 180 / Math.PI, () => e.box(.17, 0, .02, .32, .016, .016, o, .005, .5)), e.lathe(c + i * .33, l + u * .33, a, [[.012, .02], [.012, .07]], s, 8), t.push(new Ho(.042, 12, 9).translate(i * .33, .1, u * .33));
 				}
 				d = zd(t), p = 1.1;
 				break;
 			}
 			case "updown":
-				e.at(s, l, i, t.angle, () => {
-					e.box(-.05, 0, -.03, .03, .06, .06, a, .005, .5), e.box(0, 0, -.08, .075, .075, .16, a, .01, .5);
+				e.at(c, l, a, t.angle, () => {
+					e.box(-.05, 0, -.03, .03, .06, .06, o, .005, .5), e.box(0, 0, -.08, .075, .075, .16, o, .01, .5);
 				}), d = zd([-.084, .084].map((e) => new Xa(.026, .026, .006, 14).translate(0, e, 0))), p = .45;
 				break;
 			case "bollard":
-				e.lathe(s, l, 0, [[.055, 0], [.055, Math.max(i - .09, .02)]], a, 14), e.lathe(s, l, i + .06, [
+				e.lathe(c, l, 0, [[.055, 0], [.055, Math.max(a - .09, .02)]], o, 14), e.lathe(c, l, a + .06, [
 					[0, 0],
 					[.07, 0],
 					[.07, .025],
 					[0, .03]
-				], a, 14), d = new Xa(.047, .047, .14, 14);
+				], o, 14), d = new Xa(.047, .047, .14, 14);
 				break;
 			case "track": {
-				let n = Math.max(2, Math.round(t.length / .5)), o = [];
-				e.at(s, l, 0, t.angle, () => {
-					e.box(0, 0, r - .025, t.length, .035, .025, a, .004, .4);
+				let n = Math.max(2, Math.round(t.length / .5)), i = [];
+				e.at(c, l, 0, t.angle, () => {
+					e.box(0, 0, r - .025, t.length, .035, .025, o, .004, .4);
 					for (let s = 0; s < n; s++) {
 						let c = ((s + .5) / n - .5) * t.length;
-						e.lathe(c, 0, i, [
+						e.lathe(c, 0, a, [
 							[.038, 0],
 							[.038, .09],
 							[.012, .1],
-							[.012, Math.max(r - i - .02, .1)]
-						], a, 12), o.push(new Xa(.032, .032, .006, 14).translate(c, .004, 0));
+							[.012, Math.max(r - a - .02, .1)]
+						], o, 12), i.push(new Xa(.032, .032, .006, 14).translate(c, .004, 0));
 					}
-				}), d = zd(o), p = .35;
+				}), d = zd(i), p = .35;
 				break;
 			}
 			case "tube":
-				e.at(s, l, 0, t.angle, () => e.box(0, 0, i + .02, t.length, .08, Math.max(r - i - .02, .03), o, .008, .4)), d = new Xa(.018, .018, t.length - .06, 12).rotateZ(Math.PI / 2), p = .5;
+				e.at(c, l, 0, t.angle, () => e.box(0, 0, a + .02, t.length, .08, Math.max(r - a - .02, .03), s, .008, .4)), d = new Xa(.018, .018, t.length - .06, 12).rotateZ(Math.PI / 2), p = .5;
 				break;
 			case "string": {
-				let n = Math.max(3, Math.round(t.length / .35)), r = [], o = (e) => -Math.min(.28, t.length * .07) * (1 - (e * 2 - 1) ** 2);
-				e.at(s, l, i, t.angle, () => {
+				let n = Math.max(3, Math.round(t.length / .35)), r = [], i = (e) => -Math.min(.28, t.length * .07) * (1 - (e * 2 - 1) ** 2);
+				e.at(c, l, a, t.angle, () => {
 					for (let r = 0; r < n; r++) {
-						let i = r / n, s = (r + 1) / n, c = t.length, l = [
-							(i - .5) * c,
+						let a = r / n, s = (r + 1) / n, c = t.length, l = [
+							(a - .5) * c,
 							0,
-							o(i)
+							i(a)
 						], u = [
 							(s - .5) * c,
 							0,
-							o(s)
+							i(s)
 						], d = (e, t) => [
 							e[0],
 							0,
@@ -16042,33 +16042,33 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 							0,
 							t,
 							0
-						], a, 1);
+						], o, 1);
 					}
 				});
-				for (let e = 0; e <= n; e++) r.push(new Ho(.03, 10, 8).translate((e / n - .5) * t.length, o(e / n) - .03, 0));
+				for (let e = 0; e <= n; e++) r.push(new Ho(.03, 10, 8).translate((e / n - .5) * t.length, i(e / n) - .03, 0));
 				d = zd(r), p = .4;
 				break;
 			}
-			default: e.at(s, l, i, t.angle, () => e.box(0, 0, 0, t.length, .03, .015, {
+			default: e.at(c, l, a, t.angle, () => e.box(0, 0, 0, t.length, .03, .015, {
 				color: "#c9cacb",
 				room: n
-			}, .003, .4)), d = new Ya(t.length, .012, .022), p = .35, _ && (h += _[0] * .016, g += _[1] * .016, f += .0075 + _[2] * .0125);
+			}, .003, .4)), d = new Ya(t.length, .012, .022), p = .35, g && (m += g[0] * .016, h += g[1] * .016, f += .0075 + g[2] * .0125);
 		}
-		let y = this.mesh(d, "#f2eee4", [
-			s,
+		let v = this.mesh(d, "#f2eee4", [
+			c,
 			l,
 			f - .12
 		], n);
-		y.name = `lamp_${t.id}`, y.position.set(h, f, g), _ && v || (y.rotation.y = -u), this.group.add(y);
-		let b = new Hi(new Oi({
+		v.name = `lamp_${t.id}`, v.position.set(m, f, h), g && _ || (v.rotation.y = -u), this.group.add(v);
+		let y = new Hi(new Oi({
 			map: Hf(),
 			blending: 2,
 			transparent: !0,
 			depthWrite: !1,
 			opacity: 0
 		}));
-		b.scale.setScalar(p), b.position.set(h + (_?.[0] ?? 0) * .02, f + (_ ? _[2] : -1) * .02, g + (_?.[1] ?? 0) * .02), k(t.kind) && b.scale.set(t.length, .3, 1), this.group.add(b);
-		let x, S = c(t), C = _ ? [_] : t.kind === "updown" ? [[
+		y.scale.setScalar(p), y.position.set(m + (g?.[0] ?? 0) * .02, f + (g ? g[2] : -1) * .02, h + (g?.[1] ?? 0) * .02), k(t.kind) && y.scale.set(t.length, .3, 1), this.group.add(y);
+		let b, x = i(t), S = g ? [g] : t.kind === "updown" ? [[
 			0,
 			0,
 			1
@@ -16077,7 +16077,7 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 			0,
 			-1
 		]] : [];
-		n < 0 && C.length && !k(t.kind) && S < 175 && (x = Uf(C, Math.min(S, 90) / 2 * Math.PI / 180, 1.8), x.position.set(s, i, l), x.userData.air = !0, x.renderOrder = 3, x.visible = !1, this.group.add(x)), this.lamps.push({
+		n < 0 && S.length && !k(t.kind) && x < 175 && (b = Uf(S, Math.min(x, 90) / 2 * Math.PI / 180, 1.8), b.position.set(c, a, l), b.userData.air = !0, b.renderOrder = 3, b.visible = !1, this.group.add(b)), this.lamps.push({
 			lamp: t,
 			room: n,
 			now: [
@@ -16090,102 +16090,102 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 				0,
 				0
 			],
-			bulb: y,
-			halo: b,
-			rays: x,
+			bulb: v,
+			halo: y,
+			rays: b,
 			moving: this.moving[this.moving.length - 1]
 		});
-		let w = k(t.kind) ? t.length : .4;
-		this.pick("lamp", t.id, w, t.kind === "floor" ? i + .2 : .42, .4, s, l, t.kind === "floor" ? i / 2 : f, u);
+		let C = k(t.kind) ? t.length : .4;
+		this.pick("lamp", t.id, C, t.kind === "floor" ? a + .2 : .42, .4, c, l, t.kind === "floor" ? a / 2 : f, u);
 	}
-	item(t) {
-		let n = o(t, this.floor.height), r = t.angle * Math.PI / 180, i = new ur(), a = t.flip ? -1 : 1;
-		i.position.set(t.x, n, t.y), i.rotation.y = -r;
-		let s = (e, t, n, r) => (e.position.set(t * a, r, n), i.add(e), e), c = {
+	item(e) {
+		let t = g(e, this.floor.height), r = e.angle * Math.PI / 180, i = new ur(), a = e.flip ? -1 : 1;
+		i.position.set(e.x, t, e.y), i.rotation.y = -r;
+		let o = (e, t, n, r) => (e.position.set(t * a, r, n), i.add(e), e), s = {
 			tv: [
 				.04,
-				Math.min(t.d, .05) / 2 + .004,
+				Math.min(e.d, .05) / 2 + .004,
 				.02,
-				t.h - .02
+				e.h - .02
 			],
 			monitor: [
 				.03,
 				.019,
-				t.h * .24 + .015,
-				t.h - .015
+				e.h * .24 + .015,
+				e.h - .015
 			],
 			tablet: [
 				.024,
-				t.d / 2 + .006,
+				e.d / 2 + .006,
 				.012,
-				t.h - .012
+				e.h - .012
 			]
-		}[t.kind];
-		if (c) {
-			let e = document.createElement("canvas");
-			e.width = 64, e.height = 36;
-			let n = e.getContext("2d"), r = n.createLinearGradient(0, 0, 64, 36);
+		}[e.kind];
+		if (s) {
+			let t = document.createElement("canvas");
+			t.width = 64, t.height = 36;
+			let n = t.getContext("2d"), r = n.createLinearGradient(0, 0, 64, 36);
 			r.addColorStop(0, "#3a6ea8"), r.addColorStop(.5, "#9cc4d8"), r.addColorStop(1, "#d99a62"), n.fillStyle = r, n.fillRect(0, 0, 64, 36);
-			let [i, a, o, l] = c, u = new Yi({
-				map: new Ga(e),
+			let [i, a, c, l] = s, u = new Yi({
+				map: new Ga(t),
 				color: 0,
 				side: 2
 			});
-			s(new pa(new Vo(t.w - i, l - o), u), 0, a, (o + l) / 2), this.screens.push({
-				item: t,
+			o(new pa(new Vo(e.w - i, l - c), u), 0, a, (c + l) / 2), this.screens.push({
+				item: e,
 				material: u,
 				on: !1
 			});
 		}
-		let l = If.of(t);
-		l && (s(l.mesh, 0, 0, 0), this.waves.push(l));
-		let u = Rf.of(t, Hf());
-		if (u) {
-			for (let e of u.sprites) s(e, e.position.x, e.position.z, e.position.y);
-			this.glows.push(u);
+		let c = If.of(e);
+		c && (o(c.mesh, 0, 0, 0), this.waves.push(c));
+		let l = Rf.of(e, Hf());
+		if (l) {
+			for (let e of l.sprites) o(e, e.position.x, e.position.z, e.position.y);
+			this.glows.push(l);
 		}
-		if (t.kind === "fan" || t.kind === "ceilingfan") {
-			let r = new ur(), i = t.kind === "fan", a = t.w / 2, o = this.floor.rooms.findIndex((n) => !n.outdoor && e([t.x, t.y], n.points)), c = [
-				t.x,
-				t.y,
-				n + (i ? t.h - a : .03)
+		if (e.kind === "fan" || e.kind === "ceilingfan") {
+			let n = new ur(), r = e.kind === "fan", i = e.w / 2, a = this.floor.rooms.findIndex((t) => !t.outdoor && w([e.x, e.y], t.points)), s = [
+				e.x,
+				e.y,
+				t + (r ? e.h - i : .03)
 			];
-			for (let e = 0; e < (i ? 3 : 5); e++) {
-				let n = new ur(), s = this.mesh(i ? new Ya(a * .78, a * .42, .008).translate(a * .46, 0, 0) : new Ya(a - .1, .012, .14).translate(a / 2 + .05, 0, 0), i ? "#b9c4cb" : t.color, c, o);
-				s.rotation[i ? "y" : "x"] = .22, n.add(s), n.rotation[i ? "z" : "y"] = e / (i ? 3 : 5) * Math.PI * 2, r.add(n);
+			for (let t = 0; t < (r ? 3 : 5); t++) {
+				let o = new ur(), c = this.mesh(r ? new Ya(i * .78, i * .42, .008).translate(i * .46, 0, 0) : new Ya(i - .1, .012, .14).translate(i / 2 + .05, 0, 0), r ? "#b9c4cb" : e.color, s, a);
+				c.rotation[r ? "y" : "x"] = .22, o.add(c), o.rotation[r ? "z" : "y"] = t / (r ? 3 : 5) * Math.PI * 2, n.add(o);
 			}
-			if (i) for (let [e, n] of [
-				[a, .07],
-				[a, -.03],
-				[a * .55, .075],
+			if (r) for (let [t, n] of [
+				[i, .07],
+				[i, -.03],
+				[i * .55, .075],
 				[.05, .08]
-			]) s(this.mesh(new Uo(e, .006, 5, 30), "#d5d8da", c, o), 0, n, t.h - a);
-			s(r, 0, i ? .02 : 0, i ? t.h - a : .06), this.spinners.push({
-				item: t,
-				group: r,
+			]) o(this.mesh(new Uo(t, .006, 5, 30), "#d5d8da", s, a), 0, n, e.h - i);
+			o(n, 0, r ? .02 : 0, r ? e.h - i : .06), this.spinners.push({
+				item: e,
+				group: n,
 				on: !1,
-				speed: i ? 14 : 5,
-				axis: i ? "z" : "y"
+				speed: r ? 14 : 5,
+				axis: r ? "z" : "y"
 			});
 		}
-		N.includes(t.kind) && this.machine(t, s, n), i.children.length && this.group.add(i), this.pick("item", t.id, t.w, Math.max(t.h, .1), Math.max(t.d, .15), t.x, t.y, n + t.h / 2, r, t.kind === "solar"), this.picks[this.picks.length - 1].userData.over = !!M[t.kind]?.over;
+		T.includes(e.kind) && this.machine(e, o, t), i.children.length && this.group.add(i), this.pick("item", e.id, e.w, Math.max(e.h, .1), Math.max(e.d, .15), e.x, e.y, t + e.h / 2, r, e.kind === "solar"), this.picks[this.picks.length - 1].userData.over = !!n[e.kind]?.over;
 	}
-	machine(t, n, r) {
-		let { w: i, d: a, h: o } = t, s = this.floor.rooms.findIndex((n) => !n.outdoor && e([t.x, t.y], n.points)), c = document.createElement("canvas");
-		c.width = 128, c.height = 48;
-		let l = new Ga(c), u = new Yi({
-			map: l,
+	machine(e, t, n) {
+		let { w: r, d: i, h: a } = e, o = this.floor.rooms.findIndex((t) => !t.outdoor && w([e.x, e.y], t.points)), s = document.createElement("canvas");
+		s.width = 128, s.height = 48;
+		let c = new Ga(s), l = new Yi({
+			map: c,
 			color: 328965
-		}), d = t.kind === "dishwasher" ? a / 2 - .005 + .011 : a / 2 + .0075, f = (t.kind, o - .09);
-		n(new pa(new Vo(Math.min(.13, i * .24), .045), u), Math.min(i * .2, .14), d, f);
-		let p;
-		if (t.kind !== "dishwasher") {
-			p = new ur();
-			let e = [
-				t.x,
-				t.y,
-				r + o * .45
-			], i = t.kind === "dryer" ? [
+		}), u = e.kind === "dishwasher" ? i / 2 - .005 + .011 : i / 2 + .0075, d = (e.kind, a - .09);
+		t(new pa(new Vo(Math.min(.13, r * .24), .045), l), Math.min(r * .2, .14), u, d);
+		let f;
+		if (e.kind !== "dishwasher") {
+			f = new ur();
+			let r = [
+				e.x,
+				e.y,
+				n + a * .45
+			], s = e.kind === "dryer" ? [
 				"#f4f1ea",
 				"#8fc3e6",
 				"#f0a6b4",
@@ -16196,20 +16196,20 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 				"#f2c447",
 				"#f4f1ea"
 			];
-			i.forEach((t, n) => {
-				let r = n / i.length * Math.PI * 2 + .4, a = .075, o = this.mesh(new Ya(.1, .055, .006), t, e, s);
-				o.position.set(Math.cos(r) * a, Math.sin(r) * a, 0), o.rotation.z = r + .9, p.add(o);
-			}), n(p, 0, a / 2 + .027, o * .45);
+			s.forEach((e, t) => {
+				let n = t / s.length * Math.PI * 2 + .4, i = .075, a = this.mesh(new Ya(.1, .055, .006), e, r, o);
+				a.position.set(Math.cos(n) * i, Math.sin(n) * i, 0), a.rotation.z = n + .9, f.add(a);
+			}), t(f, 0, i / 2 + .027, a * .45);
 		}
 		this.machines.push({
-			item: t,
-			drum: p,
-			screen: u,
-			canvas: c,
-			texture: l,
+			item: e,
+			drum: f,
+			screen: l,
+			canvas: s,
+			texture: c,
 			shown: "",
 			turning: !1,
-			speed: t.kind === "dryer" ? 3.2 : 4.6
+			speed: e.kind === "dryer" ? 3.2 : 4.6
 		});
 	}
 	roofs(e) {
@@ -16663,66 +16663,66 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 	}
 	windows() {
 		let t = new Float32Array(this.floor.rooms.length);
-		for (let { placed: n, closed: r, closed2: a, open: o } of this.openings) {
-			let s = n.opening;
-			if (!n.run.exterior || w(s.kind) && s.kind !== "frontdoor" && o < .4) continue;
-			let c = i(s), l = s.kind === "garage" ? o : s.kind === "frontdoor" ? Math.max(o, .3) : (c[0] ? uf(c[0].kind, r) : 1) * (c[1] ? uf(c[1].kind, a) : 1), u = this.floor.rooms.findIndex((t) => !t.outdoor && e([n.x - n.run.out[0] * .3, n.y - n.run.out[1] * .3], t.points));
-			u >= 0 && (t[u] += (n.to - n.from) * s.height * l);
+		for (let { placed: e, closed: n, closed2: r, open: i } of this.openings) {
+			let a = e.opening;
+			if (!e.run.exterior || b(a.kind) && a.kind !== "frontdoor" && i < .4) continue;
+			let o = y(a), s = a.kind === "garage" ? i : a.kind === "frontdoor" ? Math.max(i, .3) : (o[0] ? uf(o[0].kind, n) : 1) * (o[1] ? uf(o[1].kind, r) : 1), c = this.floor.rooms.findIndex((t) => !t.outdoor && w([e.x - e.run.out[0] * .3, e.y - e.run.out[1] * .3], t.points));
+			c >= 0 && (t[c] += (e.to - e.from) * a.height * s);
 		}
-		let r = this.floor.rooms.map((e, r) => Math.min(1, t[r] / Math.max(Math.abs(n(e.points)) * .12, .5)));
-		for (let { placed: t, open: n } of this.openings) {
-			if (t.run.exterior || n < .4) continue;
-			let i = [.3, -.3].map((n) => this.floor.rooms.findIndex((r) => !r.outdoor && e([t.x + t.run.out[0] * n, t.y + t.run.out[1] * n], r.points)));
-			if (i.includes(-1)) continue;
-			let a = Math.min(.7, (t.to - t.from) * .4), [o, s] = [r[i[0]], r[i[1]]];
-			r[i[0]] = Math.max(o, s * a), r[i[1]] = Math.max(s, o * a);
+		let n = this.floor.rooms.map((n, r) => Math.min(1, t[r] / Math.max(Math.abs(e(n.points)) * .12, .5)));
+		for (let { placed: e, open: t } of this.openings) {
+			if (e.run.exterior || t < .4) continue;
+			let r = [.3, -.3].map((t) => this.floor.rooms.findIndex((n) => !n.outdoor && w([e.x + e.run.out[0] * t, e.y + e.run.out[1] * t], n.points)));
+			if (r.includes(-1)) continue;
+			let i = Math.min(.7, (e.to - e.from) * .4), [a, o] = [n[r[0]], n[r[1]]];
+			n[r[0]] = Math.max(a, o * i), n[r[1]] = Math.max(o, a * i);
 		}
-		return r;
+		return n;
 	}
 	compose(t) {
-		let { light: r, base: i, color: a, points: o, rooms: s, free: c } = this, l = of(this.sunNow.elevation).map((e) => .07 + e * .95 * Ld(this.skyNow)), u = this.windows(), d = o.count, f = o.normal, p = this.floor.rooms.map((e, t) => of(this.sunNow.elevation, u[t]).slice());
-		for (let e of this.lamps) if (e.now.some((e) => e > .002) && (!this.patient && this.waits(e) && (e.reach = this.shineOf(e)(Infinity), e.old = !1), e.room >= 0)) {
-			let t = this.floor.rooms[e.room].points, r = Math.abs(n(t)), i = t.reduce((e, n, r) => e + Math.hypot(t[(r + 1) % t.length][0] - n[0], t[(r + 1) % t.length][1] - n[1]), 0), a = af(e.lamp.lumen, r * 2 + i * this.floor.height);
-			for (let t = 0; t < 3; t++) p[e.room][t] += a * e.now[t] * 1.6;
+		let { light: n, base: r, color: i, points: a, rooms: o, free: s } = this, c = of(this.sunNow.elevation).map((e) => .07 + e * .95 * Ld(this.skyNow)), l = this.windows(), u = a.count, d = a.normal, f = this.floor.rooms.map((e, t) => of(this.sunNow.elevation, l[t]).slice());
+		for (let t of this.lamps) if (t.now.some((e) => e > .002) && (!this.patient && this.waits(t) && (t.reach = this.shineOf(t)(Infinity), t.old = !1), t.room >= 0)) {
+			let n = this.floor.rooms[t.room].points, r = Math.abs(e(n)), i = n.reduce((e, t, r) => e + Math.hypot(n[(r + 1) % n.length][0] - t[0], n[(r + 1) % n.length][1] - t[1]), 0), a = af(t.lamp.lumen, r * 2 + i * this.floor.height);
+			for (let e = 0; e < 3; e++) f[t.room][e] += a * t.now[e] * 1.6;
 		}
-		for (let { item: t, on: n } of this.screens) if (n) {
-			let n = this.floor.rooms.findIndex((n) => !n.outdoor && e([t.x, t.y], n.points));
-			n >= 0 && (p[n][0] += .015, p[n][1] += .022, p[n][2] += .035);
+		for (let { item: e, on: t } of this.screens) if (t) {
+			let t = this.floor.rooms.findIndex((t) => !t.outdoor && w([e.x, e.y], t.points));
+			t >= 0 && (f[t][0] += .015, f[t][1] += .022, f[t][2] += .035);
 		}
-		for (let e = 0, t = 0; e < d; e++, t += 3) {
-			let n = s[e] === -2 ? Bf : s[e] < 0 ? l : p[s[e]], i = .86 + .1 * f[t + 2] + .05 * f[t] - .03 * f[t + 1], a = c[e] * i;
-			r[t] = n[0] * a, r[t + 1] = n[1] * a, r[t + 2] = n[2] * a;
+		for (let e = 0, t = 0; e < u; e++, t += 3) {
+			let r = o[e] === -2 ? Bf : o[e] < 0 ? c : f[o[e]], i = .86 + .1 * d[t + 2] + .05 * d[t] - .03 * d[t + 1], a = s[e] * i;
+			n[t] = r[0] * a, n[t + 1] = r[1] * a, n[t + 2] = r[2] * a;
 		}
-		for (let { reach: e, now: t } of this.lamps) if (e && t.some((e) => e > .002)) for (let n = 0; n < e.index.length; n++) {
-			let i = e.index[n] * 3, a = e.value[n];
-			r[i] += a * t[0], r[i + 1] += a * t[1], r[i + 2] += a * t[2];
+		for (let { reach: e, now: t } of this.lamps) if (e && t.some((e) => e > .002)) for (let r = 0; r < e.index.length; r++) {
+			let i = e.index[r] * 3, a = e.value[r];
+			n[i] += a * t[0], n[i + 1] += a * t[1], n[i + 2] += a * t[2];
 		}
-		let m = this.keyOfSun(), h = m.split("/").slice(0, 2).join("/");
-		if (this.sunKey = m, this.sunDirection !== h || !this.sun || this.sunOld) {
+		let p = this.keyOfSun(), m = p.split("/").slice(0, 2).join("/");
+		if (this.sunKey = p, this.sunDirection !== m || !this.sun || this.sunOld) {
 			let e = this.sunNow.elevation * Math.PI / 180, t = (this.sunNow.azimuth - this.house.north) * Math.PI / 180;
 			this.sunJob || (this.sunJob = tf([
 				Math.sin(t) * Math.cos(e),
 				-Math.cos(t) * Math.cos(e),
 				Math.sin(e)
-			], this.walls, this.blocks, o, this.floor.height, this.indoors), this.jobDirection = h, this.sunOld = !1), this.patient || (this.sun = this.sunJob(Infinity), this.sunJob = void 0, this.sunDirection = h);
+			], this.walls, this.blocks, a, this.floor.height, this.indoors), this.jobDirection = m, this.sunOld = !1), this.patient || (this.sun = this.sunJob(Infinity), this.sunJob = void 0, this.sunDirection = m);
 		}
-		let g = Id(this.skyNow), _ = sf(this.sunNow.elevation).map((e) => e * g);
-		if (_[0] > .003 && this.sun) for (let e = 0; e < this.sun.index.length; e++) {
-			let t = this.sun.index[e] * 3, n = this.sun.value[e];
-			r[t] += n * _[0], r[t + 1] += n * _[1], r[t + 2] += n * _[2];
+		let h = Id(this.skyNow), g = sf(this.sunNow.elevation).map((e) => e * h);
+		if (g[0] > .003 && this.sun) for (let e = 0; e < this.sun.index.length; e++) {
+			let t = this.sun.index[e] * 3, r = this.sun.value[e];
+			n[t] += r * g[0], n[t + 1] += r * g[1], n[t + 2] += r * g[2];
 		}
-		for (let e = 0; e < d * 3; e++) a[e] = i[e] * r[e];
-		let v = this.skyNow.snow > .25 ? Math.min(this.skyNow.snow * 1.15, .92) : 0;
-		if (v) for (let e = 0, t = 0; e < d; e++, t += 3) {
-			let n = s[e], i = f[t + 2];
-			if (i < .55 || n >= 0 && !this.floor.rooms[n]?.outdoor || n === -2) continue;
-			let o = v * Math.min((i - .55) / .3, 1);
-			for (let e = 0; e < 3; e++) a[t + e] = a[t + e] * (1 - o) + .93 * r[t + e] * o;
+		for (let e = 0; e < u * 3; e++) i[e] = r[e] * n[e];
+		let _ = this.skyNow.snow > .25 ? Math.min(this.skyNow.snow * 1.15, .92) : 0;
+		if (_) for (let e = 0, t = 0; e < u; e++, t += 3) {
+			let r = o[e], a = d[t + 2];
+			if (a < .55 || r >= 0 && !this.floor.rooms[r]?.outdoor || r === -2) continue;
+			let s = _ * Math.min((a - .55) / .3, 1);
+			for (let e = 0; e < 3; e++) i[t + e] = i[t + e] * (1 - s) + .93 * n[t + e] * s;
 		}
 		for (let e of this.attributes) e.needsUpdate = !0;
 		this.moving.forEach((e, t) => {
 			let n = (this.staticCount + t) * 3;
-			e.material.color.setRGB(a[n] * 1.15, a[n + 1] * 1.15, a[n + 2] * 1.15);
+			e.material.color.setRGB(i[n] * 1.15, i[n + 1] * 1.15, i[n + 2] * 1.15);
 		});
 		for (let { now: e, bulb: t, halo: n, lamp: r, rays: i } of this.lamps) {
 			let a = Math.max(...e);
@@ -16783,7 +16783,7 @@ var Wf = (e) => Ro.triangulateShape(e.map(([e, t]) => new W(e, t)), []), Gf = cl
 	"switch",
 	"input_boolean",
 	"group"
-].includes(e.split(".")[0]), Jf = (e, t) => e.area && t?.areas?.[e.area]?.name || e.name, Yf = (t, r) => t.rooms.filter((t) => e(r, t.points)).sort((e, t) => Math.abs(n(e.points)) - Math.abs(n(t.points)))[0];
+].includes(e.split(".")[0]), Jf = (e, t) => e.area && t?.areas?.[e.area]?.name || e.name, Yf = (t, n) => t.rooms.filter((e) => w(n, e.points)).sort((t, n) => Math.abs(e(t.points)) - Math.abs(e(n.points)))[0];
 function Xf(e) {
 	let t = e?.attributes.entity_id;
 	return Array.isArray(t) ? t.filter((e) => typeof e == "string") : [];
@@ -16792,11 +16792,11 @@ var Zf = (e) => Object.values(e).filter((e) => !!e && [
 	"light",
 	"switch",
 	"group"
-].includes(e.entity_id.split(".")[0]) && (Xf(e).some(qf) || !!e.attributes.is_hue_group || !!e.attributes.is_deconz_group)).sort((t, n) => S(e, t.entity_id).localeCompare(S(e, n.entity_id))), Qf = (e) => `group:${e.id}`;
+].includes(e.entity_id.split(".")[0]) && (Xf(e).some(qf) || !!e.attributes.is_hue_group || !!e.attributes.is_deconz_group)).sort((t, n) => m(e, t.entity_id).localeCompare(m(e, n.entity_id))), Qf = (e) => `group:${e.id}`;
 function $f(e, t, n) {
 	if (!e.startsWith("group:")) return {
 		ref: e,
-		name: S(n, e),
+		name: m(n, e),
 		entities: [e],
 		group: Xf(n[e]).length > 0,
 		own: !1
@@ -16811,7 +16811,7 @@ function $f(e, t, n) {
 	};
 }
 function ep(e, t, n, r, i) {
-	let a = t.lamps.filter((n) => Yf(t, [n.x, n.y])?.id === e.id).flatMap(A), o = e.area ? Object.entries(i?.entities || {}).filter(([t, n]) => n && t.startsWith("light.") && r[t] && !n.hidden && !n.entity_category && (n.area_id || n.device_id && i?.devices?.[n.device_id]?.area_id) === e.area).map(([e]) => e).sort((e, t) => S(r, e).localeCompare(S(r, t))) : [], s = [.../* @__PURE__ */ new Set([...a, ...o])], c = new Set(s.flatMap((e) => Xf(r[e])));
+	let a = t.lamps.filter((n) => Yf(t, [n.x, n.y])?.id === e.id).flatMap(x), o = e.area ? Object.entries(i?.entities || {}).filter(([t, n]) => n && t.startsWith("light.") && r[t] && !n.hidden && !n.entity_category && (n.area_id || n.device_id && i?.devices?.[n.device_id]?.area_id) === e.area).map(([e]) => e).sort((e, t) => m(r, e).localeCompare(m(r, t))) : [], s = [.../* @__PURE__ */ new Set([...a, ...o])], c = new Set(s.flatMap((e) => Xf(r[e])));
 	s = s.filter((e) => !c.has(e));
 	for (let e of n.groups || []) if (e.entities.length > 1 && e.entities.every((e) => s.includes(e))) {
 		let t = s.findIndex((t) => e.entities.includes(t));
@@ -16824,7 +16824,7 @@ function np(e, t) {
 	let n = e.entities.map((e) => t[e]).filter((e) => e?.state === "on"), r = n.filter((e) => typeof e.attributes.brightness == "number"), i = e.entities.filter((e) => e.startsWith("light.") && (t[e]?.attributes.supported_color_modes || []).some((e) => e !== "onoff"));
 	return {
 		on: n.length > 0,
-		gone: e.entities.every((e) => T(t, e)),
+		gone: e.entities.every((e) => j(t, e)),
 		dimmable: i,
 		level: n.length ? r.length ? Math.max(1, Math.round(r.reduce((e, t) => e + t.attributes.brightness, 0) / r.length / 2.55)) : 100 : 0
 	};
@@ -17443,8 +17443,8 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 	x: Pp(Math.min(Math.max(Np(r, .01), -100), 100)),
 	y: Pp(Math.min(Math.max(Np(i, .01), -100), 100))
 }), Ip = class {
-	constructor(t, n = !1) {
-		this.canvas = t, this.patient = n, this.scene = new br(), this.camera = new Is(36, 1, .05, 220), this.models = /* @__PURE__ */ new Map(), this.levels = /* @__PURE__ */ new Map(), this.cell = .12, this.active = "", this.view = "cut", this.frame = 0, this.last = 0, this.drawing = !1, this.marks = new ur(), this.fx = new Op(), this.sky = Od, this.compass = new ur(), this.showCompass = !1, this.eye = {
+	constructor(e, t = !1) {
+		this.canvas = e, this.patient = t, this.scene = new br(), this.camera = new Is(36, 1, .05, 220), this.models = /* @__PURE__ */ new Map(), this.levels = /* @__PURE__ */ new Map(), this.cell = .12, this.active = "", this.view = "cut", this.frame = 0, this.last = 0, this.drawing = !1, this.marks = new ur(), this.fx = new Op(), this.sky = Od, this.compass = new ur(), this.showCompass = !1, this.eye = {
 			yaw: 0,
 			pitch: 0
 		}, this.pointers = /* @__PURE__ */ new Set(), this.size = [1, 1], this.grabbed = 0, this.pointerDown = (e) => {
@@ -17475,17 +17475,17 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 					n && this.onMove?.(t.grab, n);
 				} else this.view === "inside" && (this.eye.yaw += n * .0042, this.eye.pitch = Math.min(Math.max(this.eye.pitch + r * .0036, -1.2), 1.2), t.x = e.clientX, t.y = e.clientY, this.turn());
 			}
-		}, this.pointerUp = (t) => {
-			this.pointers.delete(t.pointerId);
-			let n = this.down;
-			if (!n || n.id !== t.pointerId) return;
-			if (this.down = void 0, n.grab && (this.controls.enabled = !0, n.moved)) {
+		}, this.pointerUp = (e) => {
+			this.pointers.delete(e.pointerId);
+			let t = this.down;
+			if (!t || t.id !== e.pointerId) return;
+			if (this.down = void 0, t.grab && (this.controls.enabled = !0, t.moved)) {
 				this.onDrop?.();
 				return;
 			}
-			if (n.moved || t.type === "pointercancel") return;
-			let r = this.hit(t.clientX, t.clientY);
-			this.view === "inside" && !r.pick && r.point && this.floor?.rooms.some((t) => e(r.point, t.points)) ? (this.walk = new G(r.point[0], this.camera.position.y, r.point[1]), this.draw()) : this.onTap?.(r);
+			if (t.moved || e.type === "pointercancel") return;
+			let n = this.hit(e.clientX, e.clientY);
+			this.view === "inside" && !n.pick && n.point && this.floor?.rooms.some((e) => w(n.point, e.points)) ? (this.walk = new G(n.point[0], this.camera.position.y, n.point[1]), this.draw()) : this.onTap?.(n);
 		}, this.wheel = (e) => {
 			this.view === "inside" && (this.camera.fov = Math.min(Math.max(this.camera.fov + e.deltaY * .03, 32), 80), this.camera.updateProjectionMatrix(), this.draw());
 		}, this.calm = matchMedia("(prefers-reduced-motion: reduce)"), this.rest = 0, this.paused = !1, this.lighting = 0, this.light = () => {
@@ -17515,11 +17515,11 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 				this.settled = !0, this.draw();
 			}, 200)), this.patient && !this.lighting && this.dim && (this.lighting = window.setTimeout(this.light)), n ? this.draw() : r && !this.drawing && (clearTimeout(this.rest), this.waited = this.lower >= 3 ? 58 : 24, this.rest = window.setTimeout(() => this.draw(), this.waited));
 		}, this.waited = 0, this.settled = !1, this.renderer = new Dd({
-			canvas: t,
+			canvas: e,
 			antialias: !0,
 			alpha: !0,
 			powerPreference: "low-power"
-		}), this.renderer.toneMapping = 7, this.renderer.toneMappingExposure = 1.05, this.controls = new pp(this.camera, t), this.controls.enableDamping = !0, this.controls.dampingFactor = .12, this.controls.screenSpacePanning = !1, this.controls.addEventListener("change", () => this.draw()), this.dome = new pa(new Ho(110, 32, 20), new Qo({
+		}), this.renderer.toneMapping = 7, this.renderer.toneMappingExposure = 1.05, this.controls = new pp(this.camera, e), this.controls.enableDamping = !0, this.controls.dampingFactor = .12, this.controls.screenSpacePanning = !1, this.controls.addEventListener("change", () => this.draw()), this.dome = new pa(new Ho(110, 32, 20), new Qo({
 			side: 1,
 			depthWrite: !1,
 			fog: !1,
@@ -17535,7 +17535,7 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 			},
 			vertexShader: Lp,
 			fragmentShader: Rp
-		})), this.dome.renderOrder = 1, t.addEventListener("webglcontextrestored", () => this.draw()), this.scene.add(this.dome, this.marks, this.fx.group, this.compass), t.addEventListener("pointerdown", this.pointerDown), t.addEventListener("pointermove", this.pointerMove), t.addEventListener("pointerup", this.pointerUp), t.addEventListener("pointercancel", this.pointerUp), t.addEventListener("wheel", this.wheel, { passive: !0 });
+		})), this.dome.renderOrder = 1, e.addEventListener("webglcontextrestored", () => this.draw()), this.scene.add(this.dome, this.marks, this.fx.group, this.compass), e.addEventListener("pointerdown", this.pointerDown), e.addEventListener("pointermove", this.pointerMove), e.addEventListener("pointerup", this.pointerUp), e.addEventListener("pointercancel", this.pointerUp), e.addEventListener("wheel", this.wheel, { passive: !0 });
 	}
 	resize(e, t) {
 		if (!e || !t || e === this.size[0] && t === this.size[1]) return;
@@ -17576,21 +17576,21 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 		return Math.min(Math.max((2 - e) / 12, 0), 1);
 	}
 	placeWeather() {
-		let t = this.house;
-		if (!t) return;
-		let n = t.floors.flatMap((e) => e.rooms.filter((e) => !e.outdoor)), r = t.floors.flatMap((e) => e.rooms), [i, a, o, s] = _({ rooms: r.length ? r : [{ points: [[0, 0], [1, 1]] }] });
+		let e = this.house;
+		if (!e) return;
+		let t = e.floors.flatMap((e) => e.rooms.filter((e) => !e.outdoor)), n = e.floors.flatMap((e) => e.rooms), [r, i, a, o] = h({ rooms: n.length ? n : [{ points: [[0, 0], [1, 1]] }] });
 		this.fx.place({
-			x0: i - 9,
-			x1: o + 9,
-			z0: a - 9,
-			z1: s + 9
-		}, (t, r) => n.some((n) => e([t, r], n.points)), t.north || 0);
+			x0: r - 9,
+			x1: a + 9,
+			z0: i - 9,
+			z1: o + 9
+		}, (e, n) => t.some((t) => w([e, n], t.points)), e.north || 0);
 		for (let e of [...this.compass.children]) {
 			let t = e;
 			t.material.map?.dispose(), t.material.dispose(), t.removeFromParent();
 		}
-		let c = (i + o) / 2, l = (a + s) / 2, u = Math.hypot(o - i, s - a) / 2 + 1.6, d = (t.north || 0) * Math.PI / 180, f = document.documentElement.lang?.startsWith("nl") || navigator.language.startsWith("nl");
-		this.compass.visible = this.showCompass && this.view !== "inside", (f ? [
+		let s = (r + a) / 2, c = (i + o) / 2, l = Math.hypot(a - r, o - i) / 2 + 1.6, u = (e.north || 0) * Math.PI / 180, d = document.documentElement.lang?.startsWith("nl") || navigator.language.startsWith("nl");
+		this.compass.visible = this.showCompass && this.view !== "inside", (d ? [
 			"N",
 			"O",
 			"Z",
@@ -17601,13 +17601,13 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 			"S",
 			"W"
 		]).forEach((e, t) => {
-			let n = t * Math.PI / 2 - d, r = new Hi(new Oi({
+			let n = t * Math.PI / 2 - u, r = new Hi(new Oi({
 				map: zp(e, t === 0),
 				transparent: !0,
 				depthWrite: !1,
 				fog: !1
 			}));
-			r.position.set(c + Math.sin(n) * u, .35, l - Math.cos(n) * u), r.scale.setScalar(t === 0 ? .85 : .65), r.renderOrder = 6, this.compass.add(r);
+			r.position.set(s + Math.sin(n) * l, .35, c - Math.cos(n) * l), r.scale.setScalar(t === 0 ? .85 : .65), r.renderOrder = 6, this.compass.add(r);
 		});
 	}
 	fog() {
@@ -17667,7 +17667,7 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 	look() {
 		let e = this.floor;
 		if (this.startKey = JSON.stringify(this.house?.start), !e || this.view === "inside") return;
-		let [t, n, r, i] = _(this.view === "outside" ? { rooms: e.rooms.filter((e) => !e.outdoor) } : e), a = r - t, o = i - n, s = this.view === "outside", c = s ? [...this.levels.values()].at(-1) + 4 : 0;
+		let [t, n, r, i] = h(this.view === "outside" ? { rooms: e.rooms.filter((e) => !e.outdoor) } : e), a = r - t, o = i - n, s = this.view === "outside", c = s ? [...this.levels.values()].at(-1) + 4 : 0;
 		this.controls.enableDamping = !1, this.controls.update(), this.camera.fov = 36, this.camera.updateProjectionMatrix();
 		let l = Math.tan(this.camera.fov / 2 * Math.PI / 180), u = s ? Math.max((a + o) * .95 / this.camera.aspect, c * 2.05) / 2 / l + o / 2 : Math.max((a * 1.14 + 1.6) / this.camera.aspect, o * .95 + 2.6) / 2 / l, d = new G((t + r) / 2, s ? c * .42 : .2, (n + i) / 2), f = s ? 1.36 : .42, p = s ? .55 : 0, m = this.house?.start?.[s ? "outside" : "cut"];
 		if (this.controls.target.copy(d), this.controls.minDistance = 2, this.controls.maxDistance = Math.max(u * 2.2, 14), this.controls.maxPolarAngle = s ? 1.53 : 1.25, this.camera.position.set(d.x + Math.sin(p) * Math.sin(f) * u, d.y + Math.cos(f) * u, d.z + Math.cos(p) * Math.sin(f) * u), m) {
@@ -17677,7 +17677,7 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 		this.controls.update(), this.controls.enableDamping = !0, this.draw();
 	}
 	middle() {
-		let e = this.floor, t = this.view === "outside", [n, r, i, a] = _(t ? { rooms: e.rooms.filter((e) => !e.outdoor) } : e), o = t ? [...this.levels.values()].at(-1) + 4 : 0;
+		let e = this.floor, t = this.view === "outside", [n, r, i, a] = h(t ? { rooms: e.rooms.filter((e) => !e.outdoor) } : e), o = t ? [...this.levels.values()].at(-1) + 4 : 0;
 		return {
 			x: (n + i) / 2,
 			z: (r + a) / 2,
@@ -17708,18 +17708,18 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 			y: this.controls.target.z - e.z
 		});
 	}
-	enter(t) {
-		let n = this.floor;
-		if (!n) return;
-		let r = n.rooms.filter((e) => !e.outdoor), i = t ? void 0 : [...r].sort((e, t) => Bp(t.points) - Bp(e.points))[0], [o, s] = t || (i ? a(i.points) : [0, 0]), c = r.find((t) => e([o, s], t.points)), l = [o, s];
-		if (c && !t) {
-			let e = [...c.points].sort((e, t) => Math.hypot(t[0] - o, t[1] - s) - Math.hypot(e[0] - o, e[1] - s))[0];
-			l = [o + (e[0] - o) * .72, s + (e[1] - s) * .72], this.eye = {
-				yaw: Math.atan2(-(o - l[0]), -(s - l[1])),
+	enter(e) {
+		let t = this.floor;
+		if (!t) return;
+		let n = t.rooms.filter((e) => !e.outdoor), r = e ? void 0 : [...n].sort((e, t) => Bp(t.points) - Bp(e.points))[0], [i, a] = e || (r ? E(r.points) : [0, 0]), o = n.find((e) => w([i, a], e.points)), s = [i, a];
+		if (o && !e) {
+			let e = [...o.points].sort((e, t) => Math.hypot(t[0] - i, t[1] - a) - Math.hypot(e[0] - i, e[1] - a))[0];
+			s = [i + (e[0] - i) * .72, a + (e[1] - a) * .72], this.eye = {
+				yaw: Math.atan2(-(i - s[0]), -(a - s[1])),
 				pitch: -.12
 			};
 		}
-		this.camera.position.set(l[0], (this.levels.get(n.id) || 0) + 1.6, l[1]), this.camera.fov = 64, this.camera.updateProjectionMatrix(), this.turn();
+		this.camera.position.set(s[0], (this.levels.get(t.id) || 0) + 1.6, s[1]), this.camera.fov = 64, this.camera.updateProjectionMatrix(), this.turn();
 	}
 	turn() {
 		this.camera.rotation.set(this.eye.pitch, this.eye.yaw, 0, "YXZ"), this.draw();
@@ -17761,15 +17761,15 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 				if (r) {
 					let e = r.z < 0 ? t.height + r.z : r.z;
 					n(new Ya(Math.max(.25, r.length), .2, .25), r.x, r.y, e, r.angle * Math.PI / 180);
-					let i = m(r);
-					if (i) {
-						let t = .9, n = new G(i[0], i[2], i[1]), a = new Fa(new no(new Za(Math.tan(Math.min(c(r), 100) / 360 * Math.PI) * t, t, 16, 1, !0), 1), new Ca({
+					let a = N(r);
+					if (a) {
+						let t = .9, n = new G(a[0], a[2], a[1]), o = new Fa(new no(new Za(Math.tan(Math.min(i(r), 100) / 360 * Math.PI) * t, t, 16, 1, !0), 1), new Ca({
 							color: 16762219,
 							depthTest: !1,
 							transparent: !0,
 							opacity: .9
 						}));
-						a.quaternion.setFromUnitVectors(new G(0, -1, 0), n), a.position.set(r.x, e, r.y).addScaledVector(n, t / 2), a.renderOrder = 9, this.marks.add(a);
+						o.quaternion.setFromUnitVectors(new G(0, -1, 0), n), o.position.set(r.x, e, r.y).addScaledVector(n, t / 2), o.renderOrder = 9, this.marks.add(o);
 					} else if (r.beam < 175 && !k(r.kind) && r.kind !== "wall" && r.kind !== "updown") {
 						let t = Math.min(e, .9);
 						n(new Za(Math.tan(r.beam / 360 * Math.PI) * t, t, 24, 1, !0), r.x, r.y, e - t / 2, 0, 16762219);
@@ -17778,7 +17778,7 @@ var Np = (e, t) => Math.round(e / t) * t, Pp = (e) => Math.round(e * 1e4) / 1e4,
 			}
 			if (e.type === "item") {
 				let r = t.items.find((t) => t.id === e.id);
-				r && n(new Ya(r.w + .06, r.h + .04, r.d + .06), r.x, r.y, o(r, t.height) + r.h / 2, r.angle * Math.PI / 180);
+				r && n(new Ya(r.w + .06, r.h + .04, r.d + .06), r.x, r.y, g(r, t.height) + r.h / 2, r.angle * Math.PI / 180);
 			}
 			if (e.type === "opening") {
 				let r = C(t).find((t) => t.opening.id === e.id);
@@ -17908,7 +17908,7 @@ var Bp = (e) => Math.abs(e.reduce((t, [n, r], i) => {
 	"scene",
 	"button",
 	"input_button"
-].includes(Kp(e)), Jp = (e, t) => !!t && (qp(t) ? !e[t] || e[t].state === "unavailable" : T(e, t)), Yp = (e) => [
+].includes(Kp(e)), Jp = (e, t) => !!t && (qp(t) ? !e[t] || e[t].state === "unavailable" : j(e, t)), Yp = (e) => [
 	"garage",
 	"gate",
 	"door"
@@ -17949,7 +17949,7 @@ function Xp(e, t, n = !1) {
 		}[Kp(t)] || "mdi:gesture-tap-button";
 	}
 }
-var Zp = (e) => new Set((e?.floors || []).flatMap((e) => e.openings.flatMap((e) => i(e).filter((e) => e?.invert && e.entity).map((e) => e.entity))));
+var Zp = (e) => new Set((e?.floors || []).flatMap((e) => e.openings.flatMap((e) => y(e).filter((e) => e?.invert && e.entity).map((e) => e.entity))));
 function Qp(e, t, n = !1) {
 	let { entity: r } = t, i = r ? e[r] : void 0, a = !r || Jp(e, r), o = (n, i = {}) => ({
 		on: n,
@@ -17960,7 +17960,7 @@ function Qp(e, t, n = !1) {
 	});
 	if (!r || !i || a) return o(!1);
 	if (Kp(r) === "cover") {
-		let t = O(e, r, n), a = Yp(i) ? 1 - t : t;
+		let t = M(e, r, n), a = Yp(i) ? 1 - t : t;
 		return o(a > .01, {
 			level: a,
 			moving: i.state === "opening" || i.state === "closing"
@@ -17970,7 +17970,7 @@ function Qp(e, t, n = !1) {
 	if (Kp(r) === "lock") return o(i.state === "unlocked" || i.state === "open");
 	if (Kp(r) === "alarm_control_panel") return o(i.state !== "disarmed");
 	if (Kp(r) === "vacuum") return o(["cleaning", "returning"].includes(i.state));
-	let s = b(e, { entity: r }), c = i.attributes;
+	let s = f(e, { entity: r }), c = i.attributes;
 	return o(s, { level: s ? Kp(r) === "light" && typeof c.brightness == "number" ? Math.max(c.brightness / 255, .02) : Kp(r) === "fan" && typeof c.percentage == "number" ? c.percentage / 100 : 1 : void 0 });
 }
 var $p = (e) => !!e && ![
@@ -17988,13 +17988,13 @@ function tm(e, t) {
 		data: { entity_id: n }
 	}), a = Number(r.attributes.supported_features) || 0;
 	switch (Kp(n)) {
-		case "cover": return ["opening", "closing"].includes(r.state) && a & 8 ? i("cover", "stop_cover") : r.state === "opening" ? i("cover", "close_cover") : r.state === "closing" ? i("cover", "open_cover") : i("cover", O(e, n) > .5 ? "open_cover" : "close_cover");
+		case "cover": return ["opening", "closing"].includes(r.state) && a & 8 ? i("cover", "stop_cover") : r.state === "opening" ? i("cover", "close_cover") : r.state === "closing" ? i("cover", "open_cover") : i("cover", M(e, n) > .5 ? "open_cover" : "close_cover");
 		case "scene":
 		case "script": return i(Kp(n), r.state === "on" ? "turn_off" : "turn_on");
 		case "button":
 		case "input_button": return i(Kp(n), "press");
 		case "media_player": return ["off", "standby"].includes(r.state) ? i("media_player", "turn_on") : a & 256 ? i("media_player", "turn_off") : i("media_player", "media_play_pause");
-		default: return i("homeassistant", b(e, { entity: n }) ? "turn_off" : "turn_on");
+		default: return i("homeassistant", f(e, { entity: n }) ? "turn_off" : "turn_on");
 	}
 }
 var nm = 12, rm = 8, im = 22, am = 92, om = (e) => Hp[e.size]?.px ?? Hp.m.px, sm = (e) => Math.max(...e.map((e) => e.label ? am : om(e)), 0);
@@ -18113,18 +18113,18 @@ var vm = {
 				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? xm : "") : n[e] = r;
 			}
 		}
-		return f;
+		return d;
 	}
 }), wm = {
 	round: "M50 6.5A43.5 43.5 0 0 1 50 93.5A43.5 43.5 0 0 1 50 6.5",
 	square: "M50 6.5H67A26.5 26.5 0 0 1 93.5 33V67A26.5 26.5 0 0 1 67 93.5H33A26.5 26.5 0 0 1 6.5 67V33A26.5 26.5 0 0 1 33 6.5H50"
 };
-function Tm(e, t) {
-	let n = e.shape === "square" ? wm.square : wm.round, i = Math.round((t.gone ? 0 : t.level ?? +!!t.on) * 100);
-	return h`<span class=${`face ${e.shape} ${t.on ? "on" : ""} ${t.gone ? "gone" : ""} ${t.moving ? "moving" : ""}`} style=${Cm({ "--c": e.color })}><i class="wave"></i><i class="rim"></i><i class="cap"></i>
-    <svg viewBox="0 0 100 100" aria-hidden="true">${r`<path class="track" d=${n}></path><path class="level" d=${n} pathLength="100" stroke-dasharray=${`${i} 100`} style=${i ? "" : "opacity:0"}></path><path class="run" d=${n} pathLength="100" stroke-dasharray="16 84"></path>`}</svg><ha-icon icon=${t.icon}></ha-icon></span>`;
+function Tm(e, n) {
+	let r = e.shape === "square" ? wm.square : wm.round, i = Math.round((n.gone ? 0 : n.level ?? +!!n.on) * 100);
+	return ee`<span class=${`face ${e.shape} ${n.on ? "on" : ""} ${n.gone ? "gone" : ""} ${n.moving ? "moving" : ""}`} style=${Cm({ "--c": e.color })}><i class="wave"></i><i class="rim"></i><i class="cap"></i>
+    <svg viewBox="0 0 100 100" aria-hidden="true">${t`<path class="track" d=${r}></path><path class="level" d=${r} pathLength="100" stroke-dasharray=${`${i} 100`} style=${i ? "" : "opacity:0"}></path><path class="run" d=${r} pathLength="100" stroke-dasharray="16 84"></path>`}</svg><ha-icon icon=${n.icon}></ha-icon></span>`;
 }
-var Em = s`
+var Em = _`
   .face { position:relative; display:block; width:100%; height:100%; --r:50%; border-radius:var(--r); transition:transform .12s; } .face.square { --r:31%; } .face i,.face svg { position:absolute; inset:0; border-radius:var(--r); } .face svg { width:100%; height:100%; overflow:visible; pointer-events:none; }
   .rim { background:linear-gradient(150deg,#66708450,transparent 40%),linear-gradient(150deg,#596275,#2b313e 52%,#1c212b); box-shadow:0 9px 18px -7px rgba(0,0,0,.65),0 2px 4px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.34),inset 0 -2px 3px rgba(0,0,0,.45); transition:box-shadow .35s; }
   .face .cap { inset:13.5%; border-radius:var(--r); background:radial-gradient(circle at 34% 22%,#323949,#171b24 72%); box-shadow:inset 0 2px 5px rgba(0,0,0,.6),inset 0 -1px 1px rgba(255,255,255,.1); transition:background .3s,transform .12s,box-shadow .12s; }
@@ -18133,7 +18133,7 @@ var Em = s`
   .face path { fill:none; stroke-width:5; } .track { stroke:rgba(255,255,255,.17); } .push .track { stroke:rgba(20,24,32,.24); } .level { stroke:color-mix(in srgb,var(--c) 66%,#fff); stroke-linecap:round; transition:stroke-dasharray .5s,opacity .3s; } .push .level { stroke:var(--c); } .run { stroke:#fff; opacity:0; } .moving .run { opacity:.95; animation:run 1.3s linear infinite; } @keyframes run { to { stroke-dashoffset:-100; } }
   .face ha-icon { position:absolute; inset:0; display:grid; place-items:center; --mdc-icon-size:calc(var(--s,58px)*.42); color:#eef1f6; transition:color .3s,transform .12s; } .push ha-icon { --mdc-icon-size:calc(var(--s,58px)*.36); } .face.on ha-icon { color:color-mix(in srgb,var(--c) 20%,#14100a); } .gone { opacity:.62; filter:grayscale(.9); }
   .wave { border:3px solid var(--c); opacity:0; pointer-events:none; }
-`, Dm = class extends E {
+`, Dm = class extends a {
 	constructor(...e) {
 		super(...e), this.buttons = [], this.states = {}, this.inverted = /* @__PURE__ */ new Set(), this.language = "en", this.top = 0, this.bottom = 0, this.edit = !1, this.size = [0, 0], this.timer = 0, this.held = !1, this.watch = new ResizeObserver(() => this.measure()), this.press = (e, t) => {
 			e.button > 0 || (this.held = !1, clearTimeout(this.timer), this.edit ? (e.currentTarget.setPointerCapture(e.pointerId), this.down = {
@@ -18217,24 +18217,24 @@ var Em = s`
 		this.edit ? this.tell("button-choose", e.id) : this.held ? this.held = !1 : this.tell("button-press", e.id);
 	}
 	render() {
-		if (!this.size[0] || !this.buttons.length) return u;
+		if (!this.size[0] || !this.buttons.length) return s;
 		let e = this.language.startsWith("nl"), t = this.dragged, n = hm(t ? this.buttons.filter((e) => e.id !== t.id) : this.buttons, this.area);
 		return t && n.set(t.id, t.at), this.buttons.map((r) => {
-			let [i, a] = n.get(r.id), o = this.show?.(r) ?? Qp(this.states, r, this.inverted.has(r.entity || "")), s = r.name || S(this.states, r.entity) || (e ? "Knop" : "Button"), c = om(r);
-			return h`<button type="button" data-button=${r.id} class=${`${this.edit ? "edit" : ""} ${t?.id === r.id ? "dragged" : ""} ${this.chosen === r.id ? "chosen" : ""}`} style=${Cm({
+			let [i, a] = n.get(r.id), o = this.show?.(r) ?? Qp(this.states, r, this.inverted.has(r.entity || "")), c = r.name || m(this.states, r.entity) || (e ? "Knop" : "Button"), l = om(r);
+			return ee`<button type="button" data-button=${r.id} class=${`${this.edit ? "edit" : ""} ${t?.id === r.id ? "dragged" : ""} ${this.chosen === r.id ? "chosen" : ""}`} style=${Cm({
 				left: `${i}px`,
 				top: `${a}px`,
-				width: `${c}px`,
-				height: `${c}px`,
-				"--s": `${c}px`
-			})} title=${s} aria-label=${s} aria-pressed=${this.edit ? this.chosen === r.id : o.on}
+				width: `${l}px`,
+				height: `${l}px`,
+				"--s": `${l}px`
+			})} title=${c} aria-label=${c} aria-pressed=${this.edit ? this.chosen === r.id : o.on}
         @pointerdown=${(e) => this.press(e, r)} @pointermove=${(e) => this.drag(e, r)} @pointerup=${(e) => this.lift(e, r)} @pointercancel=${(e) => this.lift(e, r)} @pointerleave=${() => {
 				this.edit || clearTimeout(this.timer);
-			}} @contextmenu=${(e) => e.preventDefault()} @keydown=${(e) => this.key(e, r)} @click=${() => this.tap(r)}>${Tm(r, o)}${r.label ? h`<span class="name">${s}</span>` : u}</button>`;
+			}} @contextmenu=${(e) => e.preventDefault()} @keydown=${(e) => this.key(e, r)} @click=${() => this.tap(r)}>${Tm(r, o)}${r.label ? ee`<span class="name">${c}</span>` : s}</button>`;
 		});
 	}
 	static {
-		this.styles = [Em, s`
+		this.styles = [Em, _`
     :host { position:absolute; inset:0; overflow:hidden; pointer-events:none; font:600 11.5px/1.3 Inter,"Segoe UI",system-ui,-apple-system,sans-serif; } * { box-sizing:border-box; }
     button { position:absolute; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; transform:translate(-50%,-50%); pointer-events:auto; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
     button:focus-visible { outline:3px solid var(--orange,#f0a15e); outline-offset:4px; border-radius:24px; }
@@ -18245,5 +18245,5 @@ var Em = s`
   `];
 	}
 };
-j([D({ attribute: !1 })], Dm.prototype, "buttons", void 0), j([D({ attribute: !1 })], Dm.prototype, "states", void 0), j([D({ attribute: !1 })], Dm.prototype, "inverted", void 0), j([D()], Dm.prototype, "language", void 0), j([D({ type: Number })], Dm.prototype, "top", void 0), j([D({ type: Number })], Dm.prototype, "bottom", void 0), j([D({ type: Boolean })], Dm.prototype, "edit", void 0), j([D()], Dm.prototype, "chosen", void 0), j([D({ attribute: !1 })], Dm.prototype, "show", void 0), j([p()], Dm.prototype, "size", void 0), j([p()], Dm.prototype, "dragged", void 0), Dm = j([t("family-home-buttons")], Dm);
+D([l({ attribute: !1 })], Dm.prototype, "buttons", void 0), D([l({ attribute: !1 })], Dm.prototype, "states", void 0), D([l({ attribute: !1 })], Dm.prototype, "inverted", void 0), D([l()], Dm.prototype, "language", void 0), D([l({ type: Number })], Dm.prototype, "top", void 0), D([l({ type: Number })], Dm.prototype, "bottom", void 0), D([l({ type: Boolean })], Dm.prototype, "edit", void 0), D([l()], Dm.prototype, "chosen", void 0), D([l({ attribute: !1 })], Dm.prototype, "show", void 0), D([c()], Dm.prototype, "size", void 0), D([c()], Dm.prototype, "dragged", void 0), Dm = D([r("family-home-buttons")], Dm);
 export { oe as $, Ad as A, Sn as B, $f as C, Of as D, Mf as E, ie as F, le as G, pt as H, J as I, pa as J, dn as K, Ua as L, Bs as M, ei as N, bf as O, _i as P, se as Q, zs as R, tp as S, Gf as T, ce as U, ft as V, ue as W, ae as X, ts as Y, I as Z, Qf as _, Gp as a, bt as at, Yf as b, Up as c, G as ct, tm as d, Is as et, Xp as f, ep as g, Ip as h, em as i, re as it, Dd as j, Nd as k, Hp as l, P as lt, Zp as m, Em as n, fn as nt, Vp as o, br as ot, Qp as p, Pn as q, Cm as r, Ee as rt, Wp as s, wn as st, Tm as t, rc as tt, $p as u, Zf as v, np as w, Jf as x, Xf as y, ur as z };
